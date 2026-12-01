@@ -1,5 +1,5 @@
 
-export type SourceTab = 'dashboard' | 'uie' | 'pertinencia' | 'mapa' | 'balance' | 'inscritos' | 'resumen_depto';
+export type SourceTab = 'dashboard' | 'uie' | 'pertinencia' | 'mapa' | 'balance' | 'inscritos' | 'resumen_depto' | 'convocatorias';
 
 export interface Departamento {
   id: number;

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { DashboardDataset, SourceTab } from '@/types/stats';
 import { Sidebar } from './Sidebar';
 import { UieDeficitView } from './views/UieDeficitView';
@@ -9,10 +9,17 @@ import { BalancePredictivoView } from './views/BalancePredictivoView';
 import MapaUeView from './views/MapaUeView';
 import InscritosEsfmView from './views/InscritosEsfmView';
 import { ResumenDepartamentalView } from './views/ResumenDepartamentalView';
+import { ConvocatoriasEsfmView } from './views/ConvocatoriasEsfmView';
 import Image from 'next/image';
 import { ShieldCheck, Menu, Sun, Moon } from 'lucide-react';
 import { ExecutiveDashboardView } from './views/ExecutiveDashboardView';
 import { useTheme } from '@/context/ThemeContext';
+import {
+  BalanceSimConfig,
+  DEFAULT_BALANCE_CONFIG,
+  loadBalanceConfig,
+  saveBalanceConfig,
+} from '@/lib/balanceConfig';
 
 interface DashboardShellProps {
   initialData: DashboardDataset;
@@ -23,9 +30,29 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { theme, toggleTheme } = useTheme();
 
-  // Estado compartido de simulación entre Balance Predictivo y Resumen Departamental
-  const [tasaJubilacion, setTasaJubilacion] = useState<number>(20);
-  const [tasaPrejubilacion, setTasaPrejubilacion] = useState<number>(10);
+  // Estado compartido y persistente de simulación (localStorage) entre Balance, Resumen y Convocatorias
+  const [balanceConfig, setBalanceConfig] = useState<BalanceSimConfig>(DEFAULT_BALANCE_CONFIG);
+  const [configHydrated, setConfigHydrated] = useState(false);
+
+  useEffect(() => {
+    setBalanceConfig(loadBalanceConfig());
+    setConfigHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (configHydrated) {
+      saveBalanceConfig(balanceConfig);
+    }
+  }, [balanceConfig, configHydrated]);
+
+  const updateBalanceConfig = useCallback((patch: Partial<BalanceSimConfig>) => {
+    setBalanceConfig((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const tasaJubilacion = balanceConfig.tasaJubilacion;
+  const setTasaJubilacion = useCallback((v: number) => updateBalanceConfig({ tasaJubilacion: v }), [updateBalanceConfig]);
+  const tasaPrejubilacion = balanceConfig.tasaPrejubilacion;
+  const setTasaPrejubilacion = useCallback((v: number) => updateBalanceConfig({ tasaPrejubilacion: v }), [updateBalanceConfig]);
 
   // Conteos consolidados
   const counts = useMemo(() => {
@@ -69,6 +96,11 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
       title: 'Resumen Departamental: Jubilación, Prejubilados y ARIMA',
       subtitle: 'Predicciones territoriales de retiro docente (SICH) y tasa anual de crecimiento/decrecimiento escolar (2027–2031)',
       tag: 'RESUMEN DEPTO',
+    },
+    convocatorias: {
+      title: 'Convocatorias Habilitadas ESFM (2022–2026)',
+      subtitle: 'Cantidad de veces que se abrió cada especialidad en 1° Año (≥10 estudiantes), ordenado descendentemente',
+      tag: 'CONVOCATORIAS',
     },
   };
 
@@ -182,6 +214,8 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
               setTasaJubilacion={setTasaJubilacion}
               tasaPrejubilacion={tasaPrejubilacion}
               setTasaPrejubilacion={setTasaPrejubilacion}
+              balanceConfig={balanceConfig}
+              updateBalanceConfig={updateBalanceConfig}
             />
           )}
           {currentTab === 'inscritos' && <InscritosEsfmView />}
@@ -192,6 +226,12 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
               setTasaJubilacion={setTasaJubilacion}
               tasaPrejubilacion={tasaPrejubilacion}
               setTasaPrejubilacion={setTasaPrejubilacion}
+            />
+          )}
+          {currentTab === 'convocatorias' && (
+            <ConvocatoriasEsfmView
+              balanceConfig={balanceConfig}
+              onOpenBalance={() => setCurrentTab('balance')}
             />
           )}
         </main>

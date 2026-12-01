@@ -38,6 +38,11 @@ import egresadosProyeccionData from '@/data/egresados_esfm_proyeccion.json';
 import { exportBalancePredictivoPdf } from '@/lib/exportBalancePdf';
 import { computeDistribucionExactaEgresados } from '@/lib/egresadosAllocation';
 import { getVariacionDemograficaPct, NivelDemografico } from '@/lib/demografiaProyeccion';
+import {
+  AnioCorteEsfm,
+  BalanceSimConfig,
+  DEFAULT_BALANCE_CONFIG,
+} from '@/lib/balanceConfig';
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -107,6 +112,8 @@ interface BalancePredictivoViewProps {
   setTasaJubilacion?: (v: number) => void;
   tasaPrejubilacion?: number;
   setTasaPrejubilacion?: (v: number) => void;
+  balanceConfig?: BalanceSimConfig;
+  updateBalanceConfig?: (patch: Partial<BalanceSimConfig>) => void;
 }
 
 export function BalancePredictivoView({
@@ -115,6 +122,8 @@ export function BalancePredictivoView({
   setTasaJubilacion: propSetTasaJub,
   tasaPrejubilacion: propTasaPrejub,
   setTasaPrejubilacion: propSetTasaPrejub,
+  balanceConfig: propConfig,
+  updateBalanceConfig: propUpdateConfig,
 }: BalancePredictivoViewProps = {}) {
   const [data, setData] = useState<BalancePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -126,21 +135,34 @@ export function BalancePredictivoView({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedEspId, setSelectedEspId] = useState<number | null>(null);
 
-  // Variables Dinámicas del Tráfico / Simulación (Ajustables de 1 en 1)
-  const [localTasaJub, setLocalTasaJub] = useState<number>(20);
-  const [localTasaPrejub, setLocalTasaPrejub] = useState<number>(10);
-  const tasaJubilacion = propTasaJub ?? localTasaJub;
-  const setTasaJubilacion = propSetTasaJub ?? setLocalTasaJub;
-  const tasaPrejubilacion = propTasaPrejub ?? localTasaPrejub;
-  const setTasaPrejubilacion = propSetTasaPrejub ?? setLocalTasaPrejub;
-  const [tasaReemplazoNoPert, setTasaReemplazoNoPert] = useState<number>(30); // % de no pertinentes a sustituir (de 1 en 1)
-  const [reemplazarMedia, setReemplazarMedia] = useState<boolean>(false);     // Incluir Media Pertinencia (A)
-  const [factorTit, setFactorTit] = useState<number>(82);                     // Factor de titulación de egresados ESFM (70 a 100%, de 1 en 1)
-  const [pctAbsorcionBth, setPctAbsorcionBth] = useState<number>(70);         // % de absorción de las 88,063 horas BTH (Default 70%)
-  const [tipoAsignacionEgresados, setTipoAsignacionEgresados] = useState<'radicacion' | 'local'>('radicacion'); // 1. Radicación Real (Retorno) vs 2. Egresados Sede Física
-  const [aplicarArima, setAplicarArima] = useState<boolean>(true);            // Aplicar ajuste de matrícula ARIMA
-  const [anioCorte, setAnioCorte] = useState<2027 | 2028 | 2029 | 2030 | 2031>(2031); // Horizonte de proyección Titulación ESFM (2027 hasta anioCorte)
-  const [cupoPorPlaza, setCupoPorPlaza] = useState<number>(30);              // Estudiantes por plaza / paralelo ESFM (ej. 30 o 35)
+  // Variables Dinámicas del Tráfico / Simulación (Ajustables de 1 en 1 y persistentes)
+  const [localConfig, setLocalConfig] = useState<BalanceSimConfig>(DEFAULT_BALANCE_CONFIG);
+  const cfg = propConfig ?? localConfig;
+  const patchCfg = (patch: Partial<BalanceSimConfig>) => {
+    if (propUpdateConfig) propUpdateConfig(patch);
+    else setLocalConfig((prev) => ({ ...prev, ...patch }));
+  };
+
+  const tasaJubilacion = propTasaJub ?? cfg.tasaJubilacion;
+  const setTasaJubilacion = propSetTasaJub ?? ((v: number) => patchCfg({ tasaJubilacion: v }));
+  const tasaPrejubilacion = propTasaPrejub ?? cfg.tasaPrejubilacion;
+  const setTasaPrejubilacion = propSetTasaPrejub ?? ((v: number) => patchCfg({ tasaPrejubilacion: v }));
+  const tasaReemplazoNoPert = cfg.tasaReemplazoNoPert;
+  const setTasaReemplazoNoPert = (v: number) => patchCfg({ tasaReemplazoNoPert: v });
+  const reemplazarMedia = cfg.reemplazarMedia;
+  const setReemplazarMedia = (v: boolean) => patchCfg({ reemplazarMedia: v });
+  const factorTit = cfg.factorTit;
+  const setFactorTit = (v: number) => patchCfg({ factorTit: v });
+  const pctAbsorcionBth = cfg.pctAbsorcionBth;
+  const setPctAbsorcionBth = (v: number) => patchCfg({ pctAbsorcionBth: v });
+  const tipoAsignacionEgresados = cfg.tipoAsignacionEgresados;
+  const setTipoAsignacionEgresados = (v: 'radicacion' | 'local') => patchCfg({ tipoAsignacionEgresados: v });
+  const aplicarArima = cfg.aplicarArima;
+  const setAplicarArima = (v: boolean) => patchCfg({ aplicarArima: v });
+  const anioCorte = cfg.anioCorte;
+  const setAnioCorte = (v: AnioCorteEsfm) => patchCfg({ anioCorte: v });
+  const cupoPorPlaza = cfg.cupoPorPlaza;
+  const setCupoPorPlaza = (v: number) => patchCfg({ cupoPorPlaza: v });
 
   // Control de interfaz: Panel de variables y Glosario
   const [mostrarVariables, setMostrarVariables] = useState<boolean>(true);
@@ -471,9 +493,9 @@ export function BalancePredictivoView({
                 type="button"
                 onClick={onOpenResumenDepto}
                 title="Abrir módulo de Resumen por Departamento: Jubilación, Prejubilación y ARIMA Anual (2027-2031)"
-                className="flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all bg-[#0f2942] hover:bg-[#1a3a5c] text-[#f1d07c] shadow-sm border border-[#c9a751]/40 cursor-pointer"
+                className="flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all bg-white hover:bg-[#faf5e8] text-[#0f2942] border border-[#c9a751] dark:bg-[#0f2942] dark:hover:bg-[#1a3a5c] dark:text-[#f1d07c] dark:border-[#c9a751]/50 shadow-sm cursor-pointer"
               >
-                <Building2 className="w-4 h-4 text-[#c9a751]" />
+                <Building2 className="w-4 h-4 text-[#b58f2e] dark:text-[#c9a751]" />
                 <span>Resumen por Depto (Jub. / ARIMA)</span>
               </button>
             )}

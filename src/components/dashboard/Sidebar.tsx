@@ -14,6 +14,7 @@ import {
   Sparkles,
   GraduationCap,
   BarChart3,
+  CalendarCheck,
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -106,6 +107,17 @@ export function Sidebar({
       icon: <BarChart3 size={19} />,
       metric: '2027–2031 Anual',
     },
+    {
+      id: 'convocatorias' as SourceTab,
+      number: '07',
+      label: 'Convocatorias ESFM',
+      sublabel: 'Frecuencia por Especialidad',
+      badge: 'RANKING',
+      badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+      activeColor: 'from-[#0f2942] to-emerald-700',
+      icon: <CalendarCheck size={19} />,
+      metric: '1° Año · ≥10 est.',
+    },
   ];
 
   const handleSelect = (tab: SourceTab) => {
@@ -177,7 +189,7 @@ export function Sidebar({
               <span className="font-medium">Gestión Oficial</span>
             </div>
             <span className="font-black text-amber-800 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-400/10 px-2 py-0.5 rounded-md border border-amber-300 dark:border-amber-400/20">
-              5 Módulos Estratégicos
+              7 Módulos Estratégicos
             </span>
           </div>
         </div>
