@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { DashboardDataset, SourceTab } from '@/types/stats';
 import { Sidebar } from './Sidebar';
 import { UieDeficitView } from './views/UieDeficitView';
@@ -20,6 +20,12 @@ import {
   loadBalanceConfig,
   saveBalanceConfig,
 } from '@/lib/balanceConfig';
+import {
+  DbSyncState,
+  fetchRemoteConfig,
+  sanitizeBalanceConfig,
+  saveRemoteBalanceConfig,
+} from '@/lib/configSync';
 
 interface DashboardShellProps {
   initialData: DashboardDataset;
@@ -30,22 +36,56 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { theme, toggleTheme } = useTheme();
 
-  // Estado compartido y persistente de simulación (localStorage) entre Balance, Resumen y Convocatorias
+  // Estado compartido y persistente de simulación (localStorage + Supabase) entre Balance, Resumen y Convocatorias
   const [balanceConfig, setBalanceConfig] = useState<BalanceSimConfig>(DEFAULT_BALANCE_CONFIG);
   const [configHydrated, setConfigHydrated] = useState(false);
+  const [dbSyncState, setDbSyncState] = useState<DbSyncState>({ status: 'idle' });
+  const hasUserEditedRef = useRef(false);
 
   useEffect(() => {
     setBalanceConfig(loadBalanceConfig());
     setConfigHydrated(true);
+
+    fetchRemoteConfig().then((res) => {
+      if (!res.ok) {
+        if (res.error) setDbSyncState({ status: 'error', error: res.error });
+        return;
+      }
+      const remoteCfg = sanitizeBalanceConfig(res.data?.balance_config);
+      if (remoteCfg && !hasUserEditedRef.current) {
+        setBalanceConfig(remoteCfg);
+        saveBalanceConfig(remoteCfg);
+        setDbSyncState({
+          status: 'saved',
+          time: new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        });
+      }
+    });
   }, []);
 
   useEffect(() => {
-    if (configHydrated) {
-      saveBalanceConfig(balanceConfig);
-    }
+    if (!configHydrated) return;
+    saveBalanceConfig(balanceConfig);
+
+    if (!hasUserEditedRef.current) return;
+
+    setDbSyncState({ status: 'saving' });
+    const timer = window.setTimeout(async () => {
+      const res = await saveRemoteBalanceConfig(balanceConfig);
+      if (res.ok) {
+        setDbSyncState({
+          status: 'saved',
+          time: new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        });
+      } else {
+        setDbSyncState({ status: 'error', error: res.error || 'No se pudo guardar en Supabase' });
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [balanceConfig, configHydrated]);
 
   const updateBalanceConfig = useCallback((patch: Partial<BalanceSimConfig>) => {
+    hasUserEditedRef.current = true;
     setBalanceConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
@@ -216,6 +256,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
               setTasaPrejubilacion={setTasaPrejubilacion}
               balanceConfig={balanceConfig}
               updateBalanceConfig={updateBalanceConfig}
+              dbSyncState={dbSyncState}
             />
           )}
           {currentTab === 'inscritos' && <InscritosEsfmView />}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -40,6 +40,7 @@ import {
   repartirPlazasHamilton,
 } from '@/lib/balanceConfig';
 import { ActaDepartamentoInput, exportActaDepartamentoPdf } from '@/lib/exportActaDepartamentoPdf';
+import { DbSyncState, fetchRemoteConfig, saveRemoteConvocatoriasState } from '@/lib/configSync';
 
 interface RegistroInscrito {
   d: string; // Departamento
@@ -141,6 +142,8 @@ export function ConvocatoriasEsfmView({
   const [nuevasHabilitaciones, setNuevasHabilitaciones] = useState<Record<string, string>>({});
   const [habilitacionesExtra, setHabilitacionesExtra] = useState<string[]>([]);
   const [nuevasHydrated, setNuevasHydrated] = useState<boolean>(false);
+  const [convSyncState, setConvSyncState] = useState<DbSyncState>({ status: 'idle' });
+  const skipNextRemoteConvSaveRef = useRef<boolean>(false);
   const [draggingMissing, setDraggingMissing] = useState<{ departamento: string; especialidad: string } | null>(null);
   const [dragOverEsfmKey, setDragOverEsfmKey] = useState<string | null>(null);
 
@@ -175,6 +178,27 @@ export function ConvocatoriasEsfmView({
       // ignore
     }
     setNuevasHydrated(true);
+
+    fetchRemoteConfig().then((res) => {
+      const st = res.data?.convocatorias_state;
+      if (!res.ok || !st || typeof st !== 'object' || Object.keys(st).length === 0) return;
+      skipNextRemoteConvSaveRef.current = true;
+      if (st.nuevasHabilitaciones && typeof st.nuevasHabilitaciones === 'object') {
+        setNuevasHabilitaciones(st.nuevasHabilitaciones);
+      }
+      if (Array.isArray(st.habilitacionesExtra)) {
+        setHabilitacionesExtra(st.habilitacionesExtra);
+      }
+      if (st.manualPlazas && typeof st.manualPlazas === 'object') {
+        setManualPlazas(st.manualPlazas);
+      }
+      if (typeof st.minEstudiantes === 'number' && st.minEstudiantes >= 1 && st.minEstudiantes <= 40) {
+        setMinEstudiantes(Math.round(st.minEstudiantes));
+      }
+      if (typeof st.mostrarAnios === 'boolean') {
+        setMostrarAnios(st.mostrarAnios);
+      }
+    });
   }, []);
 
   useEffect(() => {
@@ -188,6 +212,31 @@ export function ConvocatoriasEsfmView({
     } catch {
       // ignore
     }
+
+    if (skipNextRemoteConvSaveRef.current) {
+      skipNextRemoteConvSaveRef.current = false;
+      return;
+    }
+
+    setConvSyncState({ status: 'saving' });
+    const timer = window.setTimeout(async () => {
+      const res = await saveRemoteConvocatoriasState({
+        nuevasHabilitaciones,
+        habilitacionesExtra,
+        manualPlazas,
+        minEstudiantes,
+        mostrarAnios,
+      });
+      if (res.ok) {
+        setConvSyncState({
+          status: 'saved',
+          time: new Date().toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        });
+      } else {
+        setConvSyncState({ status: 'error', error: res.error || 'Error al guardar en BD' });
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
   }, [nuevasHabilitaciones, habilitacionesExtra, manualPlazas, minEstudiantes, mostrarAnios, nuevasHydrated]);
 
   useEffect(() => {
@@ -976,169 +1025,164 @@ export function ConvocatoriasEsfmView({
           </div>
 
           {/* Toggle Vista */}
-          <div className="flex items-center gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setMostrarAnios((prev) => !prev)}
-                className={`px-2.5 py-1.5 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${mostrarAnios
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                  }`}
-                title="Mostrar u ocultar las columnas individuales 2022–2026"
-              >
-                {mostrarAnios ? 'Ocultar años 2022–2026' : 'Mostrar años 2022–2026'}
-              </button>
-              {viewMode === 'jerarquia' && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={expandAll}
-                    className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
-                  >
-                    Expandir todo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={collapseAll}
-                    className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
-                  >
-                    Colapsar todo
-                  </button>
-                </div>
-              )}
-
-              <div className="inline-flex rounded-xl p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMostrarAnios((prev) => !prev)}
+              className={`px-2.5 py-1.5 text-[11px] font-bold rounded-lg border transition-all cursor-pointer ${mostrarAnios
+                ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              title="Mostrar u ocultar las columnas individuales 2022–2026"
+            >
+              {mostrarAnios ? 'Ocultar años 2022–2026' : 'Mostrar años 2022–2026'}
+            </button>
+            {viewMode === 'jerarquia' && (
+              <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setViewMode('jerarquia')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === 'jerarquia'
-                    ? 'bg-[#0f2942] text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                    }`}
+                  onClick={expandAll}
+                  className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
                 >
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>Por ESFM</span>
+                  Expandir todo
                 </button>
                 <button
                   type="button"
-                  onClick={() => setViewMode('ranking')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === 'ranking'
-                    ? 'bg-[#0f2942] text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
-                    }`}
+                  onClick={collapseAll}
+                  className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
                 >
-                  <Table2 className="w-3.5 h-3.5" />
-                  <span>Ranking General</span>
+                  Colapsar todo
                 </button>
               </div>
-            </div>
-          </div>
+            )}
 
-          {/* Filtros por Nivel y por Frecuencia de Convocatoria */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-black text-slate-500 uppercase mr-1">Nivel:</span>
+            <div className="inline-flex rounded-xl p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
               <button
                 type="button"
-                onClick={() => setSelectedNivel('TODOS')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${selectedNivel === 'TODOS'
-                  ? 'bg-[#0f2942] text-white border-[#0f2942]'
-                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                onClick={() => setViewMode('jerarquia')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === 'jerarquia'
+                  ? 'bg-[#0f2942] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
                   }`}
               >
-                Todos
+                <Layers className="w-3.5 h-3.5" />
+                <span>Por ESFM</span>
               </button>
-              {NIVEL_ORDER.map((nv) => (
-                <button
-                  key={nv}
-                  type="button"
-                  onClick={() => setSelectedNivel(nv)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${selectedNivel === nv
-                    ? NIVEL_META[nv].pillActive
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                    }`}
-                >
-                  {NIVEL_META[nv].shortLabel}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-black text-slate-500 uppercase mr-1">Convocatorias:</span>
-              {(['TODAS', 5, 4, 3, 2, 1] as const).map((cnt) => (
-                <button
-                  key={cnt}
-                  type="button"
-                  onClick={() => setFilterConvCount(cnt)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all cursor-pointer ${filterConvCount === cnt
-                    ? 'bg-[#c9a751] text-[#0f172a] border-[#c9a751]'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-                    }`}
-                >
-                  {cnt === 'TODAS' ? 'Todas' : `${cnt} ${cnt === 1 ? 'vez' : 'veces'}`}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => setViewMode('ranking')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === 'ranking'
+                  ? 'bg-[#0f2942] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                <span>Ranking General</span>
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Contenido Principal */}
-        {filteredRows.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-500">
-            No se encontraron convocatorias con los filtros actuales.
+        {/* Filtros por Nivel y por Frecuencia de Convocatoria */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-black text-slate-500 uppercase mr-1">Nivel:</span>
+            <button
+              type="button"
+              onClick={() => setSelectedNivel('TODOS')}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${selectedNivel === 'TODOS'
+                ? 'bg-[#0f2942] text-white border-[#0f2942]'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+            >
+              Todos
+            </button>
+            {NIVEL_ORDER.map((nv) => (
+              <button
+                key={nv}
+                type="button"
+                onClick={() => setSelectedNivel(nv)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${selectedNivel === nv
+                  ? NIVEL_META[nv].pillActive
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  }`}
+              >
+                {NIVEL_META[nv].shortLabel}
+              </button>
+            ))}
           </div>
-        ) : viewMode === 'ranking' ? (
-          /* Vista Tabla Plana Ranking Descendente */
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs border-collapse">
-                <thead className="bg-[#0f2942] text-white uppercase text-[10px] tracking-wider">
-                  <tr>
-                    <th className="py-3 px-3 text-left">#</th>
-                    <th className="py-3 px-3 text-left">Departamento</th>
-                    <th className="py-3 px-3 text-left">ESFM / UA</th>
-                    <th className="py-3 px-3 text-left">Nivel</th>
-                    <th className="py-3 px-3 text-left">Especialidad</th>
-                    {GESTIONES.map((g) => (
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-black text-slate-500 uppercase mr-1">Convocatorias:</span>
+            {(['TODAS', 5, 4, 3, 2, 1] as const).map((cnt) => (
+              <button
+                key={cnt}
+                type="button"
+                onClick={() => setFilterConvCount(cnt)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-black border transition-all cursor-pointer ${filterConvCount === cnt
+                  ? 'bg-[#c9a751] text-[#0f172a] border-[#c9a751]'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                  }`}
+              >
+                {cnt === 'TODAS' ? 'Todas' : `${cnt} ${cnt === 1 ? 'vez' : 'veces'}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Contenido Principal */}
+      {filteredRows.length === 0 ? (
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-500">
+          No se encontraron convocatorias con los filtros actuales.
+        </div>
+      ) : viewMode === 'ranking' ? (
+        /* Vista Tabla Plana Ranking Descendente */
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead className="bg-[#0f2942] text-white uppercase text-[10px] tracking-wider">
+                <tr>
+                  <th className="py-3 px-3 text-left">#</th>
+                  <th className="py-3 px-3 text-left">Departamento</th>
+                  <th className="py-3 px-3 text-left">ESFM / UA</th>
+                  <th className="py-3 px-3 text-left">Nivel</th>
+                  <th className="py-3 px-3 text-left">Especialidad</th>
+                  {mostrarAnios &&
+                    GESTIONES.map((g) => (
                       <th key={g} className="py-3 px-2 text-center">
                         {g}
                       </th>
                     ))}
-                    {mostrarAnios &&
-                      GESTIONES.map((g) => (
-                        <th key={g} className="py-3 px-2 text-center">
-                          {g}
-                        </th>
-                      ))}
-                    <th className="py-3 px-3 text-center bg-[#091b2d] text-[#f3dfb0]">Convocatorias</th>
-                    <th className="py-3 px-3 text-center">Brecha Depto</th>
-                    <th className="py-3 px-3 text-center bg-[#091b2d] text-amber-300">Plazas a Habilitar</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredRows.map((r, idx) => {
-                    const rowKey = getRowKey(r);
-                    const bal = balanceMap[`${r.departamento}__${r.especialidad}`];
-                    const brecha = bal?.brechaNeta ?? 0;
-                    const plazasReq = bal?.plazasRequeridas ?? 0;
-                    const plazasAsig = getPlazasAsignadas(rowKey);
-                    const isManual = rowKey in manualPlazas;
-                    return (
-                      <tr
-                        key={rowKey}
-                        className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-                      >
-                        <td className="py-2.5 px-3 text-slate-400 font-mono">{idx + 1}</td>
-                        <td className="py-2.5 px-3 font-bold text-slate-700 dark:text-slate-300">{r.departamento}</td>
-                        <td className="py-2.5 px-3 font-bold text-[#0f2942] dark:text-sky-300">{r.esfm}</td>
-                        <td className="py-2.5 px-3">
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${NIVEL_META[r.nivel].badge}`}>
-                            {NIVEL_META[r.nivel].shortLabel}
-                          </span>
-                        </td>
-                        <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">{r.especialidad}</td>
-                        {GESTIONES.map((g) => {
+                  <th className="py-3 px-3 text-center bg-[#091b2d] text-[#f3dfb0]">Convocatorias</th>
+                  <th className="py-3 px-3 text-center">Brecha Depto</th>
+                  <th className="py-3 px-3 text-center bg-[#091b2d] text-amber-300">Plazas a Habilitar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredRows.map((r, idx) => {
+                  const rowKey = getRowKey(r);
+                  const bal = balanceMap[`${r.departamento}__${r.especialidad}`];
+                  const brecha = bal?.brechaNeta ?? 0;
+                  const plazasReq = bal?.plazasRequeridas ?? 0;
+                  const plazasAsig = getPlazasAsignadas(rowKey);
+                  const isManual = rowKey in manualPlazas;
+                  return (
+                    <tr
+                      key={rowKey}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                    >
+                      <td className="py-2.5 px-3 text-slate-400 font-mono">{idx + 1}</td>
+                      <td className="py-2.5 px-3 font-bold text-slate-700 dark:text-slate-300">{r.departamento}</td>
+                      <td className="py-2.5 px-3 font-bold text-[#0f2942] dark:text-sky-300">{r.esfm}</td>
+                      <td className="py-2.5 px-3">
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${NIVEL_META[r.nivel].badge}`}>
+                          {NIVEL_META[r.nivel].shortLabel}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 font-semibold text-slate-900 dark:text-white">{r.especialidad}</td>
+                      {mostrarAnios &&
+                        GESTIONES.map((g) => {
                           const valida = r.porGestion[g] >= minEstudiantes;
                           return (
                             <td key={g} className="py-2.5 px-2 text-center">
@@ -1155,256 +1199,234 @@ export function ConvocatoriasEsfmView({
                             </td>
                           );
                         })}
-                        {mostrarAnios &&
-                          GESTIONES.map((g) => {
-                            const valida = r.porGestion[g] >= minEstudiantes;
-                            return (
-                              <td key={g} className="py-2.5 px-2 text-center">
-                                {valida ? (
-                                  <span
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
-                                    title={`Convocatoria habilitada en ${g}`}
-                                  >
-                                    <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                                  </span>
-                                ) : (
-                                  <span className="text-slate-300 dark:text-slate-700 font-bold">—</span>
-                                )}
-                              </td>
-                            );
-                          })}
-                        <td className="py-2.5 px-3 text-center">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${CONVOCATORIA_BADGE[r.convocatoriasCount] ?? CONVOCATORIA_BADGE[1]
-                              }`}
-                          >
-                            {r.convocatoriasCount} {r.convocatoriasCount === 1 ? 'vez' : 'veces'}
+                      <td className="py-2.5 px-3 text-center">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${CONVOCATORIA_BADGE[r.convocatoriasCount] ?? CONVOCATORIA_BADGE[1]
+                            }`}
+                        >
+                          {r.convocatoriasCount} {r.convocatoriasCount === 1 ? 'vez' : 'veces'}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-center tabular-nums">
+                        {brecha > 0 ? (
+                          <span className="inline-flex flex-col items-center">
+                            <span className="font-black text-rose-700 dark:text-rose-400">+{fmt(brecha)}</span>
+                            <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">
+                              {plazasReq} {plazasReq === 1 ? 'plaza' : 'plazas'} depto
+                            </span>
                           </span>
-                        </td>
-                        <td className="py-2.5 px-3 text-center tabular-nums">
-                          {brecha > 0 ? (
-                            <span className="inline-flex flex-col items-center">
-                              <span className="font-black text-rose-700 dark:text-rose-400">+{fmt(brecha)}</span>
-                              <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">
-                                {plazasReq} {plazasReq === 1 ? 'plaza' : 'plazas'} depto
-                              </span>
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800">
-                              Cubierta ({fmt(brecha)})
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                          {renderPlazasControl(rowKey, plazasAsig, isManual)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800">
+                            Cubierta ({fmt(brecha)})
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                        {renderPlazasControl(rowKey, plazasAsig, isManual)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        ) : (
-          /* Vista Jerárquica: Departamento -> ESFM -> Especialidades ordenadas desc */
-          <div className="space-y-4">
-            {groupedByDepto.map((depto) => {
-              const isDeptoOpen = expandedDeptos.has(depto.departamento);
-              const deptoPlazasAsig = depto.esfms.reduce(
-                (acc, ef) => acc + ef.especialidades.reduce((a2, esp) => a2 + getPlazasAsignadas(getRowKey(esp)), 0),
-                0
-              );
-              const missingInDepto = sinEsfmPorDepto[depto.departamento] ?? [];
-              return (
-                <div
-                  key={depto.departamento}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden"
-                >
-                  <div className="w-full px-4 py-3 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+        </div>
+      ) : (
+        /* Vista Jerárquica: Departamento -> ESFM -> Especialidades ordenadas desc */
+        <div className="space-y-4">
+          {groupedByDepto.map((depto) => {
+            const isDeptoOpen = expandedDeptos.has(depto.departamento);
+            const deptoPlazasAsig = depto.esfms.reduce(
+              (acc, ef) => acc + ef.especialidades.reduce((a2, esp) => a2 + getPlazasAsignadas(getRowKey(esp)), 0),
+              0
+            );
+            const missingInDepto = sinEsfmPorDepto[depto.departamento] ?? [];
+            return (
+              <div
+                key={depto.departamento}
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden"
+              >
+                <div className="w-full px-4 py-3 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleDepto(depto.departamento)}
+                    className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer hover:opacity-90 transition-opacity"
+                  >
+                    {isDeptoOpen ? <ChevronDown className="w-4 h-4 text-[#c9a751] shrink-0" /> : <ChevronRight className="w-4 h-4 text-[#c9a751] shrink-0" />}
+                    <MapPin className="w-4 h-4 text-[#c9a751] shrink-0" />
+                    <span className="font-black text-sm tracking-wide truncate">{depto.departamento}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold shrink-0">
+                      {depto.esfms.length} ESFM/UA · {depto.totalEspecialidades} esp.
+                    </span>
+                  </button>
+                  <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
                     <button
                       type="button"
-                      onClick={() => toggleDepto(depto.departamento)}
-                      className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer hover:opacity-90 transition-opacity"
+                      onClick={() => handleExportActaPdf([depto])}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-100 text-[#0f2942] font-black text-[11px] cursor-pointer transition-colors shadow-2xs"
+                      title={`Imprimir Acta PDF de ${depto.departamento}`}
                     >
-                      {isDeptoOpen ? <ChevronDown className="w-4 h-4 text-[#c9a751] shrink-0" /> : <ChevronRight className="w-4 h-4 text-[#c9a751] shrink-0" />}
-                      <MapPin className="w-4 h-4 text-[#c9a751] shrink-0" />
-                      <span className="font-black text-sm tracking-wide truncate">{depto.departamento}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold shrink-0">
-                        {depto.esfms.length} ESFM/UA · {depto.totalEspecialidades} esp.
-                      </span>
+                      <FileText className="w-3.5 h-3.5 text-rose-600" />
+                      <span>Acta PDF</span>
                     </button>
-                    <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleExportActaPdf([depto])}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-100 text-[#0f2942] font-black text-[11px] cursor-pointer transition-colors shadow-2xs"
-                        title={`Imprimir Acta PDF de ${depto.departamento}`}
-                      >
-                        <FileText className="w-3.5 h-3.5 text-rose-600" />
-                        <span>Acta PDF</span>
-                      </button>
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-black">
-                        {fmt(deptoPlazasAsig)} {deptoPlazasAsig === 1 ? 'plaza' : 'plazas'} a abrir
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#c9a751] text-[#0f172a] font-black">
-                        {fmt(depto.totalConvocatorias)} convocatorias
-                      </span>
-                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-black">
+                      {fmt(deptoPlazasAsig)} {deptoPlazasAsig === 1 ? 'plaza' : 'plazas'} a abrir
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#c9a751] text-[#0f172a] font-black">
+                      {fmt(depto.totalConvocatorias)} convocatorias
+                    </span>
                   </div>
+                </div>
 
-                  {isDeptoOpen && (
-                    <div className="p-3 space-y-3 bg-slate-50 dark:bg-slate-950/40">
-                      {depto.esfms.map((esfmNode) => {
-                        const esfmKey = `${depto.departamento}__${esfmNode.esfm}`;
-                        const isEsfmOpen = expandedEsfms.has(esfmKey);
-                        const esfmPlazasAsig = esfmNode.especialidades.reduce(
-                          (acc, esp) => acc + getPlazasAsignadas(getRowKey(esp)),
-                          0
-                        );
-                        const canDropHere = draggingMissing?.departamento === depto.departamento;
-                        const isDragOver = dragOverEsfmKey === esfmKey && canDropHere;
-                        return (
-                          <div
-                            key={esfmKey}
-                            onDragOver={(e) => {
-                              if (canDropHere) {
-                                e.preventDefault();
-                                if (dragOverEsfmKey !== esfmKey) setDragOverEsfmKey(esfmKey);
-                              }
-                            }}
-                            onDragLeave={() => {
-                              if (dragOverEsfmKey === esfmKey) setDragOverEsfmKey(null);
-                            }}
-                            onDrop={(e) => {
-                              if (!canDropHere || !draggingMissing) return;
+                {isDeptoOpen && (
+                  <div className="p-3 space-y-3 bg-slate-50 dark:bg-slate-950/40">
+                    {depto.esfms.map((esfmNode) => {
+                      const esfmKey = `${depto.departamento}__${esfmNode.esfm}`;
+                      const isEsfmOpen = expandedEsfms.has(esfmKey);
+                      const esfmPlazasAsig = esfmNode.especialidades.reduce(
+                        (acc, esp) => acc + getPlazasAsignadas(getRowKey(esp)),
+                        0
+                      );
+                      const canDropHere = draggingMissing?.departamento === depto.departamento;
+                      const isDragOver = dragOverEsfmKey === esfmKey && canDropHere;
+                      return (
+                        <div
+                          key={esfmKey}
+                          onDragOver={(e) => {
+                            if (canDropHere) {
                               e.preventDefault();
-                              asignarNuevaHabilitacion(
-                                draggingMissing.departamento,
-                                draggingMissing.especialidad,
-                                esfmNode.esfm
-                              );
-                              setDraggingMissing(null);
-                              setDragOverEsfmKey(null);
-                            }}
-                            className={`bg-white dark:bg-slate-900 rounded-xl border overflow-hidden shadow-2xs transition-all ${isDragOver
-                              ? 'border-2 border-dashed border-[#c9a751] ring-2 ring-[#c9a751]/40 bg-[#faf5e8]/40 dark:bg-amber-950/20'
-                              : canDropHere
-                                ? 'border-dashed border-amber-400 dark:border-amber-700'
-                                : 'border-slate-200 dark:border-slate-800'
-                              }`}
-                          >
-                            <div className="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-                              <button
-                                type="button"
-                                onClick={() => toggleEsfm(esfmKey)}
-                                className="flex items-center gap-2 cursor-pointer text-left flex-1 min-w-0"
-                              >
-                                {isEsfmOpen ? (
-                                  <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
-                                ) : (
-                                  <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
-                                )}
-                                <Building2 className="w-4 h-4 text-[#0f2942] dark:text-[#c9a751] shrink-0" />
-                                <span className="font-black text-xs sm:text-sm text-[#0f2942] dark:text-white truncate">
-                                  {esfmNode.esfm}
-                                </span>
-                                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
-                                  ({esfmNode.especialidades.length} esp.)
-                                </span>
-                              </button>
-                              <div className="flex items-center gap-2 text-[11px] shrink-0">
-                                <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white font-black">
-                                  {fmt(esfmPlazasAsig)} {esfmPlazasAsig === 1 ? 'plaza' : 'plazas'}
-                                </span>
-                                <span className="px-2.5 py-0.5 rounded-md bg-[#0f2942] text-white dark:text-[#f3dfb0] font-black">
-                                  {fmt(esfmNode.totalConvocatorias)} conv.
-                                </span>
-                              </div>
+                              if (dragOverEsfmKey !== esfmKey) setDragOverEsfmKey(esfmKey);
+                            }
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverEsfmKey === esfmKey) setDragOverEsfmKey(null);
+                          }}
+                          onDrop={(e) => {
+                            if (!canDropHere || !draggingMissing) return;
+                            e.preventDefault();
+                            asignarNuevaHabilitacion(
+                              draggingMissing.departamento,
+                              draggingMissing.especialidad,
+                              esfmNode.esfm
+                            );
+                            setDraggingMissing(null);
+                            setDragOverEsfmKey(null);
+                          }}
+                          className={`bg-white dark:bg-slate-900 rounded-xl border overflow-hidden shadow-2xs transition-all ${isDragOver
+                            ? 'border-2 border-dashed border-[#c9a751] ring-2 ring-[#c9a751]/40 bg-[#faf5e8]/40 dark:bg-amber-950/20'
+                            : canDropHere
+                              ? 'border-dashed border-amber-400 dark:border-amber-700'
+                              : 'border-slate-200 dark:border-slate-800'
+                            }`}
+                        >
+                          <div className="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => toggleEsfm(esfmKey)}
+                              className="flex items-center gap-2 cursor-pointer text-left flex-1 min-w-0"
+                            >
+                              {isEsfmOpen ? (
+                                <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
+                              ) : (
+                                <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
+                              )}
+                              <Building2 className="w-4 h-4 text-[#0f2942] dark:text-[#c9a751] shrink-0" />
+                              <span className="font-black text-xs sm:text-sm text-[#0f2942] dark:text-white truncate">
+                                {esfmNode.esfm}
+                              </span>
+                              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                                ({esfmNode.especialidades.length} esp.)
+                              </span>
+                            </button>
+                            <div className="flex items-center gap-2 text-[11px] shrink-0">
+                              <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white font-black">
+                                {fmt(esfmPlazasAsig)} {esfmPlazasAsig === 1 ? 'plaza' : 'plazas'}
+                              </span>
+                              <span className="px-2.5 py-0.5 rounded-md bg-[#0f2942] text-white dark:text-[#f3dfb0] font-black">
+                                {fmt(esfmNode.totalConvocatorias)} conv.
+                              </span>
                             </div>
+                          </div>
 
-                            {isEsfmOpen && (
-                              <div className="overflow-x-auto">
-                                <table className="w-full text-xs border-collapse">
-                                  <thead>
-                                    <tr className="bg-slate-50 dark:bg-slate-800/40 text-[10px] uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
-                                      <th className="py-2 px-3 text-left">Especialidad</th>
-                                      <th className="py-2 px-2 text-left">Nivel</th>
-                                      {GESTIONES.map((g) => (
+                          {isEsfmOpen && (
+                            <div className="overflow-x-auto">
+                              <table className="w-full text-xs border-collapse">
+                                <thead>
+                                  <tr className="bg-slate-50 dark:bg-slate-800/40 text-[10px] uppercase text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                                    <th className="py-2 px-3 text-left">Especialidad</th>
+                                    <th className="py-2 px-2 text-left">Nivel</th>
+                                    {mostrarAnios &&
+                                      GESTIONES.map((g) => (
                                         <th key={g} className="py-2 px-2 text-center">
                                           {g}
                                         </th>
                                       ))}
-                                      {mostrarAnios &&
-                                        GESTIONES.map((g) => (
-                                          <th key={g} className="py-2 px-2 text-center">
-                                            {g}
-                                          </th>
-                                        ))}
-                                      <th className="py-2 px-3 text-center">Convocatorias</th>
-                                      <th className="py-2 px-3 text-center">Brecha Depto</th>
-                                      <th className="py-2 px-3 text-center">Plazas ESFM</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {esfmNode.especialidades.map((esp) => {
-                                      const rowKey = getRowKey(esp);
-                                      const bal = balanceMap[`${esp.departamento}__${esp.especialidad}`];
-                                      const brecha = bal?.brechaNeta ?? 0;
-                                      const plazasReq = bal?.plazasRequeridas ?? 0;
-                                      const plazasAsig = getPlazasAsignadas(rowKey);
-                                      const isManual = rowKey in manualPlazas;
-                                      return (
-                                        <tr
-                                          key={esp.especialidad}
-                                          draggable={Boolean(esp.esNuevaHabilitacion)}
-                                          onDragStart={() => {
-                                            if (esp.esNuevaHabilitacion) {
-                                              setDraggingMissing({
-                                                departamento: esp.departamento,
-                                                especialidad: esp.especialidad,
-                                              });
-                                            }
-                                          }}
-                                          onDragEnd={() => {
-                                            setDraggingMissing(null);
-                                            setDragOverEsfmKey(null);
-                                          }}
-                                          className={`transition-colors ${esp.esNuevaHabilitacion
-                                            ? 'bg-amber-50/70 dark:bg-amber-950/25 cursor-grab active:cursor-grabbing'
-                                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                                            }`}
-                                        >
-                                          <td className="py-2 px-3 font-bold text-slate-800 dark:text-slate-100">
-                                            <div className="flex items-center gap-1.5 flex-wrap">
-                                              {esp.esNuevaHabilitacion ? (
-                                                <GripVertical className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                                              ) : (
-                                                <GraduationCap className="w-3.5 h-3.5 text-[#c9a751] shrink-0" />
-                                              )}
-                                              <span>{esp.especialidad}</span>
-                                              {esp.esNuevaHabilitacion && (
-                                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-[9px] font-black uppercase">
-                                                  Nueva habilitación
-                                                  <button
-                                                    type="button"
-                                                    onClick={() => quitarNuevaHabilitacion(esp.departamento, esp.especialidad, esp.esfm)}
-                                                    className="ml-0.5 hover:text-rose-700 cursor-pointer"
-                                                    title="Quitar habilitación y devolver a pendientes"
-                                                  >
-                                                    ×
-                                                  </button>
-                                                </span>
-                                              )}
-                                            </div>
-                                          </td>
-                                          <td className="py-2 px-2">
-                                            <span
-                                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${NIVEL_META[esp.nivel].badge}`}
-                                            >
-                                              {NIVEL_META[esp.nivel].shortLabel}
-                                            </span>
-                                          </td>
-                                          {GESTIONES.map((g) => {
+                                    <th className="py-2 px-3 text-center">Convocatorias</th>
+                                    <th className="py-2 px-3 text-center">Brecha Depto</th>
+                                    <th className="py-2 px-3 text-center">Plazas ESFM</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                  {esfmNode.especialidades.map((esp) => {
+                                    const rowKey = getRowKey(esp);
+                                    const bal = balanceMap[`${esp.departamento}__${esp.especialidad}`];
+                                    const brecha = bal?.brechaNeta ?? 0;
+                                    const plazasReq = bal?.plazasRequeridas ?? 0;
+                                    const plazasAsig = getPlazasAsignadas(rowKey);
+                                    const isManual = rowKey in manualPlazas;
+                                    return (
+                                      <tr
+                                        key={esp.especialidad}
+                                        draggable={Boolean(esp.esNuevaHabilitacion)}
+                                        onDragStart={() => {
+                                          if (esp.esNuevaHabilitacion) {
+                                            setDraggingMissing({
+                                              departamento: esp.departamento,
+                                              especialidad: esp.especialidad,
+                                            });
+                                          }
+                                        }}
+                                        onDragEnd={() => {
+                                          setDraggingMissing(null);
+                                          setDragOverEsfmKey(null);
+                                        }}
+                                        className={`transition-colors ${esp.esNuevaHabilitacion
+                                          ? 'bg-amber-50/70 dark:bg-amber-950/25 cursor-grab active:cursor-grabbing'
+                                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                                          }`}
+                                      >
+                                        <td className="py-2 px-3 font-bold text-slate-800 dark:text-slate-100">
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            {esp.esNuevaHabilitacion ? (
+                                              <GripVertical className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                            ) : (
+                                              <GraduationCap className="w-3.5 h-3.5 text-[#c9a751] shrink-0" />
+                                            )}
+                                            <span>{esp.especialidad}</span>
+                                            {esp.esNuevaHabilitacion && (
+                                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-200/80 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 text-[9px] font-black uppercase">
+                                                Nueva habilitación
+                                                <button
+                                                  type="button"
+                                                  onClick={() => quitarNuevaHabilitacion(esp.departamento, esp.especialidad, esp.esfm)}
+                                                  className="ml-0.5 hover:text-rose-700 cursor-pointer"
+                                                  title="Quitar habilitación y devolver a pendientes"
+                                                >
+                                                  ×
+                                                </button>
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                        <td className="py-2 px-2">
+                                          <span
+                                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${NIVEL_META[esp.nivel].badge}`}
+                                          >
+                                            {NIVEL_META[esp.nivel].shortLabel}
+                                          </span>
+                                        </td>
+                                        {mostrarAnios &&
+                                          GESTIONES.map((g) => {
                                             const valida = esp.porGestion[g] >= minEstudiantes;
                                             return (
                                               <td key={g} className="py-2 px-2 text-center">
@@ -1421,160 +1443,141 @@ export function ConvocatoriasEsfmView({
                                               </td>
                                             );
                                           })}
-                                          {mostrarAnios &&
-                                            GESTIONES.map((g) => {
-                                              const valida = esp.porGestion[g] >= minEstudiantes;
-                                              return (
-                                                <td key={g} className="py-2 px-2 text-center">
-                                                  {valida ? (
-                                                    <span
-                                                      className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
-                                                      title={`Convocatoria habilitada en ${g}`}
-                                                    >
-                                                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                                                    </span>
-                                                  ) : (
-                                                    <span className="text-slate-300 dark:text-slate-700 font-bold">—</span>
-                                                  )}
-                                                </td>
-                                              );
-                                            })}
-                                          <td className="py-2 px-3 text-center">
-                                            <span
-                                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${CONVOCATORIA_BADGE[esp.convocatoriasCount] ?? CONVOCATORIA_BADGE[1]
-                                                }`}
-                                            >
-                                              {esp.convocatoriasCount}{' '}
-                                              {esp.convocatoriasCount === 1 ? 'convocatoria' : 'convocatorias'}
+                                        <td className="py-2 px-3 text-center">
+                                          <span
+                                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${CONVOCATORIA_BADGE[esp.convocatoriasCount] ?? CONVOCATORIA_BADGE[1]
+                                              }`}
+                                          >
+                                            {esp.convocatoriasCount}{' '}
+                                            {esp.convocatoriasCount === 1 ? 'convocatoria' : 'convocatorias'}
+                                          </span>
+                                        </td>
+                                        <td className="py-2 px-3 text-center tabular-nums">
+                                          {brecha > 0 ? (
+                                            <span className="inline-flex flex-col items-center">
+                                              <span className="font-black text-rose-700 dark:text-rose-400">+{fmt(brecha)}</span>
+                                              <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">
+                                                {plazasReq} {plazasReq === 1 ? 'plaza' : 'plazas'} depto
+                                              </span>
                                             </span>
-                                          </td>
-                                          <td className="py-2 px-3 text-center tabular-nums">
-                                            {brecha > 0 ? (
-                                              <span className="inline-flex flex-col items-center">
-                                                <span className="font-black text-rose-700 dark:text-rose-400">+{fmt(brecha)}</span>
-                                                <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">
-                                                  {plazasReq} {plazasReq === 1 ? 'plaza' : 'plazas'} depto
-                                                </span>
-                                              </span>
-                                            ) : (
-                                              <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800">
-                                                Cubierta ({fmt(brecha)})
-                                              </span>
-                                            )}
-                                          </td>
-                                          <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                                            {renderPlazasControl(rowKey, plazasAsig, isManual)}
-                                          </td>
-                                        </tr>
-                                      );
-                                    })}
-                                  </tbody>
-                                </table>
-                                {todasEspecialidadesOficiales.length > 0 && (
-                                  <div className="px-3 py-2 bg-slate-50/80 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
-                                      <PlusCircle className="w-3.5 h-3.5 text-[#c9a751]" />
-                                      <span>Agregar otra especialidad a {esfmNode.esfm}:</span>
-                                    </span>
-                                    <select
-                                      value=""
-                                      onChange={(e) => {
-                                        if (e.target.value) {
-                                          agregarEspecialidadEsfm(depto.departamento, esfmNode.esfm, e.target.value);
-                                        }
-                                      }}
-                                      className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 cursor-pointer max-w-[300px]"
-                                      aria-label={`Agregar especialidad a ${esfmNode.esfm}`}
-                                    >
-                                      <option value="">+ Seleccionar especialidad...</option>
-                                      {todasEspecialidadesOficiales
-                                        .filter((nom) => !esfmNode.especialidades.some((x) => x.especialidad === nom))
-                                        .map((nom) => (
-                                          <option key={nom} value={nom}>
-                                            {nom}
-                                          </option>
-                                        ))}
-                                    </select>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-
-                      {missingInDepto.length > 0 && (
-                        <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-dashed border-amber-300 dark:border-amber-800/70 rounded-xl p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-2.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex items-center gap-1.5 font-black">
-                              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                              <span>
-                                Especialidades con déficit en {depto.departamento} sin ESFM habilitada (2022–2026):
-                              </span>
+                                          ) : (
+                                            <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-800">
+                                              Cubierta ({fmt(brecha)})
+                                            </span>
+                                          )}
+                                        </td>
+                                        <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                                          {renderPlazasControl(rowKey, plazasAsig, isManual)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                              {todasEspecialidadesOficiales.length > 0 && (
+                                <div className="px-3 py-2 bg-slate-50/80 dark:bg-slate-800/30 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                    <PlusCircle className="w-3.5 h-3.5 text-[#c9a751]" />
+                                    <span>Agregar otra especialidad a {esfmNode.esfm}:</span>
+                                  </span>
+                                  <select
+                                    value=""
+                                    onChange={(e) => {
+                                      if (e.target.value) {
+                                        agregarEspecialidadEsfm(depto.departamento, esfmNode.esfm, e.target.value);
+                                      }
+                                    }}
+                                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 cursor-pointer max-w-[300px]"
+                                    aria-label={`Agregar especialidad a ${esfmNode.esfm}`}
+                                  >
+                                    <option value="">+ Seleccionar especialidad...</option>
+                                    {todasEspecialidadesOficiales
+                                      .filter((nom) => !esfmNode.especialidades.some((x) => x.especialidad === nom))
+                                      .map((nom) => (
+                                        <option key={nom} value={nom}>
+                                          {nom}
+                                        </option>
+                                      ))}
+                                  </select>
+                                </div>
+                              )}
                             </div>
-                            <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
-                              Arrastra una caja hacia una ESFM arriba o selecciona destino
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {missingInDepto.length > 0 && (
+                      <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-dashed border-amber-300 dark:border-amber-800/70 rounded-xl p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 font-black">
+                            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                            <span>
+                              Especialidades con déficit en {depto.departamento} sin ESFM habilitada (2022–2026):
                             </span>
                           </div>
-                          <div className="flex flex-wrap gap-2">
-                            {missingInDepto.map((m) => (
-                              <div
-                                key={m.especialidad}
-                                draggable
-                                onDragStart={(e) => {
-                                  e.dataTransfer.effectAllowed = 'move';
-                                  e.dataTransfer.setData('text/plain', `${m.departamento}__${m.especialidad}`);
-                                  setDraggingMissing({
-                                    departamento: m.departamento,
-                                    especialidad: m.especialidad,
-                                  });
-                                }}
-                                onDragEnd={() => {
-                                  setDraggingMissing(null);
-                                  setDragOverEsfmKey(null);
-                                }}
-                                className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 shadow-xs cursor-grab active:cursor-grabbing hover:border-[#c9a751] transition-all"
-                              >
-                                <GripVertical className="w-4 h-4 text-amber-600 shrink-0" />
-                                <div className="flex flex-col">
-                                  <span className="font-black text-slate-900 dark:text-white text-[11px]">
-                                    {m.especialidad}
-                                  </span>
-                                  <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400">
-                                    Déficit +{fmt(m.brechaNeta)} · {m.plazasRequeridas}{' '}
-                                    {m.plazasRequeridas === 1 ? 'plaza' : 'plazas'}
-                                  </span>
-                                </div>
-                                <select
-                                  defaultValue=""
-                                  onChange={(e) => {
-                                    if (e.target.value) {
-                                      asignarNuevaHabilitacion(m.departamento, m.especialidad, e.target.value);
-                                    }
-                                  }}
-                                  className="ml-1 px-2 py-1 text-[10px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 cursor-pointer"
-                                  aria-label={`Habilitar ${m.especialidad} en ESFM`}
-                                >
-                                  <option value="">Habilitar en ESFM...</option>
-                                  {depto.esfms.map((ef) => (
-                                    <option key={ef.esfm} value={ef.esfm}>
-                                      {ef.esfm}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            ))}
-                          </div>
+                          <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            Arrastra una caja hacia una ESFM arriba o selecciona destino
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                        <div className="flex flex-wrap gap-2">
+                          {missingInDepto.map((m) => (
+                            <div
+                              key={m.especialidad}
+                              draggable
+                              onDragStart={(e) => {
+                                e.dataTransfer.effectAllowed = 'move';
+                                e.dataTransfer.setData('text/plain', `${m.departamento}__${m.especialidad}`);
+                                setDraggingMissing({
+                                  departamento: m.departamento,
+                                  especialidad: m.especialidad,
+                                });
+                              }}
+                              onDragEnd={() => {
+                                setDraggingMissing(null);
+                                setDragOverEsfmKey(null);
+                              }}
+                              className="flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 shadow-xs cursor-grab active:cursor-grabbing hover:border-[#c9a751] transition-all"
+                            >
+                              <GripVertical className="w-4 h-4 text-amber-600 shrink-0" />
+                              <div className="flex flex-col">
+                                <span className="font-black text-slate-900 dark:text-white text-[11px]">
+                                  {m.especialidad}
+                                </span>
+                                <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400">
+                                  Déficit +{fmt(m.brechaNeta)} · {m.plazasRequeridas}{' '}
+                                  {m.plazasRequeridas === 1 ? 'plaza' : 'plazas'}
+                                </span>
+                              </div>
+                              <select
+                                defaultValue=""
+                                onChange={(e) => {
+                                  if (e.target.value) {
+                                    asignarNuevaHabilitacion(m.departamento, m.especialidad, e.target.value);
+                                  }
+                                }}
+                                className="ml-1 px-2 py-1 text-[10px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 cursor-pointer"
+                                aria-label={`Habilitar ${m.especialidad} en ESFM`}
+                              >
+                                <option value="">Habilitar en ESFM...</option>
+                                {depto.esfms.map((ef) => (
+                                  <option key={ef.esfm} value={ef.esfm}>
+                                    {ef.esfm}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

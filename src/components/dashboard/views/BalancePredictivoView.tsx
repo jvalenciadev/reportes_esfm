@@ -43,6 +43,7 @@ import {
   BalanceSimConfig,
   DEFAULT_BALANCE_CONFIG,
 } from '@/lib/balanceConfig';
+import { DbSyncState } from '@/lib/configSync';
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
 
@@ -114,6 +115,7 @@ interface BalancePredictivoViewProps {
   setTasaPrejubilacion?: (v: number) => void;
   balanceConfig?: BalanceSimConfig;
   updateBalanceConfig?: (patch: Partial<BalanceSimConfig>) => void;
+  dbSyncState?: DbSyncState;
 }
 
 export function BalancePredictivoView({
@@ -124,6 +126,7 @@ export function BalancePredictivoView({
   setTasaPrejubilacion: propSetTasaPrejub,
   balanceConfig: propConfig,
   updateBalanceConfig: propUpdateConfig,
+  dbSyncState,
 }: BalancePredictivoViewProps = {}) {
   const [data, setData] = useState<BalancePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -914,9 +917,32 @@ export function BalancePredictivoView({
               {mostrarVariables ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
             </button>
 
-            <span className="text-[11px] font-bold text-slate-500">
-              Mueve los sliders o ingresa valores numéricos directos de 0% a 100%
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {dbSyncState?.status === 'saving' && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black animate-pulse">
+                  <RefreshCw className="w-3 h-3 animate-spin" />
+                  <span>Guardando configuración en la base de datos...</span>
+                </span>
+              )}
+              {dbSyncState?.status === 'saved' && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-black">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Guardado en Supabase ({dbSyncState.time})</span>
+                </span>
+              )}
+              {dbSyncState?.status === 'error' && (
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[11px] font-black"
+                  title={dbSyncState.error}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                  <span>Error al guardar en BD: {dbSyncState.error?.slice(0, 70)}</span>
+                </span>
+              )}
+              <span className="text-[11px] font-bold text-slate-500">
+                Mueve los sliders o ingresa valores numéricos directos de 0% a 100%
+              </span>
+            </div>
           </div>
 
           {mostrarVariables && (
