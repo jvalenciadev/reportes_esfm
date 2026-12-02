@@ -46,6 +46,7 @@ next-env.d.ts
 # Directorio public (no subir a GitHub, excepto minedu_2025.png)
 public/*
 !public/minedu_2025.png
+!public/fondo_doc.jpg
 
 # Cache Python
 scripts/__pycache__/
