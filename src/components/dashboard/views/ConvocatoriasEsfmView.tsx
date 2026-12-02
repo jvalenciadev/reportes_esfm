@@ -668,30 +668,48 @@ export function ConvocatoriasEsfmView({
 
   const handleExportActaPdf = (targetDeptos?: DeptoConvGroup[]) => {
     const lista = targetDeptos ?? groupedByDepto;
-    const payload: ActaDepartamentoInput[] = lista.map((depto) => ({
-      departamento: depto.departamento,
-      esfms: depto.esfms.map((ef) => {
-        const especialidades = ef.especialidades.map((esp) => {
-          const rk = getRowKey(esp);
-          const bal = balanceMap[`${esp.departamento}__${esp.especialidad}`];
-          return {
-            esfm: ef.esfm,
-            especialidad: esp.especialidad,
-            nivelLabel: NIVEL_META[esp.nivel].shortLabel,
-            convocatoriasCount: esp.convocatoriasCount,
-            esNuevaHabilitacion: esp.esNuevaHabilitacion,
-            brechaNeta: bal?.brechaNeta ?? 0,
-            plazasRequeridasDepto: bal?.plazasRequeridas ?? 0,
-            plazasAsignadas: getPlazasAsignadas(rk),
-          };
-        });
-        const totalPlazas = especialidades.reduce((acc, x) => acc + x.plazasAsignadas, 0);
-        return { esfm: ef.esfm, totalPlazas, especialidades };
-      }),
-      pendientesSinEsfm: sinEsfmPorDepto[depto.departamento] ?? [],
-    }));
+    const payload: ActaDepartamentoInput[] = lista.map((depto) => {
+      let totJub = 0;
+      let totPrejub = 0;
+      let totNoPert = 0;
+      let totBth = 0;
+      let totEgresados = 0;
 
-    exportActaDepartamentoPdf({
+      for (const item of Object.values(balanceMap)) {
+        if (item.departamento !== depto.departamento) continue;
+        totJub += item.jubEfectiva;
+        totPrejub += item.prejubEfectiva;
+        totNoPert += item.noPertAjustados;
+        totBth += item.itemsBthAbsorbidos;
+        totEgresados += item.egresados;
+      }
+
+      return {
+        departamento: depto.departamento,
+        totalesBalance: { totJub, totPrejub, totNoPert, totBth, totEgresados },
+        esfms: depto.esfms.map((ef) => {
+          const especialidades = ef.especialidades.map((esp) => {
+            const rk = getRowKey(esp);
+            const bal = balanceMap[`${esp.departamento}__${esp.especialidad}`];
+            return {
+              esfm: ef.esfm,
+              especialidad: esp.especialidad,
+              nivelLabel: NIVEL_META[esp.nivel].shortLabel,
+              convocatoriasCount: esp.convocatoriasCount,
+              esNuevaHabilitacion: esp.esNuevaHabilitacion,
+              brechaNeta: bal?.brechaNeta ?? 0,
+              plazasRequeridasDepto: bal?.plazasRequeridas ?? 0,
+              plazasAsignadas: getPlazasAsignadas(rk),
+            };
+          });
+          const totalPlazas = especialidades.reduce((acc, x) => acc + x.plazasAsignadas, 0);
+          return { esfm: ef.esfm, totalPlazas, especialidades };
+        }),
+        pendientesSinEsfm: sinEsfmPorDepto[depto.departamento] ?? [],
+      };
+    });
+
+    void exportActaDepartamentoPdf({
       departamentos: payload,
       config: cfg,
       minEstudiantes,

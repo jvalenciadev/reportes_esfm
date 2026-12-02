@@ -15,6 +15,13 @@ export interface ActaEspecialidadRow {
 
 export interface ActaDepartamentoInput {
   departamento: string;
+  totalesBalance: {
+    totJub: number;
+    totPrejub: number;
+    totNoPert: number;
+    totBth: number;
+    totEgresados: number;
+  };
   esfms: Array<{
     esfm: string;
     totalPlazas: number;
@@ -35,31 +42,63 @@ type JsPdfWithAutoTable = jsPDF & {
 
 const NAVY: [number, number, number] = [15, 41, 66];
 const GOLD: [number, number, number] = [201, 167, 81];
-const CREAM: [number, number, number] = [250, 245, 232];
 const SLATE_TEXT: [number, number, number] = [51, 65, 85];
 
-export function exportActaDepartamentoPdf(params: ExportActaParams): void {
+async function loadImageAsDataUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error('Error leyendo fondo_doc.jpg'));
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function exportActaDepartamentoPdf(params: ExportActaParams): Promise<void> {
   const { departamentos, config, minEstudiantes } = params;
   if (departamentos.length === 0) return;
 
+  const bgDataUrl = await loadImageAsDataUrl('/fondo_doc.jpg');
+
+  // Carta (215.9 × 279.4 mm) — coincide con fondo_doc.jpg (2539×3307 px)
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'letter' }) as JsPdfWithAutoTable;
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
-  const marginX = 14;
+  const marginX = 16;
+  const marginTop = 37;
+  const marginBottom = 30;
   const contentWidth = pageWidth - marginX * 2;
+  const maxContentY = pageHeight - marginBottom;
+
+  const drawBackground = () => {
+    if (bgDataUrl) {
+      doc.addImage(bgDataUrl, 'JPEG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
+    }
+  };
+
+  drawBackground();
+  doc.internal.events.subscribe('addPage', () => {
+    drawBackground();
+  });
 
   const fechaHoy = new Date().toLocaleDateString('es-BO', {
     day: '2-digit',
-    month: 'long',
+    month: '2-digit',
     year: 'numeric',
   });
   const fmt = (n: number) => n.toLocaleString('es-BO');
   const rangoAnios = config.anioCorte === 2027 ? '2027' : `2027–${config.anioCorte}`;
 
   const ensureSpace = (currentY: number, needed: number): number => {
-    if (currentY + needed > pageHeight - 18) {
+    if (currentY + needed > maxContentY) {
       doc.addPage();
-      return 16;
+      return marginTop;
     }
     return currentY;
   };
@@ -67,82 +106,82 @@ export function exportActaDepartamentoPdf(params: ExportActaParams): void {
   departamentos.forEach((depto, deptoIdx) => {
     if (deptoIdx > 0) doc.addPage();
 
-    let y = 14;
+    let y = marginTop;
 
-    // ── Encabezado Institucional ───────────────────────────────────────────
-    doc.setFillColor(...NAVY);
-    doc.roundedRect(marginX, y, contentWidth, 24, 2, 2, 'F');
-    doc.setDrawColor(...GOLD);
-    doc.setLineWidth(0.7);
-    doc.line(marginX, y + 24, pageWidth - marginX, y + 24);
-
-    doc.setTextColor(243, 223, 176);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.text('ESTADO PLURINACIONAL DE BOLIVIA · MINISTERIO DE EDUCACIÓN · DGFM', marginX + 4, y + 6);
-
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(12);
-    doc.text('ACTA TÉCNICA DE HABILITACIÓN DE PLAZAS ESFM / UA', marginX + 4, y + 13);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.text(`Departamento: ${depto.departamento}   |   Horizonte: ${rangoAnios}   |   Fecha: ${fechaHoy}`, marginX + 4, y + 19.5);
-
-    y += 29;
-
-    // ── Sección 1: Configuración Aplicada desde Balance Predictivo ─────────
+    // ── Título Conciso ─────────────────────────────────────────────────────
     doc.setTextColor(...NAVY);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.text('1. PARÁMETROS Y PORCENTAJES CONFIGURADOS EN BALANCE PREDICTIVO', marginX, y);
+    doc.setFontSize(12);
+    doc.text(`ACTA DE HABILITACIÓN DE PLAZAS ESFM — ${depto.departamento}`, pageWidth / 2, y, { align: 'center' });
+    y += 4.5;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.2);
+    doc.setTextColor(...SLATE_TEXT);
+    doc.text(`DGFM · Horizonte ${rangoAnios} · ${config.cupoPorPlaza} est./plaza · Fecha: ${fechaHoy}`, pageWidth / 2, y, {
+      align: 'center',
+    });
     y += 2.5;
+
+    doc.setDrawColor(...GOLD);
+    doc.setLineWidth(0.6);
+    doc.line(marginX, y, pageWidth - marginX, y);
+    y += 4.5;
+
+    // ── 1. Parámetros Balance Predictivo (compacto) ────────────────────────
+    doc.setTextColor(...NAVY);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text('1. PARÁMETROS DE BALANCE PREDICTIVO', marginX, y);
+    y += 1.8;
 
     autoTable(doc, {
       startY: y,
-      margin: { left: marginX, right: marginX },
+      margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
       theme: 'grid',
-      styles: { fontSize: 7.5, cellPadding: 1.8, textColor: [15, 23, 42], lineColor: [203, 213, 225] },
-      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.5 },
-      alternateRowStyles: { fillColor: [248, 250, 252] },
-      head: [['Variable Configurada en Balance Predictivo', 'Valor / Porcentaje', 'Variable / Criterio Territorial', 'Valor / Porcentaje']],
-      body: [
-        [
-          'Candidatos a Jubilación (60+ años)',
-          `${config.tasaJubilacion}%`,
-          'Factor de Titulación ESFM',
-          `${config.factorTit}% (${rangoAnios})`,
-        ],
-        [
-          'Docentes Prejubilados (2026–2031)',
-          `${config.tasaPrejubilacion}%`,
-          'Asignación de Egresados',
-          config.tipoAsignacionEgresados === 'local' ? '2. Sede Física (Local)' : '1. Radicación Real (Retorno)',
-        ],
-        [
-          'Sustitución No Pertinentes',
-          `${config.tasaReemplazoNoPert}% (${config.reemplazarMedia ? 'Incluye Media A' : 'Solo Baja + Sin Pert.'})`,
-          'Ajuste Demográfico (INE + ARIMA)',
-          config.aplicarArima ? 'Activo (Por Nivel y Depto)' : 'Inactivo (0%)',
-        ],
-        [
-          'Absorción Carga Horaria BTH',
-          `${config.pctAbsorcionBth}% (de 88.063 hrs)`,
-          'Cupo por Plaza / Paralelo ESFM',
-          `${config.cupoPorPlaza} estudiantes / plaza`,
-        ],
-        [
-          'Horizonte Proyección Titulación',
-          `Hasta ${config.anioCorte}`,
-          'Umbral Convocatoria Histórica (2022–2026)',
-          `>= ${minEstudiantes} estudiantes en 1° Año`,
-        ],
-      ],
+      styles: {
+        fontSize: 7.3,
+        cellPadding: 1.5,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        fillColor: false as unknown as [number, number, number],
+      },
+      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.1 },
+      head: [['Jubilación', 'Prejub. (26–31)', 'No Pertinentes', 'Absorción BTH', 'Titulación ESFM']],
+      body: [[
+        `${config.tasaJubilacion}% (${fmt(depto.totalesBalance.totJub)} doc.)`,
+        `${config.tasaPrejubilacion}% (${fmt(depto.totalesBalance.totPrejub)} doc.)`,
+        `${config.tasaReemplazoNoPert}% (${fmt(depto.totalesBalance.totNoPert)} doc.)`,
+        `${config.pctAbsorcionBth}% (${fmt(depto.totalesBalance.totBth)} ítems)`,
+        `${config.factorTit}% (${fmt(depto.totalesBalance.totEgresados)} tit.)`,
+      ]],
     });
 
-    y = (doc.lastAutoTable?.finalY ?? y + 30) + 5;
+    y = (doc.lastAutoTable?.finalY ?? y + 12) + 1.5;
 
-    // ── Sección 2: Resumen Departamental ───────────────────────────────────
+    autoTable(doc, {
+      startY: y,
+      margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
+      theme: 'grid',
+      styles: {
+        fontSize: 7.3,
+        cellPadding: 1.5,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        fillColor: false as unknown as [number, number, number],
+      },
+      headStyles: { fillColor: [241, 245, 249], textColor: NAVY, fontStyle: 'bold', fontSize: 7.1 },
+      head: [['Asignación Egresados', 'ARIMA (INE+ARIMA)', 'Cupo por Plaza']],
+      body: [[
+        config.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real',
+        config.aplicarArima ? 'Activo' : 'Inactivo',
+        `${config.cupoPorPlaza} est.`,
+      ]],
+    });
+
+    y = (doc.lastAutoTable?.finalY ?? y + 12) + 4.5;
+
+    // ── 2. Resumen Departamental ───────────────────────────────────────────
     const totalPlazasDepto = depto.esfms.reduce((acc, e) => acc + e.totalPlazas, 0);
     const totalCupoEst = totalPlazasDepto * config.cupoPorPlaza;
     const totalEspConPlazas = depto.esfms.reduce(
@@ -156,127 +195,138 @@ export function exportActaDepartamentoPdf(params: ExportActaParams): void {
 
     doc.setTextColor(...NAVY);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.text(`2. RESUMEN EJECUTIVO — ${depto.departamento}`, marginX, y);
-    y += 2.5;
+    doc.setFontSize(8.5);
+    doc.text(`2. RESUMEN — ${depto.departamento}`, marginX, y);
+    y += 1.8;
 
     autoTable(doc, {
       startY: y,
-      margin: { left: marginX, right: marginX },
+      margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
       theme: 'grid',
-      styles: { fontSize: 8, cellPadding: 2, halign: 'center', fontStyle: 'bold', textColor: [15, 23, 42] },
-      headStyles: { fillColor: CREAM, textColor: NAVY, fontStyle: 'bold', fontSize: 7.2 },
-      head: [['ESFM / UA', 'Esp. con Plazas', 'Nuevas Habilitaciones', 'Total Plazas Habilitadas', 'Cupo Total Postulantes']],
+      styles: {
+        fontSize: 8,
+        cellPadding: 1.8,
+        halign: 'center',
+        fontStyle: 'bold',
+        textColor: [15, 23, 42],
+        fillColor: false as unknown as [number, number, number],
+      },
+      headStyles: { fillColor: NAVY, textColor: [243, 223, 176], fontStyle: 'bold', fontSize: 7.1 },
+      head: [['ESFM / UA', 'Esp. con Plazas', 'Nuevas', 'Total Plazas', 'Total Postulantes']],
       body: [[
         fmt(depto.esfms.length),
         fmt(totalEspConPlazas),
         fmt(totalNuevasHab),
-        `${fmt(totalPlazasDepto)} ${totalPlazasDepto === 1 ? 'plaza' : 'plazas'}`,
-        `${fmt(totalCupoEst)} estudiantes`,
+        fmt(totalPlazasDepto),
+        fmt(totalCupoEst),
       ]],
     });
 
-    y = (doc.lastAutoTable?.finalY ?? y + 16) + 5;
+    y = (doc.lastAutoTable?.finalY ?? y + 14) + 5;
 
-    // ── Sección 3: Detalle por ESFM / UA ───────────────────────────────────
-    y = ensureSpace(y, 20);
+    // ── 3. Plazas por ESFM / UA ────────────────────────────────────────────
+    y = ensureSpace(y, 18);
     doc.setTextColor(...NAVY);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.text('3. DETALLE DE HABILITACIÓN DE ESPECIALIDADES Y PLAZAS POR ESFM / UA', marginX, y);
-    y += 2;
-
-    doc.setTextColor(...SLATE_TEXT);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
-    const introLines = doc.splitTextToSize(
-      `En conformidad con los parámetros configurados en el Balance Predictivo al ${config.anioCorte} y el historial de convocatorias 2022–2026, se deja constancia de las plazas habilitadas por ESFM/UA en el departamento de ${depto.departamento}:`,
-      contentWidth
-    );
-    doc.text(introLines, marginX, y + 2);
-    y += introLines.length * 3.5 + 3;
+    doc.setFontSize(8.5);
+    doc.text('3. PLAZAS HABILITADAS POR ESFM / UA', marginX, y);
+    y += 3;
 
     depto.esfms.forEach((esfm) => {
       const activas = esfm.especialidades.filter((x) => x.plazasAsignadas > 0 || x.esNuevaHabilitacion);
       const lista = activas.length > 0 ? activas : esfm.especialidades;
 
-      y = ensureSpace(y, 22);
+      y = ensureSpace(y, 20);
 
       doc.setFillColor(226, 232, 240);
-      doc.rect(marginX, y, contentWidth, 6.5, 'F');
+      doc.rect(marginX, y, contentWidth, 6, 'F');
       doc.setTextColor(...NAVY);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
-      doc.text(esfm.esfm, marginX + 2.5, y + 4.4);
-
-      const totalLabel = `Total: ${fmt(esfm.totalPlazas)} ${esfm.totalPlazas === 1 ? 'plaza' : 'plazas'} (${fmt(esfm.totalPlazas * config.cupoPorPlaza)} est.)`;
-      doc.text(totalLabel, pageWidth - marginX - 2.5, y + 4.4, { align: 'right' });
-      y += 7;
+      doc.setFontSize(7.8);
+      doc.text(esfm.esfm, marginX + 2.5, y + 4.1);
+      doc.text(
+        `${fmt(esfm.totalPlazas)} ${esfm.totalPlazas === 1 ? 'plaza' : 'plazas'} · ${fmt(esfm.totalPlazas * config.cupoPorPlaza)} est.`,
+        pageWidth - marginX - 2.5,
+        y + 4.1,
+        { align: 'right' }
+      );
+      y += 6.4;
 
       autoTable(doc, {
         startY: y,
-        margin: { left: marginX, right: marginX },
+        margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
         theme: 'grid',
-        styles: { fontSize: 7.3, cellPadding: 1.6, textColor: [15, 23, 42], lineColor: [203, 213, 225] },
+        styles: {
+          fontSize: 7.4,
+          cellPadding: 1.5,
+          textColor: [15, 23, 42],
+          lineColor: [203, 213, 225],
+          fillColor: false as unknown as [number, number, number],
+        },
         headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
-        alternateRowStyles: { fillColor: [248, 250, 252] },
-        head: [['#', 'Especialidad', 'Nivel', 'Historial / Estado', 'Brecha Depto', 'Plazas ESFM', `Cupo (${config.cupoPorPlaza}/u)`]],
+        head: [['#', 'Especialidad', 'Nivel', 'Origen', 'Brecha Depto', 'Plazas', 'Postulantes']],
         body: lista.map((esp, idx) => [
           String(idx + 1),
           esp.especialidad,
           esp.nivelLabel,
-          esp.esNuevaHabilitacion ? 'NUEVA HABILITACIÓN' : `${esp.convocatoriasCount} conv. (2022–2026)`,
-          esp.brechaNeta > 0 ? `+${fmt(esp.brechaNeta)}` : `Cubierta (${fmt(esp.brechaNeta)})`,
-          `${fmt(esp.plazasAsignadas)} ${esp.plazasAsignadas === 1 ? 'plaza' : 'plazas'}`,
-          `${fmt(esp.plazasAsignadas * config.cupoPorPlaza)} est.`,
+          esp.esNuevaHabilitacion ? 'NUEVA' : `${esp.convocatoriasCount} conv.`,
+          esp.brechaNeta > 0 ? `+${fmt(esp.brechaNeta)}` : `Cub. (${fmt(esp.brechaNeta)})`,
+          fmt(esp.plazasAsignadas),
+          fmt(esp.plazasAsignadas * config.cupoPorPlaza),
         ]),
         columnStyles: {
           0: { halign: 'center', cellWidth: 8 },
           2: { cellWidth: 20 },
-          3: { halign: 'center', cellWidth: 32 },
-          4: { halign: 'center', cellWidth: 24 },
-          5: { halign: 'center', cellWidth: 22, fontStyle: 'bold' },
-          6: { halign: 'right', cellWidth: 22 },
+          3: { halign: 'center', cellWidth: 18 },
+          4: { halign: 'center', cellWidth: 21 },
+          5: { halign: 'center', cellWidth: 15, fontStyle: 'bold' },
+          6: { halign: 'right', cellWidth: 20 },
         },
       });
 
-      y = (doc.lastAutoTable?.finalY ?? y + 12) + 4;
+      y = (doc.lastAutoTable?.finalY ?? y + 12) + 3.5;
     });
 
-    // ── Sección 4: Observaciones Pendientes ────────────────────────────────
+    // ── 4. Pendientes sin ESFM (si existen) ────────────────────────────────
     if (depto.pendientesSinEsfm.length > 0) {
-      y = ensureSpace(y, 20);
+      y = ensureSpace(y, 18);
       doc.setTextColor(146, 64, 14);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.5);
-      doc.text(`4. OBSERVACIONES — ESPECIALIDADES CON DÉFICIT SIN ESFM ASIGNADA (${depto.departamento})`, marginX, y);
-      y += 2;
+      doc.setFontSize(8.2);
+      doc.text('4. PENDIENTES DE SEDE ESFM', marginX, y);
+      y += 1.8;
 
       autoTable(doc, {
         startY: y,
-        margin: { left: marginX, right: marginX },
+        margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
         theme: 'grid',
-        styles: { fontSize: 7.5, cellPadding: 1.8, textColor: [120, 53, 15], fillColor: [255, 251, 235], lineColor: [245, 158, 11] },
-        headStyles: { fillColor: [217, 119, 6], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.2 },
-        head: [['Especialidad Pendiente', 'Déficit Proyectado', 'Plazas Requeridas']],
+        styles: {
+          fontSize: 7.3,
+          cellPadding: 1.5,
+          textColor: [120, 53, 15],
+          lineColor: [245, 158, 11],
+          fillColor: false as unknown as [number, number, number],
+        },
+        headStyles: { fillColor: [217, 119, 6], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
+        head: [['Especialidad', 'Déficit', 'Plazas']],
         body: depto.pendientesSinEsfm.map((p) => [
           p.especialidad,
-          `+${fmt(p.brechaNeta)} maestros`,
-          `${fmt(p.plazasRequeridas)} ${p.plazasRequeridas === 1 ? 'plaza' : 'plazas'}`,
+          `+${fmt(p.brechaNeta)}`,
+          fmt(p.plazasRequeridas),
         ]),
       });
 
-      y = (doc.lastAutoTable?.finalY ?? y + 14) + 5;
+      y = (doc.lastAutoTable?.finalY ?? y + 12) + 4;
     }
 
-    // ── Sección 5: Firmas de Conformidad ───────────────────────────────────
-    y = ensureSpace(y, 32);
+    // ── 5. Firmas ──────────────────────────────────────────────────────────
+    y = ensureSpace(y, 26);
     y += 10;
     const sigWidth = (contentWidth - 16) / 3;
     const firmas = [
-      ['Dirección General de Formación de Maestros', 'Ministerio de Educación — DGFM'],
-      ['Dirección Departamental / Subdirección', depto.departamento],
-      ['Responsable Técnico de Planificación', 'Balance Predictivo ESFM'],
+      ['DGFM', 'Ministerio de Educación'],
+      ['Dirección Departamental', depto.departamento],
+      ['Planificación', 'Balance Predictivo'],
     ];
 
     firmas.forEach(([titulo, subtitulo], idx) => {
@@ -286,24 +336,22 @@ export function exportActaDepartamentoPdf(params: ExportActaParams): void {
       doc.line(sx, y, sx + sigWidth, y);
       doc.setTextColor(...NAVY);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.5);
-      doc.text(titulo, sx + sigWidth / 2, y + 4.5, { align: 'center' });
+      doc.setFontSize(7.4);
+      doc.text(titulo, sx + sigWidth / 2, y + 4, { align: 'center' });
       doc.setTextColor(100, 116, 139);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7);
-      doc.text(subtitulo, sx + sigWidth / 2, y + 8.5, { align: 'center' });
+      doc.setFontSize(6.8);
+      doc.text(subtitulo, sx + sigWidth / 2, y + 7.5, { align: 'center' });
     });
   });
 
-  // Numeración de páginas en pie de página
   const totalPages = doc.getNumberOfPages();
   for (let p = 1; p <= totalPages; p++) {
     doc.setPage(p);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.setTextColor(100, 116, 139);
-    doc.text('Sistema Integrado de Planificación ESFM · Ministerio de Educación · DGFM', marginX, pageHeight - 8);
-    doc.text(`Página ${p} de ${totalPages}`, pageWidth - marginX, pageHeight - 8, { align: 'right' });
+    doc.text(`Página ${p} de ${totalPages}`, pageWidth / 2, pageHeight - 18, { align: 'center' });
   }
 
   const fileName =
