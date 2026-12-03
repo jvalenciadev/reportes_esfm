@@ -83,11 +83,22 @@ export function Sidebar({
           number: '03',
           label: 'Resumen Departamental',
           sublabel: 'Jubilación, Prejub. y ARIMA',
-          badge: '9 DEPTOS',
+          badge: '',
           badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200',
           activeColor: 'from-indigo-700 to-slate-900',
           icon: <BarChart3 size={19} />,
           metric: '2027–2031 Anual',
+        },
+        {
+          id: 'convocatorias' as SourceTab,
+          number: '05',
+          label: 'Admisiones ESFM',
+          sublabel: '',
+          badge: '',
+          badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          activeColor: 'from-[#0f2942] to-emerald-700',
+          icon: <CalendarCheck size={19} />,
+          metric: '',
         },
       ],
     },
@@ -106,17 +117,7 @@ export function Sidebar({
           icon: <GraduationCap size={19} />,
           metric: '46 ESFMs · 22 Esp.',
         },
-        {
-          id: 'convocatorias' as SourceTab,
-          number: '05',
-          label: 'Admisiones ESFM',
-          sublabel: '',
-          badge: '',
-          badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-          activeColor: 'from-[#0f2942] to-emerald-700',
-          icon: <CalendarCheck size={19} />,
-          metric: '',
-        },
+
       ],
     },
     {
@@ -211,16 +212,6 @@ export function Sidebar({
             </button>
           </div>
 
-          {/* Badge de estado del sistema */}
-          <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between text-[11px]">
-            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse" />
-              <span className="font-medium">Gestión Oficial</span>
-            </div>
-            <span className="font-black text-amber-800 dark:text-amber-400 bg-amber-100/70 dark:bg-amber-400/10 px-2 py-0.5 rounded-md border border-amber-300 dark:border-amber-400/20">
-              7 Módulos Estratégicos
-            </span>
-          </div>
         </div>
 
         {/* Lista de Navegación Agrupada */}

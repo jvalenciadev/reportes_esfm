@@ -103,8 +103,8 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
 
   const titles: Record<SourceTab, { title: string; subtitle: string; tag: string }> = {
     dashboard: {
-      title: 'Panel Ejecutivo de Mando',
-      subtitle: 'Diagnóstico Integral del SEP, Cobertura Educativa y Proyecciones Docentes al 2031',
+      title: 'Panel Ejecutivo',
+      subtitle: '',
       tag: 'PANEL GENERAL',
     },
     uie: {
@@ -124,7 +124,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
     },
     balance: {
       title: 'Balance Predictivo de Admisión ESFM 2031',
-      subtitle: 'Matriz multicriterio de oferta docente, egresados en formación y proyecciones de aula',
+      subtitle: '',
       tag: 'DECISIÓN ESFM',
     },
     inscritos: {
@@ -133,13 +133,13 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
       tag: 'MATRÍCULA ESFM',
     },
     resumen_depto: {
-      title: 'Resumen Departamental: Jubilación, Prejubilados y ARIMA',
-      subtitle: 'Predicciones territoriales de retiro docente (SICH) y tasa anual de crecimiento/decrecimiento escolar (2027–2031)',
+      title: 'Resumen Departamental: Jubilación, Prejubilados y Proyección ARIMA',
+      subtitle: '',
       tag: 'RESUMEN DEPTO',
     },
     convocatorias: {
       title: 'Convocatorias Habilitadas ESFM (2022–2026)',
-      subtitle: 'Cantidad de veces que se abrió cada especialidad en 1° Año (≥10 estudiantes), ordenado descendentemente',
+      subtitle: '',
       tag: 'CONVOCATORIAS',
     },
   };
@@ -157,9 +157,8 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
 
       {/* Contenido principal con transición fluida de ancho */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-in-out ${
-          isSidebarOpen ? 'lg:pl-80' : 'lg:pl-0'
-        }`}
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-300 ease-in-out ${isSidebarOpen ? 'lg:pl-80' : 'lg:pl-0'
+          }`}
       >
         {/* Barra Superior Institucional Minimalista con Modo Oscuro/Claro */}
         <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4 shadow-2xs transition-colors duration-200">
@@ -222,26 +221,15 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
                 </>
               )}
             </button>
-
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-300">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Padrón SEP Activo</span>
-            </div>
-
-            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#faf5e8] dark:bg-amber-950/40 border border-[#e5d4a4] dark:border-amber-800/60 text-[11px] font-black text-[#937527] dark:text-amber-400">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#c9a751]" />
-              <span className="hidden xs:inline">DGFM 2026</span>
-            </div>
           </div>
         </header>
 
         {/* Cuerpo de la vista seleccionada */}
         <main
-          className={`flex-1 w-full ${
-            currentTab === 'mapa'
-              ? 'p-0 h-[calc(100vh-53px)] overflow-hidden max-w-none'
-              : 'p-3 sm:p-6 lg:p-8 max-w-[1850px] mx-auto'
-          }`}
+          className={`flex-1 w-full ${currentTab === 'mapa'
+            ? 'p-0 h-[calc(100vh-53px)] overflow-hidden max-w-none'
+            : 'p-3 sm:p-6 lg:p-8 max-w-[1850px] mx-auto'
+            }`}
         >
           {currentTab === 'dashboard' && <ExecutiveDashboardView data={initialData} />}
           {currentTab === 'uie' && <UieDeficitView data={initialData} />}
