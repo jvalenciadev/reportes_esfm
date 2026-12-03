@@ -870,10 +870,10 @@ export function ConvocatoriasEsfmView({
             <button
               type="button"
               onClick={() => handleExportActaPdf()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0f2942] font-black text-xs shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0f2942] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border border-slate-200 dark:border-slate-600 font-black text-xs shadow-md transition-all cursor-pointer"
               title="Generar Acta Oficial por Departamento en PDF"
             >
-              <FileText className="w-4 h-4 text-rose-600" />
+              <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
               <span>Acta por Depto (PDF)</span>
             </button>
             <button
@@ -1324,10 +1324,10 @@ export function ConvocatoriasEsfmView({
                     <button
                       type="button"
                       onClick={() => handleExportActaPdf([depto])}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-100 text-[#0f2942] font-black text-[11px] cursor-pointer transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-100 text-[#0f2942] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border border-slate-200 dark:border-slate-600 font-black text-[11px] cursor-pointer transition-colors shadow-2xs"
                       title={`Imprimir Acta PDF de ${depto.departamento}`}
                     >
-                      <FileText className="w-3.5 h-3.5 text-rose-600" />
+                      <FileText className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                       <span>Acta PDF</span>
                     </button>
                     {totalReqDeptoEst !== null && (
