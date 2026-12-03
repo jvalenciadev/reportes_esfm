@@ -1245,17 +1245,25 @@ export function ConvocatoriasEsfmView({
           No se encontraron convocatorias con los filtros actuales.
         </div>
       ) : viewMode === 'resumen_depto' ? (
-        /* Vista Consolidada: Plazas a Habilitar por Departamento y Nivel */
+        /* Vista Consolidada: Plazas y Estudiantes a Habilitar por Departamento y Nivel */
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[#c9a751]" />
               <h2 className="text-sm font-black tracking-tight">
-                Consolidado de Plazas a Habilitar por Departamento y Nivel
+                Consolidado de Plazas y Estudiantes a Admitir por Departamento y Nivel
               </h2>
             </div>
-            <span className="text-[11px] text-slate-200 font-semibold">
-              Calculado con la configuración activa ({cfg.cupoPorPlaza} est./plaza · {cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
+            <span className="text-[11px] text-[#f3dfb0] font-bold">
+              1 plaza = {cfg.cupoPorPlaza} estudiantes ({cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
+            </span>
+          </div>
+          <div className="px-5 py-2 bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>Nota de lectura:</strong> Las cifras principales indican <strong>plazas (aulas/grupos)</strong> y debajo se muestra el equivalente exacto en <strong>estudiantes a admitir</strong> (<code>plazas × {cfg.cupoPorPlaza}</code>).
+            </span>
+            <span className="font-black">
+              Total Nacional: {fmt(resumenDeptoNivel.totales.total)} plazas = {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} estudiantes
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -1274,6 +1282,9 @@ export function ConvocatoriasEsfmView({
                   <th className="py-3 px-4 text-center font-black bg-[#0f2942] text-[#f3dfb0]">
                     Total Plazas
                   </th>
+                  <th className="py-3 px-4 text-center font-black bg-[#091b2d] text-emerald-300">
+                    Estudiantes ({cfg.cupoPorPlaza}/pl.)
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1287,21 +1298,31 @@ export function ConvocatoriasEsfmView({
                     </td>
                     {NIVEL_ORDER.map((nv) => {
                       const val = row.niveles[nv];
+                      const est = val * cfg.cupoPorPlaza;
                       return (
-                        <td
-                          key={nv}
-                          className={`py-3 px-3 text-center tabular-nums font-bold ${
-                            val > 0
-                              ? 'text-slate-800 dark:text-slate-100'
-                              : 'text-slate-300 dark:text-slate-600'
-                          }`}
-                        >
-                          {fmt(val)}
+                        <td key={nv} className="py-2.5 px-3 text-center tabular-nums">
+                          <div
+                            className={`font-black text-xs ${
+                              val > 0
+                                ? 'text-slate-800 dark:text-slate-100'
+                                : 'text-slate-300 dark:text-slate-600'
+                            }`}
+                          >
+                            {fmt(val)} <span className="text-[10px] font-semibold">pl.</span>
+                          </div>
+                          {val > 0 && (
+                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                              {fmt(est)} est.
+                            </div>
+                          )}
                         </td>
                       );
                     })}
-                    <td className="py-3 px-4 text-center tabular-nums font-black text-rose-700 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20">
-                      {fmt(row.total)}
+                    <td className="py-2.5 px-4 text-center tabular-nums font-black text-rose-700 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20">
+                      {fmt(row.total)} <span className="text-[10px] font-bold">pl.</span>
+                    </td>
+                    <td className="py-2.5 px-4 text-center tabular-nums font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20">
+                      {fmt(row.total * cfg.cupoPorPlaza)} <span className="text-[10px] font-bold">est.</span>
                     </td>
                   </tr>
                 ))}
@@ -1309,13 +1330,22 @@ export function ConvocatoriasEsfmView({
               <tfoot className="bg-[#0f2942] text-white font-black text-xs">
                 <tr>
                   <td className="py-3.5 px-4 uppercase tracking-wider">Total Nacional</td>
-                  {NIVEL_ORDER.map((nv) => (
-                    <td key={nv} className="py-3.5 px-3 text-center tabular-nums text-[#f3dfb0]">
-                      {fmt(resumenDeptoNivel.totales[nv])}
-                    </td>
-                  ))}
+                  {NIVEL_ORDER.map((nv) => {
+                    const totNv = resumenDeptoNivel.totales[nv];
+                    return (
+                      <td key={nv} className="py-3 px-3 text-center tabular-nums">
+                        <div className="text-[#f3dfb0]">{fmt(totNv)} pl.</div>
+                        <div className="text-[10px] font-semibold text-slate-300">
+                          {fmt(totNv * cfg.cupoPorPlaza)} est.
+                        </div>
+                      </td>
+                    );
+                  })}
                   <td className="py-3.5 px-4 text-center tabular-nums text-base bg-[#091b2d] text-[#f3dfb0]">
-                    {fmt(resumenDeptoNivel.totales.total)}
+                    {fmt(resumenDeptoNivel.totales.total)} pl.
+                  </td>
+                  <td className="py-3.5 px-4 text-center tabular-nums text-base bg-emerald-950 text-emerald-300">
+                    {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} est.
                   </td>
                 </tr>
               </tfoot>

@@ -190,16 +190,17 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
   - **Déficit General Resultante:** Resumen en cascada (*Waterfall Chart*) desde la Demanda Total proyectada (`Jubilación + Prejubilados + BTH + Pertinencia + Demografía`), restando la Oferta Neta de Egresados, hasta obtener la **Brecha Neta Nacional** y su conversión a **Total de Plazas a Habilitar**.
 - **Visual (creativo y comprensible):** Mitad superior con tarjetas tipo "tablero de control" mostrando los valores exactos de la configuración guardada; mitad inferior con gráfico de cascada (*Waterfall*) que explica visualmente cómo cada variable suma o resta hasta llegar al déficit neto final.
 
-### Diapositiva 13: Conclusión Ejecutiva — Tabla Consolidada de Plazas a Abrir por Departamento y Nivel
-- **Título de hallazgo:** Síntesis ejecutiva para aprobación: cuántas plazas se habilitan en cada departamento y nivel educativo sin dispersión por especialidad.
+### Diapositiva 13: Conclusión Ejecutiva — Tabla Consolidada de Plazas y Estudiantes a Admitir por Departamento y Nivel
+- **Título de hallazgo:** Síntesis ejecutiva para aprobación: cuántas plazas (aulas) y cuántos estudiantes se habilitan en cada departamento y nivel educativo.
 - **Contenido:**
   - **Tabla Matriz Consolidada (extraída directamente del botón `"Plazas por Depto y Nivel"` en Admisiones ESFM, con la configuración guardada):**
-    - Columnas exactas: **`Departamento` | `Inicial Plazas` | `Primaria Plazas` | `Secundaria` | `Técnica` | `Especial` | `Total`**
+    - Columnas exactas: **`Departamento` | `Inicial (Pl. / Est.)` | `Primaria (Pl. / Est.)` | `Secundaria (Pl. / Est.)` | `Técnica (Pl. / Est.)` | `Especial (Pl. / Est.)` | `Total Plazas` | `Total Estudiantes`**
     - Filas: Los **9 departamentos** (`Beni`, `Chuquisaca`, `Cochabamba`, `La Paz`, `Oruro`, `Pando`, `Potosí`, `Santa Cruz`, `Tarija`) + fila final destacada de **`TOTAL NACIONAL`**.
+    - **Regla de claridad obligatoria (evitar confusión plaza vs. estudiante):** Incluir una caja de alerta visual indicando que **1 plaza = 1 grupo/aula (`30` o `35` estudiantes según configuración)**. Ejemplo didáctico explícito en la lámina: *"`175` plazas no son `175` postulantes; a `30` estudiantes/plaza equivalen a `5.250` estudiantes a admitir."*
     - *(Nota de diseño: Evita listar las 22 especialidades en la lámina principal para mantener lectura ejecutiva en 10 segundos; el detalle por especialidad y ESFM queda respaldado en el Acta Técnica PDF).*
 - **Visual (muy gráfico y orientado a decisión):**
-  - **Izquierda (60%):** Tabla ejecutiva limpia con semáforo de intensidad por celda y fila `TOTAL NACIONAL` resaltada en Verde Bosque (`#1F5A43`).
-  - **Derecha (40%):** Dos gráficos complementarios: (1) **Barras Apiladas Horizontales** por departamento desglosadas por los 5 niveles (`Inicial`, `Primaria`, `Secundaria`, `Técnica`, `Especial`) para ver al instante qué nivel domina en cada región, y (2) **Gráfico de Anillo (Donut)** con el % de participación nacional de cada nivel sobre el total de plazas a abrir.
+  - **Izquierda (60%):** Tabla ejecutiva limpia con doble lectura por celda (**plazas** en negrita y **estudiantes** debajo en tono suave) más columnas finales de `Total Plazas` y `Total Estudiantes`, con fila `TOTAL NACIONAL` resaltada en Verde Bosque (`#1F5A43`).
+  - **Derecha (40%):** Dos gráficos complementarios: (1) **Barras Apiladas Horizontales** por departamento desglosadas por los 5 niveles (`Inicial`, `Primaria`, `Secundaria`, `Técnica`, `Especial`) con etiqueta de plazas y estudiantes al final de cada barra, y (2) **Gráfico de Anillo (Donut)** con el % de participación nacional de cada nivel.
 
 ### Diapositiva 14: Gobernanza, Trazabilidad y Actas Técnicas Departamentales
 - **Título de hallazgo:** Cada escenario aprobado queda respaldado en la nube y formalizado mediante Acta Técnica PDF por departamento.
