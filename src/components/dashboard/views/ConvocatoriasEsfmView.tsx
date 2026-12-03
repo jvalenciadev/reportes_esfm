@@ -714,7 +714,7 @@ export function ConvocatoriasEsfmView({
         type="button"
         onClick={() => adjustManualPlazas(rowKey, -1)}
         className="w-5 h-5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-black cursor-pointer"
-        aria-label="Disminuir plaza"
+        aria-label="Disminuir paralelo"
       >
         -
       </button>
@@ -724,13 +724,13 @@ export function ConvocatoriasEsfmView({
           : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
           }`}
       >
-        {plazasAsig} {plazasAsig === 1 ? 'plaza' : 'plazas'}
+        {plazasAsig} {plazasAsig === 1 ? 'paralelo' : 'paralelos'}
       </span>
       <button
         type="button"
         onClick={() => adjustManualPlazas(rowKey, 1)}
         className="w-5 h-5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 font-black cursor-pointer"
-        aria-label="Aumentar plaza"
+        aria-label="Aumentar paralelo"
       >
         +
       </button>
@@ -943,7 +943,7 @@ export function ConvocatoriasEsfmView({
             Jub: <strong>{cfg.tasaJubilacion}%</strong> · Prejub: <strong>{cfg.tasaPrejubilacion}%</strong> · No Pert:{' '}
             <strong>{cfg.tasaReemplazoNoPert}%</strong> · BTH: <strong>{cfg.pctAbsorcionBth}%</strong> · Tit:{' '}
             <strong>{cfg.factorTit}%</strong> ({cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación'}) ·
-            Corte: <strong>{cfg.anioCorte}</strong> · Cupo: <strong>{cfg.cupoPorPlaza} est./plaza</strong>
+            Corte: <strong>{cfg.anioCorte}</strong> · Cupo: <strong>{cfg.cupoPorPlaza} plazas/paralelo</strong>
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -987,7 +987,7 @@ export function ConvocatoriasEsfmView({
 
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-rose-200 dark:border-rose-900/60 shadow-xs">
           <div className="flex items-center justify-between text-rose-700 dark:text-rose-400 text-[11px] font-black uppercase">
-            <span>Plazas a Habilitar (Balance)</span>
+            <span>Paralelos a Habilitar (Balance)</span>
             <Scale className="w-4 h-4 text-rose-600" />
           </div>
           <p className="text-2xl font-black text-rose-700 dark:text-rose-400 mt-1 tabular-nums">
@@ -997,7 +997,7 @@ export function ConvocatoriasEsfmView({
             </span>
           </p>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Reparto Hamilton a {cfg.cupoPorPlaza} est./plaza
+            {fmt(kpis.totalPlazasAsignadas * cfg.cupoPorPlaza)} plazas · Hamilton a {cfg.cupoPorPlaza} pl./paralelo
           </p>
         </div>
 
@@ -1185,7 +1185,7 @@ export function ConvocatoriasEsfmView({
                   }`}
               >
                 <Building2 className="w-3.5 h-3.5" />
-                <span>Plazas por Depto y Nivel</span>
+                <span>Paralelos y Plazas por Depto</span>
               </button>
             </div>
           </div>
@@ -1245,25 +1245,25 @@ export function ConvocatoriasEsfmView({
           No se encontraron convocatorias con los filtros actuales.
         </div>
       ) : viewMode === 'resumen_depto' ? (
-        /* Vista Consolidada: Plazas y Estudiantes a Habilitar por Departamento y Nivel */
+        /* Vista Consolidada: Paralelos y Plazas (Estudiantes) a Habilitar por Departamento y Nivel */
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
           <div className="px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[#c9a751]" />
               <h2 className="text-sm font-black tracking-tight">
-                Consolidado de Plazas y Estudiantes a Admitir por Departamento y Nivel
+                Consolidado de Paralelos y Plazas (Estudiantes) por Departamento y Nivel
               </h2>
             </div>
             <span className="text-[11px] text-[#f3dfb0] font-bold">
-              1 plaza = {cfg.cupoPorPlaza} estudiantes ({cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
+              1 paralelo = {cfg.cupoPorPlaza} plazas/estudiantes ({cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
             </span>
           </div>
           <div className="px-5 py-2 bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
             <span>
-              <strong>Nota de lectura:</strong> Las cifras principales indican <strong>plazas (aulas/grupos)</strong> y debajo se muestra el equivalente exacto en <strong>estudiantes a admitir</strong> (<code>plazas × {cfg.cupoPorPlaza}</code>).
+              <strong>Nota de lectura:</strong> Las cifras principales indican <strong>paralelos (grupos de {cfg.cupoPorPlaza})</strong> y debajo se muestra el equivalente exacto en <strong>plazas de estudiantes</strong> (<code>paralelos × {cfg.cupoPorPlaza}</code>).
             </span>
             <span className="font-black">
-              Total Nacional: {fmt(resumenDeptoNivel.totales.total)} plazas = {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} estudiantes
+              Total Nacional: {fmt(resumenDeptoNivel.totales.total)} paralelos = {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} plazas
             </span>
           </div>
           <div className="overflow-x-auto">
@@ -1280,10 +1280,10 @@ export function ConvocatoriasEsfmView({
                     </th>
                   ))}
                   <th className="py-3 px-4 text-center font-black bg-[#0f2942] text-[#f3dfb0]">
-                    Total Plazas
+                    Total Paralelos
                   </th>
                   <th className="py-3 px-4 text-center font-black bg-[#091b2d] text-emerald-300">
-                    Estudiantes ({cfg.cupoPorPlaza}/pl.)
+                    Total Plazas ({cfg.cupoPorPlaza}/par.)
                   </th>
                 </tr>
               </thead>
@@ -1308,21 +1308,21 @@ export function ConvocatoriasEsfmView({
                                 : 'text-slate-300 dark:text-slate-600'
                             }`}
                           >
-                            {fmt(val)} <span className="text-[10px] font-semibold">pl.</span>
+                            {fmt(val)} <span className="text-[10px] font-semibold">par.</span>
                           </div>
                           {val > 0 && (
                             <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                              {fmt(est)} est.
+                              {fmt(est)} pl.
                             </div>
                           )}
                         </td>
                       );
                     })}
                     <td className="py-2.5 px-4 text-center tabular-nums font-black text-rose-700 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20">
-                      {fmt(row.total)} <span className="text-[10px] font-bold">pl.</span>
+                      {fmt(row.total)} <span className="text-[10px] font-bold">par.</span>
                     </td>
                     <td className="py-2.5 px-4 text-center tabular-nums font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20">
-                      {fmt(row.total * cfg.cupoPorPlaza)} <span className="text-[10px] font-bold">est.</span>
+                      {fmt(row.total * cfg.cupoPorPlaza)} <span className="text-[10px] font-bold">pl.</span>
                     </td>
                   </tr>
                 ))}
@@ -1334,18 +1334,18 @@ export function ConvocatoriasEsfmView({
                     const totNv = resumenDeptoNivel.totales[nv];
                     return (
                       <td key={nv} className="py-3 px-3 text-center tabular-nums">
-                        <div className="text-[#f3dfb0]">{fmt(totNv)} pl.</div>
+                        <div className="text-[#f3dfb0]">{fmt(totNv)} par.</div>
                         <div className="text-[10px] font-semibold text-slate-300">
-                          {fmt(totNv * cfg.cupoPorPlaza)} est.
+                          {fmt(totNv * cfg.cupoPorPlaza)} pl.
                         </div>
                       </td>
                     );
                   })}
                   <td className="py-3.5 px-4 text-center tabular-nums text-base bg-[#091b2d] text-[#f3dfb0]">
-                    {fmt(resumenDeptoNivel.totales.total)} pl.
+                    {fmt(resumenDeptoNivel.totales.total)} par.
                   </td>
                   <td className="py-3.5 px-4 text-center tabular-nums text-base bg-emerald-950 text-emerald-300">
-                    {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} est.
+                    {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} pl.
                   </td>
                 </tr>
               </tfoot>
@@ -1373,7 +1373,7 @@ export function ConvocatoriasEsfmView({
                   <th className="py-3 px-3 text-center bg-[#091b2d] text-[#f3dfb0]">Convocatorias</th>
                   <th className="py-3 px-3 text-center">Brecha Depto</th>
                   <th className="py-3 px-3 text-center bg-indigo-950 text-indigo-200">Req. Depto (2027)</th>
-                  <th className="py-3 px-3 text-center bg-[#091b2d] text-amber-300">Plazas a Habilitar</th>
+                  <th className="py-3 px-3 text-center bg-[#091b2d] text-amber-300">Paralelos a Habilitar</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1429,7 +1429,7 @@ export function ConvocatoriasEsfmView({
                           <span className="inline-flex flex-col items-center">
                             <span className="font-black text-rose-700 dark:text-rose-400">+{fmt(brecha)}</span>
                             <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">
-                              {plazasReq} {plazasReq === 1 ? 'plaza' : 'plazas'} depto
+                              {plazasReq} {plazasReq === 1 ? 'paralelo' : 'paralelos'} depto
                             </span>
                           </span>
                         ) : (
@@ -1499,7 +1499,7 @@ export function ConvocatoriasEsfmView({
                       </span>
                     )}
                     <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-black">
-                      {fmt(deptoPlazasAsig)} {deptoPlazasAsig === 1 ? 'plaza' : 'plazas'} a abrir
+                      {fmt(deptoPlazasAsig)} {deptoPlazasAsig === 1 ? 'paralelo' : 'paralelos'} ({fmt(deptoPlazasAsig * cfg.cupoPorPlaza)} plazas)
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-[#c9a751] text-[#0f172a] font-black">
                       {fmt(depto.totalConvocatorias)} convocatorias
@@ -1569,7 +1569,7 @@ export function ConvocatoriasEsfmView({
                             </button>
                             <div className="flex items-center gap-2 text-[11px] shrink-0">
                               <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white font-black">
-                                {fmt(esfmPlazasAsig)} {esfmPlazasAsig === 1 ? 'plaza' : 'plazas'}
+                                {fmt(esfmPlazasAsig)} {esfmPlazasAsig === 1 ? 'paralelo' : 'paralelos'} ({fmt(esfmPlazasAsig * cfg.cupoPorPlaza)} pl.)
                               </span>
                               <span className="px-2.5 py-0.5 rounded-md bg-[#0f2942] text-white dark:text-[#f3dfb0] font-black">
                                 {fmt(esfmNode.totalConvocatorias)} conv.
@@ -1593,7 +1593,7 @@ export function ConvocatoriasEsfmView({
                                     <th className="py-2 px-3 text-center">Convocatorias</th>
                                     <th className="py-2 px-3 text-center">Brecha Depto</th>
                                     <th className="py-2 px-3 text-center text-indigo-700 dark:text-indigo-300">Req. Depto (2027)</th>
-                                    <th className="py-2 px-3 text-center">Plazas ESFM</th>
+                                    <th className="py-2 px-3 text-center">Paralelos ESFM</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1687,7 +1687,7 @@ export function ConvocatoriasEsfmView({
                                             <span className="inline-flex flex-col items-center">
                                               <span className="font-black text-rose-700 dark:text-rose-400">+{fmt(brecha)}</span>
                                               <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400">
-                                                {plazasReq} {plazasReq === 1 ? 'plaza' : 'plazas'} depto
+                                                {plazasReq} {plazasReq === 1 ? 'paralelo' : 'paralelos'} depto
                                               </span>
                                             </span>
                                           ) : (
@@ -1779,7 +1779,7 @@ export function ConvocatoriasEsfmView({
                                 </span>
                                 <span className="text-[10px] font-bold text-rose-700 dark:text-rose-400">
                                   Déficit +{fmt(m.brechaNeta)} · {m.plazasRequeridas}{' '}
-                                  {m.plazasRequeridas === 1 ? 'plaza' : 'plazas'}
+                                  {m.plazasRequeridas === 1 ? 'paralelo' : 'paralelos'} ({fmt(m.plazasRequeridas * cfg.cupoPorPlaza)} pl.)
                                 </span>
                               </div>
                               <select

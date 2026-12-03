@@ -39,10 +39,10 @@ Construye una narrativa visual que permita comprender, de manera progresiva, có
 
 La presentación deberá responder a **cuatro preguntas estratégicas**:
 
-1. **¿Cuántas maestras y maestros necesita el Sistema Educativo Plurinacional?** *(Demanda demográfica por Consenso Híbrido, jubilación, prejubilados, pertinencia docente y expansión BTH).*
+1. **¿Cuántas maestras y maestros necesita el Sistema Educativo Plurinacional?** *(Demanda demográfica por Consenso Híbrido, jubilación, prejubilados y pertinencia docente en Inicial, Primaria, Secundaria, Técnica y Especial).*
 2. **¿Cuántos profesionales se encuentran actualmente en formación y cuántos se incorporarán potencialmente al sistema educativo?** *(Oferta ESFM 2022–2026, tasa de titulación y Radicación Real frente a Sede Física).*
-3. **¿En qué especialidades y territorios persisten brechas de formación docente?** *(Asimetrías por departamento en el Resumen Departamental, migración interdepartamental, cobertura BTH y especialidades críticas sin cobertura histórica).*
-4. **¿Qué especialidades y cuántas plazas corresponde habilitar para la Admisión 2027?** *(Asignación por método Hamilton, regla `1° Año >= 10`, Cajas Movibles para especialidades faltantes, contraste con Requerimiento Departamental 2027 y emisión de Acta Técnica PDF).*
+3. **¿En qué niveles, especialidades y territorios persisten brechas de formación docente?** *(Asimetrías por departamento en el Resumen Departamental, migración interdepartamental y brechas entre Inicial, Primaria, Secundaria, Técnica y Especial).*
+4. **¿Qué especialidades y cuántos paralelos/plazas corresponde habilitar para la Admisión 2027?** *(Asignación por método Hamilton, regla `1° Año >= 10`, Cajas Movibles para especialidades faltantes, contraste con Requerimiento Departamental 2027 y emisión de Acta Técnica PDF).*
 
 ### Mensaje Transversal
 El equilibrio cuantitativo agregado entre la demanda nacional de maestros y la oferta proyectada de egresados **no garantiza** necesariamente un equilibrio por especialidad ni por territorio. La apertura de especialidades debe responder a criterios de **pertinencia, necesidad territorial, capacidad institucional y planificación prospectiva**.
@@ -67,16 +67,23 @@ Todas las cifras de la presentación provienen **exclusivamente** de los cuatro 
 
 ---
 
-## 5. RECONCILIACIÓN TÉCNICA: PARÁMETROS FIJOS VS. SIMULACIÓN CONFIGURABLE
+## 5. CONFIGURACIÓN OFICIAL GUARDADA EN SUPABASE (`esfm_configuraciones`)
 
-Antes de diseñar las láminas, ten presente esta distinción crítica para no mezclar supuestos estáticos con variables vivas del simulador:
+Todos los cálculos dinámicos de la presentación corresponden exactamente a la configuración guardada en Supabase (y exportada en [diapositiva_data.json](file:///c:/Users/PROFE-JP/Desktop/PROYECTO/esfm_admision_reporte/diapositiva_data.json)):
 
-1. **Tasa de Titulación ESFM:** El sistema usa por defecto **`82%`** sobre los `17.597` inscritos (`14.430` titulados proyectados), y permite simular sensibilidad en vivo entre `50%` y `100%` (ej. `85%` = `14.957`; `90%` = `15.837`; `95%` si la autoridad evalúa eficiencia terminal óptima). **En la presentación debe indicarse explícitamente el porcentaje aplicado en cada escenario.**
-2. **Pertinencia Docente (`No Pertinentes`):** El simulador permite activar o desactivar el reemplazo de docentes sin pertinencia (`0%` a `100%`; valor por defecto del módulo `30%`, con `Incluir Media (A): NO`). Para presentar un **Escenario Base conservador** donde la pertinencia se analiza como brecha cualitativa sin inflar la demanda bruta, se fija **`No Pertinentes = 0%`** y se muestra por separado el impacto de activar el reemplazo.
-3. **Cupo por Plaza y Parámetros de Demanda:**
-   - Cupo por plaza en aula: configurable en **`30` o `35` estudiantes** (impacta directamente la conversión de brecha de docentes a plazas ESFM).
-   - Jubilación (`5%` base configurable), Prejubilados (`85%–90%` configurable), Cobertura BTH (`90%` objetivo sobre `88.063` horas SIE).
-4. **Regla de Transparencia:** Ningún resultado dinámico dependiente de los deslizadores de Supabase (`esfm_configuraciones`) debe presentarse como cifra inmutable sin aclarar la combinación de parámetros con la que fue calculado.
+1. **Parámetros de Demanda:**
+   - **Candidatos a Jubilación:** `10%` sobre maestros 60+ años (`2.540` docentes).
+   - **Prejubilados (2026–2031):** `90%` (`7.988` docentes que se jubilan en 5 años).
+   - **No Pertinentes:** `5%` (`882` docentes a sustituir, `Incluir Media (A): NO`).
+   - **Absorción BTH (88k):** `95%` (equidad `1/8` por especialidad técnica).
+   - **Ajuste Demográfico:** Activo hasta **`2031`** (`Consenso Híbrido: 50% INE×Cobertura + 50% ARIMA`, cobertura `90,8%`).
+2. **Parámetros de Oferta y Capacidad:**
+   - **Titulación ESFM (2027–2031):** **`85%`** sobre `17.597` inscritos = **`14.957` titulados proyectados**.
+   - **Asignación de Egresados:** **`Radicación Real`** (`35.474` registros históricos).
+   - **Capacidad por Paralelo:** **`25` plazas (estudiantes) por paralelo**.
+3. **Resultado Consolidado:**
+   - **Balance Predictivo Nacional:** Demanda `19.234` vs. Oferta `14.957` = **`+4.277` déficit neto** (`272 paralelos` / `6.800 plazas` en especialidades deficitarias).
+   - **Propuesta Asignada por Depto y Nivel (Admisiones ESFM):** **`264 paralelos` = `6.600 plazas`** habilitadas directamente en ESFM/UA (`8` paralelos corresponden a especialidades sin sede histórica en su departamento).
 
 ---
 
@@ -108,21 +115,21 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
   - Hitos consenso: `2026: 2.815.162` → `2027: 2.804.960 (-0,36%)` → `2028: 2.770.369 (-1,59%)` → `2031: 2.623.784 (-6,80%)`.
 - **Visual:** Gráfico de líneas comparativo (`Real 2023–2026` vs. `INE×Cobertura`, `ARIMA(1,1,0)` y `Consenso Híbrido 2027–2031`).
 
-### Diapositiva 5: Componentes de la Demanda Docente (Jubilación, Pertinencia y BTH)
-- **Título de hallazgo:** La contracción demográfica no elimina la demanda: renovación docente (`168.758` SICH) y `88.063` horas BTH sostienen necesidades críticas.
+### Diapositiva 5: Componentes de la Demanda Docente Nacional (SEP)
+- **Título de hallazgo:** Aunque la matrícula se modera, el reemplazo generacional (`10.528` jubilados/prejubilados), el déficit horario (`7.912` ítems) y la pertinencia sostienen `19.234` requerimientos al 2031.
 - **Contenido:**
-  - **Renovación generacional (`168.758` docentes SICH):** Parámetros configurables del Balance Predictivo para Jubilación (`5%` base) y Prejubilados (`85%–90%`).
-  - **Pertinencia docente (`22` especialidades):** Escenario base conservador (`No Pertinentes = 0%`) frente a escenario de sustitución activa (`30%`).
-  - **Expansión BTH:** `88.063` horas SIE en 8 carreras (`11.008` hrs promedio nacional por especialidad, meta `90%` de cobertura), concentradas en Santa Cruz (`23.854`), La Paz (`23.258`), Cochabamba (`13.470`) y Potosí (`11.913`).
-- **Visual:** Tarjetas KPI de alto contraste + gráfico de barras horizontales de horas BTH por departamento.
+  - **Déficit de ítems en aula (`818.525` hrs / `7.912` ítems en `11.569` UEs):** Concentrado en **Santa Cruz (`2.733`)**, **La Paz (`1.843`)**, **Cochabamba (`1.178`)** y **Potosí (`865`)**; con la absorción técnica (`95%` BTH) totaliza `8.700` ítems base.
+  - **Renovación generacional (`168.758` docentes SICH):** `10%` Jubilación (`2.540`) + `90%` Prejubilados 2026–2031 (`7.988`).
+  - **Pertinencia Curricular (`168.758` docentes):** `75,6%` Alta (`127.560`), `14,0%` Media (`23.585`), `8,3%` Sin Pertinencia al Cargo (`13.931`) y `2,2%` Sin Formación de Maestro (`3.682`) → sustitución al `5%` (`882` docentes).
+- **Visual:** Gráfico de anillo de Pertinencia (`75,6% / 14,0% / 8,3% / 2,2%`) + tarjetas KPI de los componentes de demanda (`8.700` ítems + `2.540` jub. + `7.988` prejub. + `882` sustitución).
 
-### Diapositiva 6: Pregunta 2 — Oferta Formativa ESFM y Eficiencia Terminal
-- **Título de hallazgo:** De `17.597` inscritos recientes, la incorporación efectiva depende de la tasa de titulación y la retención en aula.
+### Diapositiva 6: Pregunta 2 — Oferta Formativa ESFM y Eficiencia Terminal (`85%`)
+- **Título de hallazgo:** De `17.597` inscritos en cohortes `2027–2031`, a una tasa de titulación del `85%`, se incorporarán **`14.957` nuevos maestros**.
 - **Contenido:**
-  - Base de `17.597` estudiantes en formación (`2022–2026`) proyectada al horizonte `2027–2031`.
-  - Sensibilidad de titulación: escenario base del sistema **`82%`** (`14.430` titulados), frente a escenarios de mejora de eficiencia (`85%` = `14.957`; `90%` = `15.837`; `95%` configurable).
-  - Rol del parámetro `Cupo por plaza` (`30` o `35` estudiantes) al traducir requerimientos en cupos de admisión.
-- **Visual:** Embudo de conversión (`Inscritos 17.597` → `Titulados según %` → `Disponibilidad neta`) + tabla comparativa de sensibilidad.
+  - **Cohortes por gestión (`17.597` inscritos):** `2027: 3.503` · `2028: 3.180` · `2029: 4.780` · `2030: 3.278` · `2031: 2.856`.
+  - **Distribución por nivel:** Secundaria (`7.168`), Primaria (`4.797`), Inicial (`2.958`), Técnica (`2.098`) y Especial (`576`).
+  - **Titulación aplicada (`85%`):** `14.957` titulados proyectados, convertidos a paralelos/plazas a razón de **`25` plazas por paralelo**.
+- **Visual:** Gráfico de barras por gestión (`2027–2031`) apilado por nivel + embudo `17.597 inscritos → 14.957 titulados (85%)`.
 
 ### Diapositiva 7: Radicación Real vs. Sede Física (El Hallazgo Territorial Clave)
 - **Título de hallazgo:** Formar en un departamento no asegura docencia en él: `1.178` docentes migran interdepartamentalmente frente a `946` que permanecen.
@@ -131,37 +138,34 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
   - Por qué el modelo sustituye la asignación por **Sede Física de la ESFM** por la **Radicación Real de ejercicio**: corrige la distorsión entre dónde se estudia y dónde se ejerce.
 - **Visual:** Comparativo visual Sede Física vs. Radicación Real + 3 KPIs destacados (`35.474` radicados, `1.178` migrantes, `17,6%` tasa de renovación).
 
-### Diapositiva 8: Pregunta 3 — Brechas por Especialidad y Territorio (Pertinencia y BTH)
-- **Título de hallazgo:** Los saldos agregados ocultan déficits agudos en especialidades técnicas BTH y brechas de pertinencia en 22 especialidades.
+### Diapositiva 8: Pregunta 3 — Brechas por Nivel Educativo y Territorio
+- **Título de hallazgo:** Los saldos agregados ocultan déficits concentrados en **Secundaria y Primaria**, con asimetrías marcadas entre departamentos.
 - **Contenido:**
-  - Análisis diferenciado entre **Escenario Base (`No Pertinentes = 0%`)** y **Escenario de Sustitución (`No Pertinentes = 30%+`)** sobre la planilla SEP.
-  - Desbalance territorial de especialidades técnicas BTH y áreas STEM/específicas frente a especialidades con superávit histórico.
-- **Visual:** Mapa de calor o matriz simplificada (Especialidades críticas vs. Departamentos) usando Terracota (`#A96F5B`) para déficit y Verde Bosque (`#1F5A43`) para superávit.
+  - Análisis integral de los **5 niveles educativos** (`Inicial`, `Primaria`, `Secundaria`, `Técnica` y `Especial`) sobre las `22` especialidades de la planilla SEP.
+  - Contraste entre especialidades con déficit estructural (especialmente **Secundaria** y **Primaria** en departamentos de alta carga o baja retención) frente a áreas con cobertura suficiente (**Inicial** y **Especial** en saldo agregado).
+- **Visual:** Mapa de calor o matriz simplificada (Niveles educativos vs. Departamentos) usando Terracota (`#A96F5B`) para déficit y Verde Bosque (`#1F5A43`) para cobertura suficiente.
 
-### Diapositiva 9: Panorama Nacional — Balance por Nivel Educativo y Mapa de Déficit por Departamento
-- **Título de hallazgo:** Primaria y Secundaria concentran la presión de reemplazo nacional, mientras Santa Cruz, Cochabamba, La Paz y Potosí lideran la demanda territorial y BTH.
+### Diapositiva 9: Panorama Nacional — Balance Predictivo por Nivel Educativo (`2031`)
+- **Título de hallazgo:** **Secundaria (`193` paralelos) y Primaria (`49` paralelos)** concentran el `89%` del déficit neto del Balance Predictivo, mientras Inicial y Especial presentan oferta cubierta a nivel agregado.
 - **Contenido:**
-  - **Desglose Nacional por Nivel (línea base del Balance Predictivo sobre `22` especialidades):**
-    - **Educación Primaria (`1` esp.):** `61.759` docentes | `11.757` jubilación + `3.804` prejubilación | `3.934` egresados radicados (`brecha base: +12.834` déficit).
-    - **Educación Secundaria (`11` esp.):** `89.039` docentes | `11.060` jubilación + `4.292` prejubilación | `5.878` egresados radicados (`brecha base: +18.604` déficit).
-    - **Educación Inicial (`1` esp.):** `9.660` docentes | `1.048` jubilación + `392` prejubilación | `2.426` egresados radicados (`brecha base: -1.061` superávit agregado).
-    - **Educación Especial (`1` esp.):** `1.392` docentes | `156` jubilación + `40` prejubilación | `472` egresados radicados (`brecha base: -231` superávit agregado).
-    - **Técnica Tecnológica / BTH (`8` esp.):** `6.905` docentes | `1.358` jubilación + `345` prejubilación | `1.721` egresados radicados (`brecha base: -769` antes de sumar la bolsa de **`88.063` horas BTH SIE**).
-  - **Lectura Territorial (Resumen Departamental — 9 Departamentos):**
-    - Mayor volumen de docentes y presión de reemplazo: **La Paz** (`45.117` doc. / `23.258` hrs BTH), **Santa Cruz** (`35.828` doc. / `23.854` hrs BTH / `1.848` req. 2027), **Cochabamba** (`30.666` doc. / `13.470` hrs BTH / `667` req. 2027) y **Potosí** (`16.734` doc. / `11.913` hrs BTH / `833` req. 2027).
-    - Resto del país: **Chuquisaca** (`10.201` doc.), **Tarija** (`9.646` doc.), **Oruro** (`9.547` doc.), **Beni** (`8.290` doc.) y **Pando** (`2.728` doc.).
+  - **Balance Predictivo por Nivel (con configuración oficial: `95% BTH, 10% Jub, 90% Prejub, 5% No Pert, 85% Tit, Radicación Real, 25 pl./par.`):**
+    - **Educación Secundaria (`11` esp.):** Demanda `10.500` vs. Oferta `6.093` = **`+4.407` déficit** → **`193` paralelos (`4.825` plazas)**.
+    - **Educación Primaria (`1` esp.):** Demanda `5.288` vs. Oferta `4.077` = **`+1.211` déficit** → **`49` paralelos (`1.225` plazas)**.
+    - **Técnica Tecnológica (`8` esp.):** Demanda `2.229` vs. Oferta `1.783` = **`+446` déficit** → **`30` paralelos (`750` plazas)**.
+    - **Educación Inicial (`1` esp.):** Demanda `854` vs. Oferta `2.514` = **`-1.660` superávit** (`Oferta Cubierta`).
+    - **Educación Especial (`1` esp.):** Demanda `363` vs. Oferta `490` = **`-127` superávit** (`Oferta Cubierta`, con déficit puntual en CB y LP).
+  - **Total Balance Nacional:** Demanda `19.234` vs. Oferta `14.957` = **`+4.277` déficit neto global** → **`272` paralelos (`6.800` plazas)** en especialidades deficitarias.
 - **Visual (diseño ejecutivo de alto impacto):** Lámina dividida en dos paneles:
-  - **Izquierda (Por Nivel):** Gráfico de barras horizontales divergentes (*lollipop* o barras enfrentadas en Verde Bosque `#1F5A43` para Oferta/Superávit y Terracota `#A96F5B` para Déficit) mostrando los 5 niveles (**Inicial, Primaria, Secundaria, Especial, Técnica/BTH**).
-  - **Derecha (Por Departamento):** Gráfico combinado o mapa coroplético de Bolivia (9 departamentos) con barras ordenadas de brecha docente y burbujas/etiquetas de **horas BTH (`88.063`)** y **Requerimiento 2027 (`4.899`)**.
-  - *(Nota al pie de lámina: Cifras de brecha por nivel corresponden al escenario base de `balance_demanda_2031.json`, ajustables dinámicamente con los parámetros del simulador).*
+  - **Izquierda (Por Nivel):** Gráfico de barras enfrentadas (**Demanda `19.234`** en Terracota `#A96F5B` vs. **Oferta `14.957`** en Verde Bosque `#1F5A43`) para los 5 niveles.
+  - **Derecha (Déficit Territorial base Oct. 2026):** Mapa coroplético de Bolivia + barras horizontales de los **9 departamentos** mostrando los `7.912` ítems de déficit (`SC: 2.733`, `LP: 1.843`, `CB: 1.178`, `PT: 865`, `BN: 511`, `CH: 306`, `OR: 289`, `PD: 186`, `TJ: 87`).
 
-### Diapositiva 10: Pregunta 4 — Reglas de Asignación de Plazas para Admisión 2027
+### Diapositiva 10: Pregunta 4 — Reglas de Asignación de Paralelos y Plazas para Admisión 2027
 - **Título de hallazgo:** Cuatro reglas objetivas transforman el déficit departamental en una oferta ESFM/UA exacta y auditable.
 - **Contenido:**
   1. **Elegibilidad histórica (`1° Año >= 10`):** Solo se habilitan automáticamente especialidades con al menos `10` inscritos en primer año (`2022–2026`), priorizadas de mayor a menor demanda.
-  2. **Método de Hamilton (Resto Mayor):** Distribuye plazas enteras entre departamentos y ESFM/UA sin perder residuos por redondeo.
+  2. **Método de Hamilton (Resto Mayor):** Distribuye paralelos enteros entre departamentos y ESFM/UA sin perder residuos por redondeo.
   3. **Cajas Movibles (Drag & Drop):** Permite inyectar y reubicar especialidades deficitarias sin historial `2022–2026` entre ESFM/UA compatibles.
-  4. **Control de Cupo:** Ajuste dinámico entre `30` y `35` estudiantes por plaza según capacidad institucional.
+  4. **Control de Capacidad:** Conversión a razón de **`25` plazas (estudiantes) por paralelo** (parámetro activo configurado en el sistema).
 - **Visual:** Diagrama paso a paso del algoritmo de asignación (`Brecha` → `Filtro >=10` → `Hamilton` → `Cajas Movibles`).
 
 ### Diapositiva 11: Contraste con Requerimientos Departamentales 2027
@@ -180,27 +184,37 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
   - Cómo el módulo **Convocatorias ESFM** contrasta en tiempo real la brecha estadística del sistema contra la solicitud territorial.
 - **Visual:** Gráfico de barras ordenadas por departamento comparando `Req. Depto 2027 (4.899)` vs. `Capacidad/Oferta asignada`.
 
-### Diapositiva 12: Configuración Aplicada del Sistema y Déficit General Consolidado
-- **Título de hallazgo:** Con la configuración técnica ya definida en el sistema, el déficit proyectado se traduce directamente en requerimientos de plazas.
+### Diapositiva 12: Configuración Aplicada del Sistema y Cascada del Déficit Nacional
+- **Título de hallazgo:** Con la configuración guardada en Supabase (`95% BTH · 10% Jub. · 90% Prejub. · 5% No Pert. · 85% Tit. · 25 pl./par.`), el déficit neto nacional asciende a `+4.277` docentes.
 - **Contenido:**
-  - **Panel de Parámetros Configurados (captura/ficha técnica del escenario aprobado en `esfm_configuraciones`):**
-    - **Demografía y Tendencia:** Consenso Híbrido (`50% INE×Cobertura + 50% ARIMA(1,1,0)`) al horizonte de corte configurado (`2027–2031`).
-    - **Factores de Demanda:** Tasa de Jubilación (`%` configurado), Prejubilados (`%` configurado), Reemplazo No Pertinentes (`%` configurado, Media A activada/desactivada) y Absorción BTH (`%` sobre `88.063` hrs SIE).
-    - **Factores de Oferta y Capacidad:** Tasa de Titulación ESFM (`%` configurado sobre `17.597` inscritos), Distribución por **Radicación Real** (`35.474` registros) y **Cupo por plaza** (`30` o `35` estudiantes/plaza).
-  - **Déficit General Resultante:** Resumen en cascada (*Waterfall Chart*) desde la Demanda Total proyectada (`Jubilación + Prejubilados + BTH + Pertinencia + Demografía`), restando la Oferta Neta de Egresados, hasta obtener la **Brecha Neta Nacional** y su conversión a **Total de Plazas a Habilitar**.
-- **Visual (creativo y comprensible):** Mitad superior con tarjetas tipo "tablero de control" mostrando los valores exactos de la configuración guardada; mitad inferior con gráfico de cascada (*Waterfall*) que explica visualmente cómo cada variable suma o resta hasta llegar al déficit neto final.
+  - **Tablero de Parámetros Aprobados (`esfm_configuraciones`):**
+    - Demanda: `8.700` (Déficit SIE + `95%` BTH) + `2.540` (Jubilación `10%`) + `7.988` (Prejubilados `90%`) + `882` (No Pertinentes `5%`, Media A: NO) + ajuste demográfico ARIMA (`-6,8%` al 2031) = **`19.234` Demanda Total**.
+    - Oferta: `17.597` inscritos × `85%` Titulación (`Radicación Real`) = **`14.957` Oferta Neta**.
+    - Resultado: **`+4.277` Déficit Neto Global** → **`272` paralelos (`6.800` plazas)** en Balance, asignándose **`264` paralelos (`6.600` plazas)** en ESFM/UA habilitadas.
+- **Visual (creativo y comprensible):** Mitad superior con 8 tarjetas tipo "tablero de control" mostrando los valores exactos de Supabase; mitad inferior con gráfico de cascada (*Waterfall Chart*) desde `8.700` hasta `+4.277` y `264 paralelos (6.600 plazas)`.
 
-### Diapositiva 13: Conclusión Ejecutiva — Tabla Consolidada de Plazas y Estudiantes a Admitir por Departamento y Nivel
-- **Título de hallazgo:** Síntesis ejecutiva para aprobación: cuántas plazas (aulas) y cuántos estudiantes se habilitan en cada departamento y nivel educativo.
+### Diapositiva 13: Conclusión Ejecutiva — Consolidado de Paralelos y Plazas (Estudiantes) por Departamento y Nivel (`25` pl./paralelo)
+- **Título de hallazgo:** Se propone habilitar **`264` paralelos nacionales equivalentes a `6.600` plazas (estudiantes a admitir)** (`1 paralelo = 25 plazas`, Radicación Real).
 - **Contenido:**
-  - **Tabla Matriz Consolidada (extraída directamente del botón `"Plazas por Depto y Nivel"` en Admisiones ESFM, con la configuración guardada):**
-    - Columnas exactas: **`Departamento` | `Inicial (Pl. / Est.)` | `Primaria (Pl. / Est.)` | `Secundaria (Pl. / Est.)` | `Técnica (Pl. / Est.)` | `Especial (Pl. / Est.)` | `Total Plazas` | `Total Estudiantes`**
-    - Filas: Los **9 departamentos** (`Beni`, `Chuquisaca`, `Cochabamba`, `La Paz`, `Oruro`, `Pando`, `Potosí`, `Santa Cruz`, `Tarija`) + fila final destacada de **`TOTAL NACIONAL`**.
-    - **Regla de claridad obligatoria (evitar confusión plaza vs. estudiante):** Incluir una caja de alerta visual indicando que **1 plaza = 1 grupo/aula (`30` o `35` estudiantes según configuración)**. Ejemplo didáctico explícito en la lámina: *"`175` plazas no son `175` postulantes; a `30` estudiantes/plaza equivalen a `5.250` estudiantes a admitir."*
-    - *(Nota de diseño: Evita listar las 22 especialidades en la lámina principal para mantener lectura ejecutiva en 10 segundos; el detalle por especialidad y ESFM queda respaldado en el Acta Técnica PDF).*
+  - **Regla de lectura obligatoria (paralelos vs. plazas):** *"`264` paralelos son `264` grupos/aulas; a `25` estudiantes por paralelo equivalen exactamente a **`6.600` plazas a habilitar**."*
+  - **Tabla Matriz Oficial (extraída directamente de `"Paralelos y Plazas por Depto"` en Admisiones ESFM):**
+
+| Departamento | Inicial | Primaria | Secundaria | Técnica | Especial | Total Paralelos | Total Plazas (`25`/par.) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **BENI** | `0 par.` | `9 par.` (`225 pl.`) | `3 par.` (`75 pl.`) | `0 par.` | `0 par.` | **`12 par.`** | **`300 pl.`** |
+| **CHUQUISACA** | `0 par.` | `0 par.` | `13 par.` (`325 pl.`) | `0 par.` | `0 par.` | **`13 par.`** | **`325 pl.`** |
+| **COCHABAMBA** | `0 par.` | `19 par.` (`475 pl.`) | `59 par.` (`1.475 pl.`) | `0 par.` | `1 par.` (`25 pl.`) | **`79 par.`** | **`1.975 pl.`** |
+| **LA PAZ** | `0 par.` | `8 par.` (`200 pl.`) | `55 par.` (`1.375 pl.`) | `9 par.` (`225 pl.`) | `1 par.` (`25 pl.`) | **`73 par.`** | **`1.825 pl.`** |
+| **ORURO** | `0 par.` | `8 par.` (`200 pl.`) | `17 par.` (`425 pl.`) | `1 par.` (`25 pl.`) | `0 par.` | **`26 par.`** | **`650 pl.`** |
+| **PANDO** | `0 par.` | `0 par.` | `0 par.` | `0 par.` | `0 par.` | **`0 par.`** | **`0 pl.`** |
+| **POTOSÍ** | `0 par.` | `5 par.` (`125 pl.`) | `21 par.` (`525 pl.`) | `1 par.` (`25 pl.`) | `0 par.` | **`27 par.`** | **`675 pl.`** |
+| **SANTA CRUZ** | `0 par.` | `0 par.` | `14 par.` (`350 pl.`) | `0 par.` | `0 par.` | **`14 par.`** | **`350 pl.`** |
+| **TARIJA** | `0 par.` | `11 par.` (`275 pl.`) | `9 par.` (`225 pl.`) | `0 par.` | `0 par.` | **`20 par.`** | **`500 pl.`** |
+| **TOTAL NACIONAL** | **`0 par.`** (`0`) | **`60 par.`** (`1.500`) | **`191 par.`** (`4.775`) | **`11 par.`** (`275`) | **`2 par.`** (`50`) | **`264 par.`** | **`6.600 pl.`** |
+
 - **Visual (muy gráfico y orientado a decisión):**
-  - **Izquierda (60%):** Tabla ejecutiva limpia con doble lectura por celda (**plazas** en negrita y **estudiantes** debajo en tono suave) más columnas finales de `Total Plazas` y `Total Estudiantes`, con fila `TOTAL NACIONAL` resaltada en Verde Bosque (`#1F5A43`).
-  - **Derecha (40%):** Dos gráficos complementarios: (1) **Barras Apiladas Horizontales** por departamento desglosadas por los 5 niveles (`Inicial`, `Primaria`, `Secundaria`, `Técnica`, `Especial`) con etiqueta de plazas y estudiantes al final de cada barra, y (2) **Gráfico de Anillo (Donut)** con el % de participación nacional de cada nivel.
+  - **Izquierda (60%):** Tabla matriz anterior con doble lectura (`par.` en negrita y `pl.` debajo), destacando **Cochabamba (`79 par. / 1.975 pl.`)** y **La Paz (`73 par. / 1.825 pl.`)**, que juntos concentran el `57,6%` de la oferta (`152` de `264` paralelos).
+  - **Derecha (40%):** Dos gráficos complementarios: (1) **Barras Apiladas Horizontales** por departamento desglosadas por nivel (`Primaria`, `Secundaria`, `Técnica`, `Especial`) con etiqueta `par. / pl.` al final de cada barra, y (2) **Gráfico de Anillo (Donut)** mostrando la composición nacional: **Secundaria `72,3%` (`191 par. / 4.775 pl.`)**, **Primaria `22,7%` (`60 par. / 1.500 pl.`)**, **Técnica `4,2%` (`11 par. / 275 pl.`)** y **Especial `0,8%` (`2 par. / 50 pl.`)**.
 
 ### Diapositiva 14: Gobernanza, Trazabilidad y Actas Técnicas Departamentales
 - **Título de hallazgo:** Cada escenario aprobado queda respaldado en la nube y formalizado mediante Acta Técnica PDF por departamento.

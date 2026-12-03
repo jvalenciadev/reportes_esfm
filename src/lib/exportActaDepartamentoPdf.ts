@@ -112,13 +112,13 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
     doc.setTextColor(...NAVY);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
-    doc.text(`ACTA DE HABILITACIÓN DE PLAZAS ESFM — ${depto.departamento}`, pageWidth / 2, y, { align: 'center' });
+    doc.text(`ACTA DE HABILITACIÓN DE PARALELOS Y PLAZAS ESFM — ${depto.departamento}`, pageWidth / 2, y, { align: 'center' });
     y += 4.5;
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.2);
     doc.setTextColor(...SLATE_TEXT);
-    doc.text(`DGFM · Horizonte ${rangoAnios} · ${config.cupoPorPlaza} est./plaza · Fecha: ${fechaHoy}`, pageWidth / 2, y, {
+    doc.text(`DGFM · Horizonte ${rangoAnios} · ${config.cupoPorPlaza} plazas/paralelo · Fecha: ${fechaHoy}`, pageWidth / 2, y, {
       align: 'center',
     });
     y += 2.5;
@@ -171,11 +171,11 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
         fillColor: false as unknown as [number, number, number],
       },
       headStyles: { fillColor: [241, 245, 249], textColor: NAVY, fontStyle: 'bold', fontSize: 7.1 },
-      head: [['Asignación Egresados', 'ARIMA (INE+ARIMA)', 'Cupo por Plaza']],
+      head: [['Asignación Egresados', 'ARIMA (INE+ARIMA)', 'Plazas por Paralelo']],
       body: [[
         config.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real',
         config.aplicarArima ? 'Activo' : 'Inactivo',
-        `${config.cupoPorPlaza} est.`,
+        `${config.cupoPorPlaza} plazas`,
       ]],
     });
 
@@ -212,7 +212,7 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
         fillColor: false as unknown as [number, number, number],
       },
       headStyles: { fillColor: NAVY, textColor: [243, 223, 176], fontStyle: 'bold', fontSize: 7.1 },
-      head: [['ESFM / UA', 'Esp. con Plazas', 'Nuevas', 'Total Plazas', 'Total Postulantes']],
+      head: [['ESFM / UA', 'Esp. con Paralelos', 'Nuevas', 'Total Paralelos', 'Total Plazas (Est.)']],
       body: [[
         fmt(depto.esfms.length),
         fmt(totalEspConPlazas),
@@ -224,12 +224,12 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
 
     y = (doc.lastAutoTable?.finalY ?? y + 14) + 5;
 
-    // ── 3. Plazas por ESFM / UA ────────────────────────────────────────────
+    // ── 3. Paralelos y Plazas por ESFM / UA ─────────────────────────────────
     y = ensureSpace(y, 18);
     doc.setTextColor(...NAVY);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
-    doc.text('3. PLAZAS HABILITADAS POR ESFM / UA', marginX, y);
+    doc.text('3. PARALELOS Y PLAZAS HABILITADAS POR ESFM / UA', marginX, y);
     y += 3;
 
     depto.esfms.forEach((esfm) => {
@@ -245,7 +245,7 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
       doc.setFontSize(7.8);
       doc.text(esfm.esfm, marginX + 2.5, y + 4.1);
       doc.text(
-        `${fmt(esfm.totalPlazas)} ${esfm.totalPlazas === 1 ? 'plaza' : 'plazas'} · ${fmt(esfm.totalPlazas * config.cupoPorPlaza)} est.`,
+        `${fmt(esfm.totalPlazas)} ${esfm.totalPlazas === 1 ? 'paralelo' : 'paralelos'} · ${fmt(esfm.totalPlazas * config.cupoPorPlaza)} plazas`,
         pageWidth - marginX - 2.5,
         y + 4.1,
         { align: 'right' }
@@ -264,7 +264,7 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
           fillColor: false as unknown as [number, number, number],
         },
         headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
-        head: [['#', 'Especialidad', 'Nivel', 'Origen', 'Brecha Depto', 'Plazas', 'Postulantes']],
+        head: [['#', 'Especialidad', 'Nivel', 'Origen', 'Brecha Depto', 'Paralelos', 'Plazas (Est.)']],
         body: lista.map((esp, idx) => [
           String(idx + 1),
           esp.especialidad,
@@ -308,7 +308,7 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
           fillColor: false as unknown as [number, number, number],
         },
         headStyles: { fillColor: [217, 119, 6], textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7 },
-        head: [['Especialidad', 'Déficit', 'Plazas']],
+        head: [['Especialidad', 'Déficit', 'Paralelos']],
         body: depto.pendientesSinEsfm.map((p) => [
           p.especialidad,
           `+${fmt(p.brechaNeta)}`,

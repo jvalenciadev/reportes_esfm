@@ -1,0 +1,163 @@
+{
+  "metadata": {
+    "titulo": "Determinación de Especialidades, Paralelos y Plazas para la Admisión ESFM/UA – Gestión 2027",
+    "institucion": "Dirección General de Formación de Maestros (DGFM) - Ministerio de Educación de Bolivia",
+    "destinataria": "Viceministra de Educación Superior de Formación Profesional, Ciencia, Tecnología e Innovación",
+    "fecha_corte": "2026-12-03",
+    "fuente_sistema": "https://report-esfm.vercel.app/",
+    "paleta": {
+      "primario": "#1F5A43",
+      "secundario": "#4F8068",
+      "acento_claro": "#AFC5B7",
+      "arena": "#C9BFAE",
+      "alerta_deficit": "#A96F5B",
+      "texto": "#303734",
+      "neutro": "#D9DEDA",
+      "blanco": "#FFFFFF"
+    }
+  },
+  "configuracion_aprobada_supabase": {
+    "absorcion_bth_pct": 95,
+    "candidatos_jubilacion_pct": 10,
+    "prejubilados_2026_2031_pct": 90,
+    "reemplazo_no_pertinentes_pct": 5,
+    "incluir_media_a": false,
+    "titulacion_esfm_pct": 85,
+    "asignacion_egresados": "Radicación Real",
+    "horizonte_proyeccion": 2031,
+    "modelo_demografico": "Consenso Híbrido (50% INE×Cobertura + 50% ARIMA(1,1,0))",
+    "plazas_por_paralelo": 25
+  },
+  "matricula_y_demografia": {
+    "matricula_real_sie": {
+      "2023": 2951164,
+      "2024": 2940515,
+      "2025": 2898901,
+      "2026": 2815162
+    },
+    "proyeccion_2026_2031": {
+      "poblacion_ine_2026": 3160110,
+      "poblacion_ine_2031": 2800534,
+      "tasa_cobertura_2026_pct": 88.85,
+      "tasa_cobertura_2027_pct": 89.34,
+      "tasa_cobertura_2031_pct": 90.83,
+      "arima_2026": 2860207,
+      "consenso_2026": 2815162,
+      "consenso_2027": 2804960,
+      "consenso_2028": 2770369,
+      "consenso_2031": 2623784,
+      "variacion_consenso_2026_2031_pct": -6.8
+    }
+  },
+  "pertinencia_docente_sep": {
+    "total_docentes": 168758,
+    "rangos": [
+      { "codigo": "V", "nombre": "Alta Pertinencia (Coincidencia exacta)", "docentes": 127560, "pct": 75.6, "ues": 14789 },
+      { "codigo": "A", "nombre": "Media Pertinencia (Afín PROFE)", "docentes": 23585, "pct": 14.0, "ues": 8065 },
+      { "codigo": "N", "nombre": "Sin Pertinencia al Cargo (SPC)", "docentes": 13931, "pct": 8.3, "ues": 5996 },
+      { "codigo": "SIN", "nombre": "Sin Formación de Maestro (SFM)", "docentes": 3682, "pct": 2.2, "ues": 2164 }
+    ]
+  },
+  "deficit_items_oct_2026": {
+    "total_horas_sin_cubrir": 818525,
+    "total_items_necesarios": 7912,
+    "ues_con_deficit": 11569,
+    "por_departamento": [
+      { "departamento": "SANTA CRUZ", "items": 2733 },
+      { "departamento": "LA PAZ", "items": 1843 },
+      { "departamento": "COCHABAMBA", "items": 1178 },
+      { "departamento": "POTOSI", "items": 865 },
+      { "departamento": "BENI", "items": 511 },
+      { "departamento": "CHUQUISACA", "items": 306 },
+      { "departamento": "ORURO", "items": 289 },
+      { "departamento": "PANDO", "items": 186 },
+      { "departamento": "TARIJA", "items": 87 }
+    ]
+  },
+  "oferta_esfm_2027_2031": {
+    "total_inscritos": 17597,
+    "titulacion_aplicada_pct": 85,
+    "total_titulados_proyectados": 14957,
+    "por_gestion": {
+      "2027": 3503,
+      "2028": 3180,
+      "2029": 4780,
+      "2030": 3278,
+      "2031": 2856
+    },
+    "inscritos_por_nivel": [
+      { "nivel": "Inicial", "especialidades": 1, "inscritos": 2958 },
+      { "nivel": "Primaria", "especialidades": 1, "inscritos": 4797 },
+      { "nivel": "Secundaria", "especialidades": 11, "inscritos": 7168 },
+      { "nivel": "Técnica Tecnológica", "especialidades": 8, "inscritos": 2098 },
+      { "nivel": "Especial", "especialidades": 1, "inscritos": 576 }
+    ],
+    "radicacion_y_movilidad": {
+      "egresados_radicacion_real": 35474,
+      "registros_matriz_movilidad": 46316,
+      "tasa_renovacion_pct": 17.6,
+      "entrantes": 6580,
+      "salientes": 4522,
+      "continuos": 30769,
+      "migraciones_interdepartamentales": 1178,
+      "permanecen_depto": 946
+    }
+  },
+  "balance_predictivo_nacional": {
+    "deficit_sie_items": 8700,
+    "jubilacion_10_pct": 2540,
+    "prejubilados_90_pct": 7988,
+    "a_sustituir_5_pct": 882,
+    "demanda_total_ajustada_arima": 19234,
+    "oferta_egresados_85_pct": 14957,
+    "brecha_neta_global": 4277,
+    "paralelos_requeridos_balance": 272,
+    "plazas_requeridas_balance": 6800,
+    "por_nivel": [
+      { "nivel": "Inicial", "especialidades": 1, "demanda": 854, "oferta_85": 2514, "brecha": -1660, "paralelos": 0, "plazas": 0 },
+      { "nivel": "Primaria", "especialidades": 1, "demanda": 5288, "oferta_85": 4077, "brecha": 1211, "paralelos": 49, "plazas": 1225 },
+      { "nivel": "Secundaria", "especialidades": 11, "demanda": 10500, "oferta_85": 6093, "brecha": 4407, "paralelos": 193, "plazas": 4825 },
+      { "nivel": "Técnica Tecnológica", "especialidades": 8, "demanda": 2229, "oferta_85": 1783, "brecha": 446, "paralelos": 30, "plazas": 750 },
+      { "nivel": "Especial", "especialidades": 1, "demanda": 363, "oferta_85": 490, "brecha": -127, "paralelos": 0, "plazas": 0 }
+    ]
+  },
+  "propuesta_final_admision_2027": {
+    "nota_diferencia": "De 272 paralelos calculados en Balance, 264 paralelos (6.600 plazas) quedan asignados directamente en ESFM/UA habilitadas por departamento; 8 paralelos corresponden a especialidades deficitarias sin sede histórica en su departamento.",
+    "plazas_por_paralelo": 25,
+    "totales": {
+      "inicial_par": 0, "inicial_pl": 0,
+      "primaria_par": 60, "primaria_pl": 1500,
+      "secundaria_par": 191, "secundaria_pl": 4775,
+      "tecnica_par": 11, "tecnica_pl": 275,
+      "especial_par": 2, "especial_pl": 50,
+      "total_paralelos": 264,
+      "total_plazas": 6600
+    },
+    "por_departamento": [
+      { "departamento": "BENI", "inicial_par": 0, "primaria_par": 9, "secundaria_par": 3, "tecnica_par": 0, "especial_par": 0, "total_paralelos": 12, "total_plazas": 300 },
+      { "departamento": "CHUQUISACA", "inicial_par": 0, "primaria_par": 0, "secundaria_par": 13, "tecnica_par": 0, "especial_par": 0, "total_paralelos": 13, "total_plazas": 325 },
+      { "departamento": "COCHABAMBA", "inicial_par": 0, "primaria_par": 19, "secundaria_par": 59, "tecnica_par": 0, "especial_par": 1, "total_paralelos": 79, "total_plazas": 1975 },
+      { "departamento": "LA PAZ", "inicial_par": 0, "primaria_par": 8, "secundaria_par": 55, "tecnica_par": 9, "especial_par": 1, "total_paralelos": 73, "total_plazas": 1825 },
+      { "departamento": "ORURO", "inicial_par": 0, "primaria_par": 8, "secundaria_par": 17, "tecnica_par": 1, "especial_par": 0, "total_paralelos": 26, "total_plazas": 650 },
+      { "departamento": "PANDO", "inicial_par": 0, "primaria_par": 0, "secundaria_par": 0, "tecnica_par": 0, "especial_par": 0, "total_paralelos": 0, "total_plazas": 0 },
+      { "departamento": "POTOSI", "inicial_par": 0, "primaria_par": 5, "secundaria_par": 21, "tecnica_par": 1, "especial_par": 0, "total_paralelos": 27, "total_plazas": 675 },
+      { "departamento": "SANTA CRUZ", "inicial_par": 0, "primaria_par": 0, "secundaria_par": 14, "tecnica_par": 0, "especial_par": 0, "total_paralelos": 14, "total_plazas": 350 },
+      { "departamento": "TARIJA", "inicial_par": 0, "primaria_par": 11, "secundaria_par": 9, "tecnica_par": 0, "especial_par": 0, "total_paralelos": 20, "total_plazas": 500 }
+    ]
+  },
+  "requerimiento_departamental_2027": {
+    "total_oficial": 4899,
+    "total_otros": 452,
+    "por_departamento": [
+      { "departamento": "SANTA CRUZ", "oficial": 1848, "otros": 295 },
+      { "departamento": "POTOSI", "oficial": 833, "otros": 57 },
+      { "departamento": "COCHABAMBA", "oficial": 667, "otros": 23 },
+      { "departamento": "LA PAZ", "oficial": 445, "otros": 51 },
+      { "departamento": "BENI", "oficial": 398, "otros": 0 },
+      { "departamento": "CHUQUISACA", "oficial": 233, "otros": 0 },
+      { "departamento": "ORURO", "oficial": 222, "otros": 0 },
+      { "departamento": "PANDO", "oficial": 195, "otros": 23 },
+      { "departamento": "TARIJA", "oficial": 58, "otros": 3 }
+    ]
+  }
+}

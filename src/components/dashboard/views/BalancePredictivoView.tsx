@@ -600,7 +600,7 @@ export function BalancePredictivoView({
             </span>
             <span className={`text-[10px] font-bold ${totales.totBrecha > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
               {totales.totPlazasDeficit > 0
-                ? `${totales.totBrecha > 0 ? 'Necesita abrir' : 'En esp. con déficit:'} ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'plaza' : 'plazas'} (${cupoPorPlaza} est./u)`
+                ? `${totales.totBrecha > 0 ? 'Necesita abrir' : 'En esp. con déficit:'} ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} (${fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas · ${cupoPorPlaza} pl./paralelo)`
                 : 'Oferta Cubierta / Saturación'}
             </span>
           </div>
@@ -1182,16 +1182,16 @@ export function BalancePredictivoView({
             </span>
           </div>
 
-          {/* Simulador Dinámico de Estudiantes por Plaza / Paralelo ESFM */}
+          {/* Simulador Dinámico de Plazas (Estudiantes) por Paralelo ESFM */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 pb-2 border-t border-slate-100 bg-amber-50/60 dark:bg-amber-950/20 -mx-2 px-3 rounded-xl border border-amber-200/70 dark:border-amber-800/40">
             <div className="flex items-center gap-2">
               <GraduationCap className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0" />
               <div>
                 <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 uppercase tracking-wider">
-                  Estudiantes por Plaza / Paralelo ESFM:
+                  Plazas (Estudiantes) por Paralelo ESFM:
                 </span>
                 <span className="hidden sm:inline text-[10px] text-slate-600 dark:text-slate-400 ml-1.5">
-                  (Calcula cuántas plazas abrir según Brecha Neta positiva)
+                  (Calcula cuántos paralelos abrir según Brecha Neta positiva)
                 </span>
               </div>
             </div>
@@ -1209,7 +1209,7 @@ export function BalancePredictivoView({
                         : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-amber-100'
                     }`}
                   >
-                    {preset} est.
+                    {preset} pl.
                   </button>
                 ))}
               </div>
@@ -1222,7 +1222,7 @@ export function BalancePredictivoView({
                 value={cupoPorPlaza}
                 onChange={(e) => setCupoPorPlaza(Number(e.target.value))}
                 className="w-32 sm:w-44 accent-amber-600 cursor-pointer"
-                aria-label="Estudiantes por plaza ESFM"
+                aria-label="Plazas por paralelo ESFM"
               />
 
               <div className="flex items-center gap-1">
@@ -1238,13 +1238,13 @@ export function BalancePredictivoView({
                   }}
                   className="w-12 text-center font-black text-amber-800 dark:text-amber-300 font-mono bg-white dark:bg-slate-800 px-1 py-0.5 rounded-lg border border-amber-300 dark:border-amber-700 text-xs focus:outline-none focus:ring-1 focus:ring-amber-500"
                 />
-                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">est./plaza</span>
+                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">pl./paralelo</span>
               </div>
 
               <span className="text-[11px] font-black text-rose-800 dark:text-rose-300 bg-rose-100/90 dark:bg-rose-950/60 px-2.5 py-1 rounded-lg border border-rose-200 dark:border-rose-800">
                 {totales.totPlazasDeficit > 0
-                  ? `Necesita abrir ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'plaza' : 'plazas'}`
-                  : '0 plazas por abrir'}
+                  ? `Necesita abrir ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} (${fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas)`
+                  : '0 paralelos por abrir'}
               </span>
             </div>
           </div>
@@ -1410,7 +1410,7 @@ export function BalancePredictivoView({
                 <th rowSpan={2} className="py-3 px-3 text-center w-36 bg-slate-900 text-amber-300 font-black align-bottom">
                   <span>Brecha Neta</span>
                   <span className="block text-[8px] font-medium text-amber-400 normal-case">
-                    Admisión ESFM ({cupoPorPlaza} est./plaza)
+                    Admisión ESFM ({cupoPorPlaza} pl./paralelo)
                   </span>
                 </th>
               </tr>
@@ -1481,7 +1481,7 @@ export function BalancePredictivoView({
                             </strong>
                             {totalGrupoPlazas > 0 && (
                               <span className="ml-1.5 text-rose-800 dark:text-rose-300 font-black">
-                                · Abrir {fmt(totalGrupoPlazas)} {totalGrupoPlazas === 1 ? 'plaza' : 'plazas'}
+                                · Abrir {fmt(totalGrupoPlazas)} {totalGrupoPlazas === 1 ? 'paralelo' : 'paralelos'} ({fmt(totalGrupoPlazas * cupoPorPlaza)} plazas)
                               </span>
                             )}
                             )
@@ -1619,7 +1619,7 @@ export function BalancePredictivoView({
                             <span className="block text-[8px] font-bold mt-0.5 opacity-90 uppercase tracking-tighter">
                               {esSuperavit
                                 ? 'Oferta Cubierta'
-                                : `Necesita abrir ${fmt(plazasNecesarias)} ${plazasNecesarias === 1 ? 'plaza' : 'plazas'}`}
+                                : `Abrir ${fmt(plazasNecesarias)} ${plazasNecesarias === 1 ? 'paralelo' : 'paralelos'} (${fmt(plazasNecesarias * cupoPorPlaza)} pl.)`}
                             </span>
                           </td>
                         </tr>
@@ -1689,7 +1689,7 @@ export function BalancePredictivoView({
                   </span>
                   {totales.totPlazasDeficit > 0 && (
                     <span className="block text-[9px] font-black text-amber-300 mt-0.5">
-                      Abrir {fmt(totales.totPlazasDeficit)} {totales.totPlazasDeficit === 1 ? 'plaza' : 'plazas'} ({cupoPorPlaza} est./u)
+                      Abrir {fmt(totales.totPlazasDeficit)} {totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} ({fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas)
                     </span>
                   )}
                 </td>
