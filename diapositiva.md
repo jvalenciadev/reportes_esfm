@@ -95,7 +95,7 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
 - **Título:** Determinación de Especialidades y Plazas para la Admisión ESFM/UA – Gestión 2027
 - **Subtítulo:** Metodología Prospectiva, Balance de Oferta-Demanda y Asignación Territorial en el Sistema Educativo Plurinacional
 - **Destinataria / Instancia:** Presentación Ejecutiva para la Viceministra de Educación Superior de Formación Profesional, Ciencia, Tecnología e Innovación — Dirección General de Formación de Maestros (DGFM)
-- **Visual:** Portada sobria institucional en Verde Bosque (`#1F5A43`) con acentos en Verde Salvia (`#4F8068`) y línea editorial limpia.
+- **Visual:** Portada sobria institucional en Verde Bosque (`#1F5A43`) con acentos en **Azul Oscuro (`#0F2942`)** y línea editorial limpia.
 
 ### Diapositiva 2: Propósito Estratégico y Preguntas de Decisión
 - **Título de hallazgo:** Una decisión basada en evidencia: equilibrar el sistema en aula, no solo en promedios nacionales.
@@ -138,12 +138,15 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
   - Por qué el modelo sustituye la asignación por **Sede Física de la ESFM** por la **Radicación Real de ejercicio**: corrige la distorsión entre dónde se estudia y dónde se ejerce.
 - **Visual:** Comparativo visual Sede Física vs. Radicación Real + 3 KPIs destacados (`35.474` radicados, `1.178` migrantes, `17,6%` tasa de renovación).
 
-### Diapositiva 8: Pregunta 3 — Brechas por Nivel Educativo y Territorio
-- **Título de hallazgo:** Los saldos agregados ocultan déficits concentrados en **Secundaria y Primaria**, con asimetrías marcadas entre departamentos.
+### Diapositiva 8: Pregunta 3 — Brechas por Nivel Educativo, Especialidades Críticas y Territorio
+- **Título de hallazgo:** El déficit se concentra en **Educación Primaria (`+1.211`) y Secundaria (`+4.407`)**, liderado por **Matemática (`+880`)**, **Educación Física (`+805`)**, **Artes Plásticas (`+655`)** y **Lengua Castellana (`+622`)**.
 - **Contenido:**
-  - Análisis integral de los **5 niveles educativos** (`Inicial`, `Primaria`, `Secundaria`, `Técnica` y `Especial`) sobre las `22` especialidades de la planilla SEP.
-  - Contraste entre especialidades con déficit estructural (especialmente **Secundaria** y **Primaria** en departamentos de alta carga o baja retención) frente a áreas con cobertura suficiente (**Inicial** y **Especial** en saldo agregado).
-- **Visual:** Mapa de calor o matriz simplificada (Niveles educativos vs. Departamentos) usando Terracota (`#A96F5B`) para déficit y Verde Bosque (`#1F5A43`) para cobertura suficiente.
+  - **Especialidades con mayor déficit neto (`Balance 2031`):**
+    - **Primaria Comunitaria Vocacional:** `+1.211` (`49 par. / 1.225 pl.`).
+    - **Secundaria:** **Matemática** (`+880` · `36 par.`), **Educación Física** (`+805` · `33 par.`), **Artes Plásticas** (`+655` · `27 par.`), **Lengua Castellana** (`+622` · `25 par.`), **Valores/Religión** (`+552` · `23 par.`) y **Ciencias Sociales** (`+495` · `20 par.`).
+    - **Técnica Tecnológica:** **Industria Textil** (`+230` · `10 par.`), **Mecánica Industrial** (`+133` · `6 par.`) y **Electromecánica** (`+112` · `5 par.`).
+  - **Especialidades con oferta cubierta en saldo nacional:** Inicial (`-1.660`), Física-Química (`-274`), Especial (`-127`), Agropecuaria (`-115`), Gastronomía (`-86`) e Inglés (`-8`).
+- **Visual:** Gráfico de barras horizontales divergentes (*Tornado Chart*) con las `22` especialidades ordenadas de mayor déficit (Terracota `#A96F5B`) a mayor superávit (Verde Bosque `#1F5A43`).
 
 ### Diapositiva 9: Panorama Nacional — Balance Predictivo por Nivel Educativo (`2031`)
 - **Título de hallazgo:** **Secundaria (`193` paralelos) y Primaria (`49` paralelos)** concentran el `89%` del déficit neto del Balance Predictivo, mientras Inicial y Especial presentan oferta cubierta a nivel agregado.
@@ -168,21 +171,28 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
   4. **Control de Capacidad:** Conversión a razón de **`25` plazas (estudiantes) por paralelo** (parámetro activo configurado en el sistema).
 - **Visual:** Diagrama paso a paso del algoritmo de asignación (`Brecha` → `Filtro >=10` → `Hamilton` → `Cajas Movibles`).
 
-### Diapositiva 11: Contraste con Requerimientos Departamentales 2027
-- **Título de hallazgo:** La oferta proyectada se valida frente a los `4.899` requerimientos oficiales remitidos por los 9 departamentos.
+### Diapositiva 11: Contraste — Solicitud Departamental 2027 por Nivel vs. Oferta Técnica del Sistema
+- **Título de hallazgo:** Los departamentos solicitaron **`5.351` estudiantes** (`66,7%` concentrado en Secundaria y Primaria), frente a **`6.600` plazas (`264` paralelos)** proyectadas por el sistema al 2031.
 - **Contenido:**
-  - Tabla ejecutiva por departamento (`REQUERIMIENTO DEPARTAMENTAL.xlsx`, con TTG distribuido proporcionalmente en BTH):
-    - **Santa Cruz:** `1.848` (+ `295` otros)
-    - **Potosí:** `833` (+ `57` otros)
-    - **Cochabamba:** `667` (+ `23` otros)
-    - **La Paz:** `445` (+ `51` otros)
-    - **Beni:** `398`
-    - **Chuquisaca:** `233`
-    - **Oruro:** `222`
-    - **Pando:** `195` (+ `23` otros)
-    - **Tarija:** `58` (+ `3` otros)
-  - Cómo el módulo **Convocatorias ESFM** contrasta en tiempo real la brecha estadística del sistema contra la solicitud territorial.
-- **Visual:** Gráfico de barras ordenadas por departamento comparando `Req. Depto 2027 (4.899)` vs. `Capacidad/Oferta asignada`.
+  - **Resumen Nacional de la Solicitud por Nivel (`REQUERIMIENTO DEPARTAMENTAL.xlsx`):**
+    - **Secundaria:** `2.092` (`39,1%`) · **Primaria:** `1.476` (`27,6%`) · **Técnica:** `653` (`12,2%`) · **Inicial:** `550` (`10,3%`) · **Otros Perfiles:** `452` (`8,4%`) · **Especial:** `128` (`2,4%`).
+  - **Tabla Matriz por Departamento y Nivel (`5.351` solicitados vs. `6.600` plazas del sistema):**
+
+| Departamento | Inicial | Primaria | Secundaria | Técnica | Especial | Otros | Total Solicitado | Propuesta Sistema |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SANTA CRUZ** | `312` | `704` | `604` | `228` | `0` | `295` | **`2.143`** | `14 par.` (`350 pl.`) |
+| **POTOSÍ** | `60` | `205` | `484` | `54` | `30` | `57` | **`890`** | `27 par.` (`675 pl.`) |
+| **COCHABAMBA** | `59` | `161` | `307` | `126` | `14` | `23` | **`690`** | `79 par.` (`1.975 pl.`) |
+| **LA PAZ** | `54` | `162` | `117` | `99` | `13` | `51` | **`496`** | `73 par.` (`1.825 pl.`) |
+| **BENI** | `29` | `85` | `255` | `10` | `19` | `0` | **`398`** | `12 par.` (`300 pl.`) |
+| **CHUQUISACA** | `20` | `62` | `83` | `48` | `20` | `0` | **`233`** | `13 par.` (`325 pl.`) |
+| **ORURO** | `12` | `53` | `75` | `71` | `11` | `0` | **`222`** | `26 par.` (`650 pl.`) |
+| **PANDO** | `4` | `32` | `128` | `10` | `21` | `23` | **`218`** | `0 par.` (`0 pl.`) |
+| **TARIJA** | `0` | `12` | `39` | `7` | `0` | `3` | **`61`** | `20 par.` (`500 pl.`) |
+| **TOTAL** | **`550`** | **`1.476`** | **`2.092`** | **`653`** | **`128`** | **`452`** | **`5.351`** | **`264 par.` (`6.600 pl.`)** |
+
+  - **Lectura estratégica del contraste:** La solicitud departamental refleja necesidad inmediata en aula (**Santa Cruz** concentra el `40,0%` del pedido total), mientras el modelo al 2031 captura el **reemplazo masivo por jubilación/prejubilación** en ejes con planilla envejecida (**Cochabamba** y **La Paz**).
+- **Visual:** Gráfico de barras apiladas por nivel para los 9 departamentos (`5.351` solicitados) comparado con **Plazas Asignadas por el Sistema (`6.600`)** en Azul Oscuro (`#0F2942`).
 
 ### Diapositiva 12: Configuración Aplicada del Sistema y Cascada del Déficit Nacional
 - **Título de hallazgo:** Con la configuración guardada en Supabase (`95% BTH · 10% Jub. · 90% Prejub. · 5% No Pert. · 85% Tit. · 25 pl./par.`), el déficit neto nacional asciende a `+4.277` docentes.
@@ -237,7 +247,7 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
 - **Formato:** `16:9` panorámico, fondo limpio Blanco (`#FFFFFF`) o Gris Perla (`#D9DEDA`) con portadas/separadores en Verde Bosque (`#1F5A43`).
 - **Paleta cromática oficial de la presentación:**
   - **Primario institucional:** Verde Bosque `#1F5A43`
-  - **Secundario:** Verde Salvia `#4F8068`
+  - **Secundario:** Azul Oscuro `#0F2942`
   - **Acento suave / fondos de tarjetas:** Verde Claro `#AFC5B7` y Arena `#C9BFAE`
   - **Alerta / Déficit / Brecha crítica:** Terracota `#A96F5B`
   - **Texto principal:** Gris Carbón `#303734`

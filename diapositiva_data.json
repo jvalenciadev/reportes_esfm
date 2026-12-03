@@ -7,7 +7,7 @@
     "fuente_sistema": "https://report-esfm.vercel.app/",
     "paleta": {
       "primario": "#1F5A43",
-      "secundario": "#4F8068",
+      "secundario": "#0F2942",
       "acento_claro": "#AFC5B7",
       "arena": "#C9BFAE",
       "alerta_deficit": "#A96F5B",
@@ -148,16 +148,25 @@
   "requerimiento_departamental_2027": {
     "total_oficial": 4899,
     "total_otros": 452,
+    "total_general": 5351,
+    "por_nivel": {
+      "inicial": 550,
+      "primaria": 1476,
+      "secundaria": 2092,
+      "tecnica": 653,
+      "especial": 128,
+      "otros": 452
+    },
     "por_departamento": [
-      { "departamento": "SANTA CRUZ", "oficial": 1848, "otros": 295 },
-      { "departamento": "POTOSI", "oficial": 833, "otros": 57 },
-      { "departamento": "COCHABAMBA", "oficial": 667, "otros": 23 },
-      { "departamento": "LA PAZ", "oficial": 445, "otros": 51 },
-      { "departamento": "BENI", "oficial": 398, "otros": 0 },
-      { "departamento": "CHUQUISACA", "oficial": 233, "otros": 0 },
-      { "departamento": "ORURO", "oficial": 222, "otros": 0 },
-      { "departamento": "PANDO", "oficial": 195, "otros": 23 },
-      { "departamento": "TARIJA", "oficial": 58, "otros": 3 }
+      { "departamento": "SANTA CRUZ", "inicial": 312, "primaria": 704, "secundaria": 604, "tecnica": 228, "especial": 0, "oficial": 1848, "otros": 295, "total": 2143 },
+      { "departamento": "POTOSI", "inicial": 60, "primaria": 205, "secundaria": 484, "tecnica": 54, "especial": 30, "oficial": 833, "otros": 57, "total": 890 },
+      { "departamento": "COCHABAMBA", "inicial": 59, "primaria": 161, "secundaria": 307, "tecnica": 126, "especial": 14, "oficial": 667, "otros": 23, "total": 690 },
+      { "departamento": "LA PAZ", "inicial": 54, "primaria": 162, "secundaria": 117, "tecnica": 99, "especial": 13, "oficial": 445, "otros": 51, "total": 496 },
+      { "departamento": "BENI", "inicial": 29, "primaria": 85, "secundaria": 255, "tecnica": 10, "especial": 19, "oficial": 398, "otros": 0, "total": 398 },
+      { "departamento": "CHUQUISACA", "inicial": 20, "primaria": 62, "secundaria": 83, "tecnica": 48, "especial": 20, "oficial": 233, "otros": 0, "total": 233 },
+      { "departamento": "ORURO", "inicial": 12, "primaria": 53, "secundaria": 75, "tecnica": 71, "especial": 11, "oficial": 222, "otros": 0, "total": 222 },
+      { "departamento": "PANDO", "inicial": 4, "primaria": 32, "secundaria": 128, "tecnica": 10, "especial": 21, "oficial": 195, "otros": 23, "total": 218 },
+      { "departamento": "TARIJA", "inicial": 0, "primaria": 12, "secundaria": 39, "tecnica": 7, "especial": 0, "oficial": 58, "otros": 3, "total": 61 }
     ]
   }
 }
