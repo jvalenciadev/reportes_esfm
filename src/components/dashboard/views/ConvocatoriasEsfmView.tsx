@@ -144,7 +144,7 @@ export function ConvocatoriasEsfmView({
   const [filterConvCount, setFilterConvCount] = useState<number | 'TODAS'>('TODAS');
   const [minEstudiantes, setMinEstudiantes] = useState<number>(10);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'jerarquia' | 'ranking'>('jerarquia');
+  const [viewMode, setViewMode] = useState<'jerarquia' | 'ranking' | 'resumen_depto'>('jerarquia');
   const [mostrarAnios, setMostrarAnios] = useState<boolean>(true);
   const [expandedDeptos, setExpandedDeptos] = useState<Set<string>>(new Set());
   const [expandedEsfms, setExpandedEsfms] = useState<Set<string>>(new Set());
@@ -606,6 +606,50 @@ export function ConvocatoriasEsfmView({
       totalPlazasAsignadas,
     };
   }, [filteredRows, balanceMap, plazasAutoMap, manualPlazas, sinEsfmPorDepto, selectedDepto, selectedNivel, selectedEspecialidad, searchQuery]);
+
+  const resumenDeptoNivel = useMemo(() => {
+    const deptoMap = new Map<
+      string,
+      { departamento: string; niveles: Record<NivelEspecialidad, number>; total: number }
+    >();
+
+    for (const r of filteredRows) {
+      const plazas = getPlazasAsignadas(getRowKey(r));
+      let entry = deptoMap.get(r.departamento);
+      if (!entry) {
+        entry = {
+          departamento: r.departamento,
+          niveles: { INICIAL: 0, PRIMARIA: 0, SECUNDARIA: 0, TECNICA: 0, ESPECIAL: 0 },
+          total: 0,
+        };
+        deptoMap.set(r.departamento, entry);
+      }
+      entry.niveles[r.nivel] += plazas;
+      entry.total += plazas;
+    }
+
+    const rows = Array.from(deptoMap.values()).sort((a, b) =>
+      a.departamento.localeCompare(b.departamento, 'es')
+    );
+
+    const totales: Record<NivelEspecialidad, number> & { total: number } = {
+      INICIAL: 0,
+      PRIMARIA: 0,
+      SECUNDARIA: 0,
+      TECNICA: 0,
+      ESPECIAL: 0,
+      total: 0,
+    };
+
+    for (const row of rows) {
+      for (const nv of NIVEL_ORDER) {
+        totales[nv] += row.niveles[nv];
+      }
+      totales.total += row.total;
+    }
+
+    return { rows, totales };
+  }, [filteredRows, plazasAutoMap, manualPlazas]);
 
   const asignarNuevaHabilitacion = (departamento: string, especialidad: string, esfm: string) => {
     if (!esfm) return;
@@ -1132,6 +1176,17 @@ export function ConvocatoriasEsfmView({
                 <Table2 className="w-3.5 h-3.5" />
                 <span>Ranking General</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('resumen_depto')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === 'resumen_depto'
+                  ? 'bg-[#0f2942] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                <span>Plazas por Depto y Nivel</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1188,6 +1243,84 @@ export function ConvocatoriasEsfmView({
       {filteredRows.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-500">
           No se encontraron convocatorias con los filtros actuales.
+        </div>
+      ) : viewMode === 'resumen_depto' ? (
+        /* Vista Consolidada: Plazas a Habilitar por Departamento y Nivel */
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#c9a751]" />
+              <h2 className="text-sm font-black tracking-tight">
+                Consolidado de Plazas a Habilitar por Departamento y Nivel
+              </h2>
+            </div>
+            <span className="text-[11px] text-slate-200 font-semibold">
+              Calculado con la configuración activa ({cfg.cupoPorPlaza} est./plaza · {cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th className="py-3 px-4 text-left font-black">Departamento</th>
+                  {NIVEL_ORDER.map((nv) => (
+                    <th key={nv} className="py-3 px-3 text-center font-black">
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border ${NIVEL_META[nv].badge}`}>
+                        <span className={`w-2 h-2 rounded-full ${NIVEL_META[nv].dot}`} />
+                        {NIVEL_META[nv].shortLabel}
+                      </span>
+                    </th>
+                  ))}
+                  <th className="py-3 px-4 text-center font-black bg-[#0f2942] text-[#f3dfb0]">
+                    Total Plazas
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {resumenDeptoNivel.rows.map((row) => (
+                  <tr
+                    key={row.departamento}
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3 px-4 font-black text-[#0f2942] dark:text-white">
+                      {row.departamento}
+                    </td>
+                    {NIVEL_ORDER.map((nv) => {
+                      const val = row.niveles[nv];
+                      return (
+                        <td
+                          key={nv}
+                          className={`py-3 px-3 text-center tabular-nums font-bold ${
+                            val > 0
+                              ? 'text-slate-800 dark:text-slate-100'
+                              : 'text-slate-300 dark:text-slate-600'
+                          }`}
+                        >
+                          {fmt(val)}
+                        </td>
+                      );
+                    })}
+                    <td className="py-3 px-4 text-center tabular-nums font-black text-rose-700 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20">
+                      {fmt(row.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="bg-[#0f2942] text-white font-black text-xs">
+                <tr>
+                  <td className="py-3.5 px-4 uppercase tracking-wider">Total Nacional</td>
+                  {NIVEL_ORDER.map((nv) => (
+                    <td key={nv} className="py-3.5 px-3 text-center tabular-nums text-[#f3dfb0]">
+                      {fmt(resumenDeptoNivel.totales[nv])}
+                    </td>
+                  ))}
+                  <td className="py-3.5 px-4 text-center tabular-nums text-base bg-[#091b2d] text-[#f3dfb0]">
+                    {fmt(resumenDeptoNivel.totales.total)}
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       ) : viewMode === 'ranking' ? (
         /* Vista Tabla Plana Ranking Descendente */
