@@ -41,6 +41,16 @@ import {
 } from '@/lib/balanceConfig';
 import { ActaDepartamentoInput, exportActaDepartamentoPdf } from '@/lib/exportActaDepartamentoPdf';
 import { DbSyncState, fetchRemoteConfig, saveRemoteConvocatoriasState } from '@/lib/configSync';
+import requerimientoDeptoData from '@/data/requerimiento_departamental_2027.json';
+
+const REQ_POR_DEPTO_ESP = requerimientoDeptoData.por_depto_especialidad as Record<
+  string,
+  Record<string, number>
+>;
+const REQ_OTROS_POR_DEPTO = requerimientoDeptoData.otros_por_depto as Record<
+  string,
+  Array<{ especialidad: string; total: number }>
+>;
 
 interface RegistroInscrito {
   d: string; // Departamento
@@ -632,6 +642,28 @@ export function ConvocatoriasEsfmView({
     return balanceData.especialidades.map((e) => e.nombre).sort((a, b) => a.localeCompare(b));
   }, [balanceData]);
 
+  const getReqDeptoEst = (departamento: string, especialidad: string): number | null => {
+    const deptoMap = REQ_POR_DEPTO_ESP[departamento];
+    if (!deptoMap) return null;
+    return deptoMap[especialidad] ?? 0;
+  };
+
+  const renderReqDeptoCell = (departamento: string, especialidad: string, brecha: number) => {
+    const req = getReqDeptoEst(departamento, especialidad);
+    if (req === null) {
+      return <span className="text-[10px] text-slate-400 dark:text-slate-600">Sin Excel</span>;
+    }
+    if (req === 0) {
+      return <span className="text-[10px] text-slate-400 dark:text-slate-600">0 est.</span>;
+    }
+    const diff = req - brecha;
+    return (
+      <span className="inline-flex flex-col items-center">
+        <span className="font-black text-indigo-700 dark:text-indigo-300">{fmt(req)} est.</span>
+      </span>
+    );
+  };
+
   const renderPlazasControl = (rowKey: string, plazasAsig: number, isManual: boolean) => (
     <div className="inline-flex items-center gap-1">
       <button
@@ -761,6 +793,7 @@ export function ConvocatoriasEsfmView({
       '2026',
       'Convocatorias_Habilitadas',
       'Brecha_Neta_Depto',
+      'Req_Depto_2027_Est',
       'Plazas_Requeridas_Depto',
       'Plazas_Asignadas_ESFM',
     ].join(';');
@@ -768,6 +801,7 @@ export function ConvocatoriasEsfmView({
     const lines = rowsToExport.map((r) => {
       const rk = getRowKey(r);
       const bal = balanceMap[`${r.departamento}__${r.especialidad}`];
+      const reqEst = getReqDeptoEst(r.departamento, r.especialidad);
       return [
         `"${r.departamento}"`,
         `"${r.esfm}"`,
@@ -780,6 +814,7 @@ export function ConvocatoriasEsfmView({
         r.porGestion[2026] >= minEstudiantes ? 'Sí' : 'No',
         r.convocatoriasCount,
         bal?.brechaNeta ?? 0,
+        reqEst ?? '',
         bal?.plazasRequeridas ?? 0,
         getPlazasAsignadas(rk),
       ].join(';');
@@ -1174,6 +1209,7 @@ export function ConvocatoriasEsfmView({
                     ))}
                   <th className="py-3 px-3 text-center bg-[#091b2d] text-[#f3dfb0]">Convocatorias</th>
                   <th className="py-3 px-3 text-center">Brecha Depto</th>
+                  <th className="py-3 px-3 text-center bg-indigo-950 text-indigo-200">Req. Depto (2027)</th>
                   <th className="py-3 px-3 text-center bg-[#091b2d] text-amber-300">Plazas a Habilitar</th>
                 </tr>
               </thead>
@@ -1239,6 +1275,9 @@ export function ConvocatoriasEsfmView({
                           </span>
                         )}
                       </td>
+                      <td className="py-2.5 px-3 text-center tabular-nums">
+                        {renderReqDeptoCell(r.departamento, r.especialidad, brecha)}
+                      </td>
                       <td className="py-2.5 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                         {renderPlazasControl(rowKey, plazasAsig, isManual)}
                       </td>
@@ -1259,6 +1298,10 @@ export function ConvocatoriasEsfmView({
               0
             );
             const missingInDepto = sinEsfmPorDepto[depto.departamento] ?? [];
+            const reqDeptoMap = REQ_POR_DEPTO_ESP[depto.departamento];
+            const totalReqDeptoEst = reqDeptoMap
+              ? Object.values(reqDeptoMap).reduce((a, b) => a + b, 0)
+              : null;
             return (
               <div
                 key={depto.departamento}
@@ -1287,6 +1330,11 @@ export function ConvocatoriasEsfmView({
                       <FileText className="w-3.5 h-3.5 text-rose-600" />
                       <span>Acta PDF</span>
                     </button>
+                    {totalReqDeptoEst !== null && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-black">
+                        Req. 2027: {fmt(totalReqDeptoEst)} est.
+                      </span>
+                    )}
                     <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-black">
                       {fmt(deptoPlazasAsig)} {deptoPlazasAsig === 1 ? 'plaza' : 'plazas'} a abrir
                     </span>
@@ -1381,6 +1429,7 @@ export function ConvocatoriasEsfmView({
                                       ))}
                                     <th className="py-2 px-3 text-center">Convocatorias</th>
                                     <th className="py-2 px-3 text-center">Brecha Depto</th>
+                                    <th className="py-2 px-3 text-center text-indigo-700 dark:text-indigo-300">Req. Depto (2027)</th>
                                     <th className="py-2 px-3 text-center">Plazas ESFM</th>
                                   </tr>
                                 </thead>
@@ -1484,6 +1533,9 @@ export function ConvocatoriasEsfmView({
                                             </span>
                                           )}
                                         </td>
+                                        <td className="py-2 px-3 text-center tabular-nums">
+                                          {renderReqDeptoCell(esp.departamento, esp.especialidad, brecha)}
+                                        </td>
                                         <td className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                                           {renderPlazasControl(rowKey, plazasAsig, isManual)}
                                         </td>
@@ -1585,6 +1637,24 @@ export function ConvocatoriasEsfmView({
                                 ))}
                               </select>
                             </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {(REQ_OTROS_POR_DEPTO[depto.departamento]?.length ?? 0) > 0 && (
+                      <div className="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-xl p-3 text-xs text-indigo-950 dark:text-indigo-200">
+                        <div className="font-black mb-1.5">
+                          Otros requerimientos en Excel ({depto.departamento} — sin especialidad ESFM regular):
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {REQ_OTROS_POR_DEPTO[depto.departamento].map((o, idx) => (
+                            <span
+                              key={`${o.especialidad}-${idx}`}
+                              className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-[11px] font-semibold"
+                            >
+                              {o.especialidad}: <strong>{fmt(o.total)} est.</strong>
+                            </span>
                           ))}
                         </div>
                       </div>
