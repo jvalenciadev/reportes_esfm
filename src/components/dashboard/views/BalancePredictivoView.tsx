@@ -37,7 +37,7 @@ import { getNivelEspecialidad, NivelCodigo, NIVELES_CONFIG } from '@/lib/constan
 import egresadosProyeccionData from '@/data/egresados_esfm_proyeccion.json';
 import { exportBalancePredictivoPdf } from '@/lib/exportBalancePdf';
 import { computeDistribucionExactaEgresados } from '@/lib/egresadosAllocation';
-import { getVariacionDemograficaPct, NivelDemografico } from '@/lib/demografiaProyeccion';
+import { getTasaCoberturaPct, getVariacionDemograficaPct, NivelDemografico } from '@/lib/demografiaProyeccion';
 import {
   AnioCorteEsfm,
   BalanceSimConfig,
@@ -248,6 +248,11 @@ export function BalancePredictivoView({
     return getVariacionDemograficaPct(filtroDepto, anioCorte, 'hibrido', nivelParam);
   }, [filtroDepto, anioCorte, filtroNivel]);
 
+  const tasaCoberturaDinamica = useMemo(() => {
+    const nivelParam = (filtroNivel || 'TODOS') as NivelDemografico;
+    return getTasaCoberturaPct(filtroDepto, anioCorte, nivelParam);
+  }, [filtroDepto, anioCorte, filtroNivel]);
+
   // Cálculo Dinámico Multivariable por Especialidad
   const especialidadesCalculadas = useMemo(() => {
     if (!data?.especialidades) return [];
@@ -300,6 +305,7 @@ export function BalancePredictivoView({
 
         // 5. Parámetros exógenos: Demografía Consenso Híbrido por Nivel de Especialidad (INE + ARIMA 2027..anioCorte)
         const tasaArimaNivel = getVariacionDemograficaPct(filtroDepto, anioCorte, 'hibrido', nivelEsp);
+        const tasaCoberturaEsp = getTasaCoberturaPct(filtroDepto, anioCorte, nivelEsp);
         const tasaArima = aplicarArima ? tasaArimaNivel : 0.0;
         const saldoMig = 0;
 
@@ -324,7 +330,8 @@ export function BalancePredictivoView({
             demanda_total: demandaCalculada,
             brecha_neta: brechaCalculada,
             saldo_mig_aplicado: saldoMig,
-            arima_aplicado: tasaArima
+            arima_aplicado: tasaArima,
+            tasa_cobertura_pct: tasaCoberturaEsp
           }
         };
       });
@@ -1370,9 +1377,11 @@ export function BalancePredictivoView({
                   <span>A Sustituir</span>
                   <span className="block text-[8px] font-medium text-amber-400 normal-case">({tasaReemplazoNoPert}%)</span>
                 </th>
-                <th rowSpan={2} className="py-3 px-1 text-center w-16 border-r border-slate-700 text-indigo-300 align-bottom">
+                <th rowSpan={2} className="py-3 px-1.5 text-center w-24 border-r border-slate-700 text-indigo-300 align-bottom">
                   <span>ARIMA</span>
-                  <span className="block text-[8px] font-medium text-indigo-400 normal-case">{anioCorte}</span>
+                  <span className="block text-[8px] font-medium text-indigo-400 normal-case">
+                    {anioCorte} · Cob. {tasaCoberturaDinamica.toFixed(1)}%
+                  </span>
                 </th>
                 <th
                   rowSpan={2}
@@ -1554,8 +1563,8 @@ export function BalancePredictivoView({
                             {fmt(m.reemplazo_nopert)}
                           </td>
 
-                          {/* ARIMA 2031 */}
-                          <td className={`py-2 px-1 text-center border-r font-mono text-[10px] tabular-nums ${isSelected ? 'border-amber-400/50 dark:border-amber-600/50' : 'border-slate-200 dark:border-slate-800'}`}>
+                          {/* ARIMA + Tasa Cobertura */}
+                          <td className={`py-2 px-1.5 text-center border-r font-mono text-[10px] tabular-nums ${isSelected ? 'border-amber-400/50 dark:border-amber-600/50' : 'border-slate-200 dark:border-slate-800'}`}>
                             {!aplicarArima ? (
                               <span className="text-slate-400 dark:text-slate-500">0%</span>
                             ) : (
@@ -1563,6 +1572,9 @@ export function BalancePredictivoView({
                                 {m.arima_aplicado >= 0 ? `+${m.arima_aplicado.toFixed(1)}%` : `${m.arima_aplicado.toFixed(1)}%`}
                               </span>
                             )}
+                            <span className="block text-[8.5px] font-semibold text-sky-700 dark:text-sky-400">
+                              Cob. {m.tasa_cobertura_pct.toFixed(1)}%
+                            </span>
                           </td>
 
                           {/* Demanda Bruta */}
@@ -1640,11 +1652,16 @@ export function BalancePredictivoView({
                   {fmt(totales.totNoPert)}
                 </td>
                 <td className="py-3 px-1 text-center border-r border-slate-800 text-indigo-300 font-mono text-[10px]">
-                  {!aplicarArima
-                    ? '0%'
-                    : filtroNivel === 'TODOS'
-                    ? `Por Nivel (${tasaArimaDinamica >= 0 ? '+' : ''}${tasaArimaDinamica.toFixed(1)}%)`
-                    : `${tasaArimaDinamica >= 0 ? '+' : ''}${tasaArimaDinamica.toFixed(2)}%`}
+                  <span className="block">
+                    {!aplicarArima
+                      ? '0%'
+                      : filtroNivel === 'TODOS'
+                      ? `Por Nivel (${tasaArimaDinamica >= 0 ? '+' : ''}${tasaArimaDinamica.toFixed(1)}%)`
+                      : `${tasaArimaDinamica >= 0 ? '+' : ''}${tasaArimaDinamica.toFixed(2)}%`}
+                  </span>
+                  <span className="block text-[8.5px] text-sky-300 font-semibold mt-0.5">
+                    Cob. {tasaCoberturaDinamica.toFixed(1)}%
+                  </span>
                 </td>
                 <td className="py-3 px-2 text-right border-r border-slate-800 text-indigo-200 font-black tabular-nums bg-indigo-950/80">
                   {fmt(totales.totDemanda)}

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { SourceTab } from '@/types/stats';
 import {
   LayoutDashboard,
@@ -10,6 +10,7 @@ import {
   X,
   TrendingUp,
   ChevronRight,
+  ChevronDown,
   ShieldCheck,
   Sparkles,
   GraduationCap,
@@ -40,83 +41,111 @@ export function Sidebar({
   isOpen,
   onClose,
 }: SidebarProps) {
-  const menuItems = [
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    planificacion: true,
+    esfm: true,
+    territorial: true,
+  });
+
+  const toggleGroup = (key: string) => {
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const menuGroups = [
     {
-      id: 'dashboard' as SourceTab,
-      number: '01',
-      label: 'Dashboard Ejecutivo',
-      sublabel: 'Diagnóstico Estratégico SEP',
-      badge: 'MANDO',
-      badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      activeColor: 'from-emerald-600 to-teal-700',
-      icon: <LayoutDashboard size={19} />,
-      metric: 'Visión General',
+      key: 'planificacion',
+      title: 'Mando y Balance Predictivo',
+      items: [
+        {
+          id: 'dashboard' as SourceTab,
+          number: '01',
+          label: 'Dashboard Ejecutivo',
+          sublabel: 'Diagnóstico Estratégico SEP',
+          badge: 'MANDO',
+          badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          activeColor: 'from-emerald-600 to-teal-700',
+          icon: <LayoutDashboard size={19} />,
+          metric: 'Visión General',
+        },
+        {
+          id: 'balance' as SourceTab,
+          number: '02',
+          label: 'Balance Predictivo',
+          sublabel: 'Admisión ESFM 2031',
+          badge: 'DECISIÓN',
+          badgeColor: 'bg-purple-50 text-purple-800 border-purple-200',
+          activeColor: 'from-purple-600 to-indigo-800',
+          icon: <TrendingUp size={19} />,
+          metric: 'Demanda Multicriterio',
+        },
+        {
+          id: 'resumen_depto' as SourceTab,
+          number: '03',
+          label: 'Resumen Departamental',
+          sublabel: 'Jubilación, Prejub. y ARIMA',
+          badge: '9 DEPTOS',
+          badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200',
+          activeColor: 'from-indigo-700 to-slate-900',
+          icon: <BarChart3 size={19} />,
+          metric: '2027–2031 Anual',
+        },
+      ],
     },
     {
-      id: 'uie' as SourceTab,
-      number: '02',
-      label: 'UIE / SIE UE',
-      sublabel: 'Déficit de Carga Horaria',
-      badge: 'DÉFICIT',
-      badgeColor: 'bg-rose-50 text-rose-800 border-rose-200',
-      activeColor: 'from-rose-600 to-rose-700',
-      icon: <Scale size={19} />,
-      metric: `${(counts.uie ?? 16273).toLocaleString('es-BO')} UEs`,
+      key: 'esfm',
+      title: 'Oferta y Admisión ESFM',
+      items: [
+        {
+          id: 'inscritos' as SourceTab,
+          number: '04',
+          label: 'Matrícula ESFM',
+          sublabel: 'Inscritos por Año y Especialidad',
+          badge: '2022-2026',
+          badgeColor: 'bg-[#faf5e8] text-[#937527] border-[#e5d4a4]',
+          activeColor: 'from-[#0f2942] to-[#c9a751]',
+          icon: <GraduationCap size={19} />,
+          metric: '46 ESFMs · 22 Esp.',
+        },
+        {
+          id: 'convocatorias' as SourceTab,
+          number: '05',
+          label: 'Admisiones ESFM',
+          sublabel: '',
+          badge: '',
+          badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          activeColor: 'from-[#0f2942] to-emerald-700',
+          icon: <CalendarCheck size={19} />,
+          metric: '',
+        },
+      ],
     },
     {
-      id: 'mapa' as SourceTab,
-      number: '03',
-      label: 'Cartografía Oficial',
-      sublabel: 'Georreferenciación Leaflet',
-      badge: '16.2K UEs',
-      badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
-      activeColor: 'from-blue-600 to-indigo-700',
-      icon: <MapPin size={19} />,
-      metric: 'Filtros Dinámicos',
-    },
-    {
-      id: 'balance' as SourceTab,
-      number: '04',
-      label: 'Balance Predictivo',
-      sublabel: 'Admisión ESFM 2031',
-      badge: 'DECISIÓN',
-      badgeColor: 'bg-purple-50 text-purple-800 border-purple-200',
-      activeColor: 'from-purple-600 to-indigo-800',
-      icon: <TrendingUp size={19} />,
-      metric: 'Demanda Multicriterio',
-    },
-    {
-      id: 'inscritos' as SourceTab,
-      number: '05',
-      label: 'Matrícula ESFM',
-      sublabel: 'Inscritos por Año y Especialidad',
-      badge: '2022-2026',
-      badgeColor: 'bg-[#faf5e8] text-[#937527] border-[#e5d4a4]',
-      activeColor: 'from-[#0f2942] to-[#c9a751]',
-      icon: <GraduationCap size={19} />,
-      metric: '46 ESFMs · 22 Esp.',
-    },
-    {
-      id: 'resumen_depto' as SourceTab,
-      number: '06',
-      label: 'Resumen Departamental',
-      sublabel: 'Jubilación, Prejub. y ARIMA',
-      badge: '9 DEPTOS',
-      badgeColor: 'bg-indigo-50 text-indigo-800 border-indigo-200',
-      activeColor: 'from-indigo-700 to-slate-900',
-      icon: <BarChart3 size={19} />,
-      metric: '2027–2031 Anual',
-    },
-    {
-      id: 'convocatorias' as SourceTab,
-      number: '07',
-      label: 'Convocatorias ESFM',
-      sublabel: 'Frecuencia por Especialidad',
-      badge: 'RANKING',
-      badgeColor: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-      activeColor: 'from-[#0f2942] to-emerald-700',
-      icon: <CalendarCheck size={19} />,
-      metric: '1° Año · ≥10 est.',
+      key: 'territorial',
+      title: 'Diagnóstico Territorial SEP',
+      items: [
+        {
+          id: 'uie' as SourceTab,
+          number: '06',
+          label: 'UIE / SIE UE',
+          sublabel: 'Déficit de Carga Horaria',
+          badge: 'DÉFICIT',
+          badgeColor: 'bg-rose-50 text-rose-800 border-rose-200',
+          activeColor: 'from-rose-600 to-rose-700',
+          icon: <Scale size={19} />,
+          metric: `${(counts.uie ?? 16273).toLocaleString('es-BO')} UEs`,
+        },
+        {
+          id: 'mapa' as SourceTab,
+          number: '07',
+          label: 'Cartografía Oficial',
+          sublabel: '',
+          badge: '',
+          badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
+          activeColor: 'from-blue-600 to-indigo-700',
+          icon: <MapPin size={19} />,
+          metric: '',
+        },
+      ],
     },
   ];
 
@@ -194,77 +223,91 @@ export function Sidebar({
           </div>
         </div>
 
-        {/* Lista de Navegación con Tarjetas Mejoradas */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-2 custom-scrollbar">
-          <div className="px-2 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            <span>Módulos del Sistema</span>
-            <Sparkles className="w-3 h-3 text-[#937527] dark:text-[#c9a751]" />
-          </div>
-
-          {menuItems.map((item) => {
-            const isActive = currentTab === item.id;
+        {/* Lista de Navegación Agrupada */}
+        <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
+          {menuGroups.map((group) => {
+            const isGroupOpen = openGroups[group.key] ?? true;
             return (
-              <button
-                key={item.id}
-                onClick={() => handleSelect(item.id)}
-                className={`w-full text-left p-3 rounded-2xl transition-all flex items-center justify-between gap-3 group relative cursor-pointer border ${isActive
-                  ? 'bg-linear-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-slate-900 dark:to-slate-800 border-[#c9a751] shadow-md text-slate-900 dark:text-white ring-1 ring-[#c9a751]/50'
-                  : 'bg-slate-50/70 hover:bg-slate-100/90 dark:bg-slate-900/40 dark:hover:bg-slate-900/90 border-slate-200/80 hover:border-slate-300 dark:border-slate-800/70 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
-                  }`}
-              >
-                {/* Indicador de barra vertical activa en el borde izquierdo */}
-                {isActive && (
-                  <div className="absolute left-0 top-3 bottom-3 w-1.5 rounded-r-full bg-[#c9a751] shadow-xs shadow-[#c9a751]/50" />
-                )}
-
-                <div className="flex items-center gap-3 min-w-0 pl-1">
-                  {/* Contenedor del ícono con color distintivo */}
-                  <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-all ${isActive
-                      ? 'bg-[#c9a751] text-slate-950 shadow-md shadow-[#c9a751]/30 font-black'
-                      : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-100 group-hover:bg-slate-100 dark:group-hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 shadow-2xs'
-                      }`}
-                  >
-                    {item.icon}
-                  </div>
-
-                  {/* Textos y metadata */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500">
-                        {item.number}
-                      </span>
-                      <span className="text-xs font-black truncate text-slate-900 dark:text-white">
-                        {item.label}
-                      </span>
-                    </div>
-                    <div className="text-[10px] truncate text-slate-500 dark:text-slate-400 font-medium mt-0.5">
-                      {item.sublabel}
-                    </div>
-                    <div className="text-[9px] text-[#937527] dark:text-[#c9a751] font-semibold mt-0.5">
-                      {item.metric}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Badge lateral y flecha */}
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  <span
-                    className={`text-[9px] font-black px-2 py-0.5 rounded-md border shrink-0 uppercase tracking-wider ${isActive
-                      ? 'bg-[#c9a751]/15 text-[#85681c] border-[#c9a751]/30 dark:bg-[#c9a751]/20 dark:text-[#f3d484] dark:border-[#c9a751]/40'
-                      : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
-                      }`}
-                  >
-                    {item.badge}
+              <div key={group.key} className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.key)}
+                  className="w-full px-2 py-1 flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Sparkles className="w-3 h-3 text-[#937527] dark:text-[#c9a751]" />
+                    <span>{group.title}</span>
                   </span>
-                  <ChevronRight
-                    className={`w-3.5 h-3.5 transition-transform ${isActive
-                      ? 'text-[#c9a751] translate-x-0.5'
-                      : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-600 dark:group-hover:text-slate-400'
-                      }`}
-                  />
-                </div>
-              </button>
+                  {isGroupOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+                </button>
+
+                {isGroupOpen && (
+                  <div className="space-y-1.5">
+                    {group.items.map((item) => {
+                      const isActive = currentTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          onClick={() => handleSelect(item.id)}
+                          className={`w-full text-left p-2.5 rounded-2xl transition-all flex items-center justify-between gap-2.5 group relative cursor-pointer border ${isActive
+                            ? 'bg-linear-to-r from-amber-500/10 via-amber-500/5 to-transparent dark:from-slate-900 dark:to-slate-800 border-[#c9a751] shadow-md text-slate-900 dark:text-white ring-1 ring-[#c9a751]/50'
+                            : 'bg-slate-50/70 hover:bg-slate-100/90 dark:bg-slate-900/40 dark:hover:bg-slate-900/90 border-slate-200/80 hover:border-slate-300 dark:border-slate-800/70 dark:hover:border-slate-700 text-slate-700 dark:text-slate-300'
+                            }`}
+                        >
+                          {isActive && (
+                            <div className="absolute left-0 top-3 bottom-3 w-1.5 rounded-r-full bg-[#c9a751] shadow-xs shadow-[#c9a751]/50" />
+                          )}
+
+                          <div className="flex items-center gap-2.5 min-w-0 pl-1">
+                            <div
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-all ${isActive
+                                ? 'bg-[#c9a751] text-slate-950 shadow-md shadow-[#c9a751]/30 font-black'
+                                : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-100 group-hover:bg-slate-100 dark:group-hover:bg-slate-800 border border-slate-200 dark:border-slate-700/60 shadow-2xs'
+                                }`}
+                            >
+                              {item.icon}
+                            </div>
+
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-mono font-bold text-slate-400 dark:text-slate-500">
+                                  {item.number}
+                                </span>
+                                <span className="text-xs font-black truncate text-slate-900 dark:text-white">
+                                  {item.label}
+                                </span>
+                              </div>
+                              <div className="text-[10px] truncate text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+                                {item.sublabel}
+                              </div>
+                              <div className="text-[9px] text-[#937527] dark:text-[#c9a751] font-semibold mt-0.5">
+                                {item.metric}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            <span
+                              className={`text-[9px] font-black px-2 py-0.5 rounded-md border shrink-0 uppercase tracking-wider ${isActive
+                                ? 'bg-[#c9a751]/15 text-[#85681c] border-[#c9a751]/30 dark:bg-[#c9a751]/20 dark:text-[#f3d484] dark:border-[#c9a751]/40'
+                                : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                                }`}
+                            >
+                              {item.badge}
+                            </span>
+                            <ChevronRight
+                              className={`w-3.5 h-3.5 transition-transform ${isActive
+                                ? 'text-[#c9a751] translate-x-0.5'
+                                : 'text-slate-400 group-hover:text-slate-600 dark:text-slate-600 dark:group-hover:text-slate-400'
+                                }`}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>

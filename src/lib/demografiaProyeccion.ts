@@ -9,6 +9,7 @@ export interface PuntoDemografico {
   modelo_2_cobertura?: number | null;
   modelo_arima?: number | null;
   modelo_consenso?: number | null;
+  tasa_cob_pct?: number | null;
 }
 
 export const DEPTO_KEY_MAP: Record<string, { mpKey: string; label: string }> = {
@@ -285,6 +286,39 @@ export function getVariacionDemograficaPct(
   const target = modelo === 'hibrido' ? serie[anioCorte]?.hibrido : serie[anioCorte]?.arima;
   if (!b26 || !target) return 0;
   return Number((((target - b26) / b26) * 100).toFixed(2));
+}
+
+/**
+ * Retorna la Tasa de Cobertura (%) proyectada para anioCorte desde matricula_proyeccion.json,
+ * según departamento ('TODOS' o nombre de departamento) y nivel educativo.
+ */
+export function getTasaCoberturaPct(
+  deptoOrTodos: string,
+  anioCorte: number,
+  nivel: NivelDemografico = 'TODOS'
+): number {
+  const mpNiv = NIVEL_TO_MP[nivel];
+  const raw = matriculaProyeccion as {
+    serie_nacional?: PuntoDemografico[];
+    desagregaciones?: {
+      por_nivel?: Record<string, PuntoDemografico[]>;
+      por_departamento?: Record<string, PuntoDemografico[]>;
+    };
+  };
+
+  if (deptoOrTodos === 'TODOS' || deptoOrTodos === 'todos') {
+    const serie = mpNiv
+      ? raw.desagregaciones?.por_nivel?.[mpNiv] ?? raw.serie_nacional ?? []
+      : raw.serie_nacional ?? [];
+    const pt = serie.find((p) => p.anio === anioCorte);
+    return Number((pt?.tasa_cob_pct ?? 0).toFixed(2));
+  }
+
+  const normalized = deptoOrTodos.trim().toUpperCase();
+  const mpKey = DEPTO_KEY_MAP[normalized]?.mpKey ?? deptoOrTodos.toLowerCase();
+  const serie = raw.desagregaciones?.por_departamento?.[mpKey] ?? [];
+  const pt = serie.find((p) => p.anio === anioCorte);
+  return Number((pt?.tasa_cob_pct ?? 0).toFixed(2));
 }
 
 /**

@@ -4,7 +4,10 @@
     "BENI",
     "CHUQUISACA",
     "COCHABAMBA",
+    "LA PAZ",
+    "ORURO",
     "PANDO",
+    "POTOSI",
     "SANTA CRUZ",
     "TARIJA"
   ],
@@ -29,6 +32,14 @@
         "MECÁNICA AUTOMOTRIZ": 6,
         "MECÁNICA INDUSTRIAL": 1,
         "TRANSFORMACIÓN DE ALIMENTOS Y GASTRONOMÍA": 17
+      }
+    },
+    "LA PAZ": {
+      "pool_ttg": 3,
+      "asignado_por_tecnica": {
+        "INDUSTRIA TEXTIL Y CONFECCIÓN": 1,
+        "MECÁNICA AUTOMOTRIZ": 1,
+        "TRANSFORMACIÓN DE ALIMENTOS Y GASTRONOMÍA": 1
       }
     }
   },
@@ -170,6 +181,74 @@
       "MECÁNICA INDUSTRIAL": 0,
       "TRANSFORMACIÓN DE ALIMENTOS Y GASTRONOMÍA": 4,
       "VALORES, ESPIRITUALIDAD Y RELIGIONES": 3
+    },
+    "POTOSI": {
+      "EDUCACIÓN PRIMARIA COMUNITARIA VOCACIONAL": 205,
+      "EDUCACIÓN MUSICAL": 61,
+      "MATEMÁTICA": 61,
+      "EDUCACIÓN INICIAL EN FAMILIA COMUNITARIA": 60,
+      "EDUCACIÓN FÍSICA Y DEPORTES": 49,
+      "CIENCIAS NATURALES: FÍSICA - QUÍMICA": 48,
+      "CIENCIAS SOCIALES": 41,
+      "COMUNICACIÓN Y LENGUAJES: LENGUA EXTRANJERA (INGLÉS)": 39,
+      "VALORES, ESPIRITUALIDAD Y RELIGIONES": 39,
+      "COMUNICACIÓN Y LENGUAJES: LENGUA CASTELLANA": 40,
+      "COSMOVISIONES, FILOSOFÍAS Y SICOLOGÍA": 37,
+      "ARTES PLÁSTICAS Y VISUALES": 35,
+      "CIENCIAS NATURALES: BIOLOGÍA - GEOGRAFÍA": 34,
+      "EDUCACIÓN ESPECIAL PARA PERSONAS CON DISCAPACIDAD": 30,
+      "MECÁNICA INDUSTRIAL": 13,
+      "MECÁNICA AUTOMOTRIZ": 11,
+      "TRANSFORMACIÓN DE ALIMENTOS Y GASTRONOMÍA": 13,
+      "INDUSTRIA TEXTIL Y CONFECCIÓN": 9,
+      "ELECTRICIDAD Y ELECTRÓNICA": 4,
+      "CARPINTERÍA INDUSTRIAL EN MADERA Y METAL": 2,
+      "AGROPECUARIA": 2
+    },
+    "LA PAZ": {
+      "AGROPECUARIA": 2,
+      "ARTES PLÁSTICAS Y VISUALES": 8,
+      "CIENCIAS NATURALES: BIOLOGÍA - GEOGRAFÍA": 5,
+      "CIENCIAS NATURALES: FÍSICA - QUÍMICA": 7,
+      "CIENCIAS SOCIALES": 46,
+      "COMUNICACIÓN Y LENGUAJES: LENGUA CASTELLANA": 14,
+      "COMUNICACIÓN Y LENGUAJES: LENGUA EXTRANJERA (INGLÉS)": 7,
+      "COSMOVISIONES, FILOSOFÍAS Y SICOLOGÍA": 4,
+      "EDUCACIÓN ESPECIAL PARA PERSONAS CON DISCAPACIDAD": 13,
+      "EDUCACIÓN FÍSICA Y DEPORTES": 8,
+      "EDUCACIÓN INICIAL EN FAMILIA COMUNITARIA": 54,
+      "EDUCACIÓN MUSICAL": 3,
+      "EDUCACIÓN PRIMARIA COMUNITARIA VOCACIONAL": 162,
+      "ELECTRICIDAD Y ELECTRÓNICA": 13,
+      "INDUSTRIA TEXTIL Y CONFECCIÓN": 19,
+      "MATEMÁTICA": 4,
+      "MECÁNICA AUTOMOTRIZ": 32,
+      "MECÁNICA INDUSTRIAL": 8,
+      "TRANSFORMACIÓN DE ALIMENTOS Y GASTRONOMÍA": 25,
+      "VALORES, ESPIRITUALIDAD Y RELIGIONES": 11
+    },
+    "ORURO": {
+      "AGROPECUARIA": 1,
+      "ARTES PLÁSTICAS Y VISUALES": 3,
+      "CARPINTERÍA INDUSTRIAL EN MADERA Y METAL": 5,
+      "CIENCIAS NATURALES: BIOLOGÍA - GEOGRAFÍA": 4,
+      "CIENCIAS NATURALES: FÍSICA - QUÍMICA": 3,
+      "CIENCIAS SOCIALES": 5,
+      "COMUNICACIÓN Y LENGUAJES: LENGUA CASTELLANA": 1,
+      "COMUNICACIÓN Y LENGUAJES: LENGUA EXTRANJERA (INGLÉS)": 6,
+      "COSMOVISIONES, FILOSOFÍAS Y SICOLOGÍA": 3,
+      "EDUCACIÓN ESPECIAL PARA PERSONAS CON DISCAPACIDAD": 11,
+      "EDUCACIÓN FÍSICA Y DEPORTES": 14,
+      "EDUCACIÓN INICIAL EN FAMILIA COMUNITARIA": 12,
+      "EDUCACIÓN MUSICAL": 18,
+      "EDUCACIÓN PRIMARIA COMUNITARIA VOCACIONAL": 53,
+      "ELECTRICIDAD Y ELECTRÓNICA": 11,
+      "INDUSTRIA TEXTIL Y CONFECCIÓN": 10,
+      "MATEMÁTICA": 3,
+      "MECÁNICA AUTOMOTRIZ": 18,
+      "MECÁNICA INDUSTRIAL": 9,
+      "TRANSFORMACIÓN DE ALIMENTOS Y GASTRONOMÍA": 17,
+      "VALORES, ESPIRITUALIDAD Y RELIGIONES": 15
     }
   },
   "otros_por_depto": {
@@ -247,6 +326,110 @@
       {
         "especialidad": "EDUCACION ALTERNATIVA: MATEMÁTICA",
         "total": 23
+      }
+    ],
+    "POTOSI": [
+      {
+        "especialidad": "SISTEMAS INFORMÁTICOS",
+        "total": 19
+      },
+      {
+        "especialidad": "HOTELERÍA Y TURISMO",
+        "total": 7
+      },
+      {
+        "especialidad": "AGROECOLOGÍA",
+        "total": 6
+      },
+      {
+        "especialidad": "EDUCACIÓN ALTERNATIVA: MATEMÁTICA",
+        "total": 4
+      },
+      {
+        "especialidad": "EDUCACIÓN ALTERNATIVA: SISTEMAS INFORMÁTICOS",
+        "total": 4
+      },
+      {
+        "especialidad": "VETERINARIA Y ZOOTECNIA",
+        "total": 4
+      },
+      {
+        "especialidad": "CONSTRUCCIÓN CIVIL",
+        "total": 3
+      },
+      {
+        "especialidad": "EDUCACIÓN ALTERNATIVA: EDUCACIÓN PERMANENTE",
+        "total": 3
+      },
+      {
+        "especialidad": "BELLEZA INTEGRAL",
+        "total": 2
+      },
+      {
+        "especialidad": "EDUCACIÓN ALTERNATIVA: TECNOLOGÍA DE LA INFORMACIÓN DIGITAL",
+        "total": 2
+      },
+      {
+        "especialidad": "CONTADURÍA GENERAL",
+        "total": 1
+      },
+      {
+        "especialidad": "EDUCACIÓN ALTERNATIVA: CIENCIAS NATURALES",
+        "total": 1
+      },
+      {
+        "especialidad": "TECNOLOGÍA DE LA INFORMACIÓN DIGITAL",
+        "total": 1
+      }
+    ],
+    "LA PAZ": [
+      {
+        "especialidad": "CARPINTERÍA EN MADERA Y METAL",
+        "total": 4
+      },
+      {
+        "especialidad": "SISTEMAS INFORMATICOS",
+        "total": 11
+      },
+      {
+        "especialidad": "INSTRUMENO MUSICAL VIENTO",
+        "total": 1
+      },
+      {
+        "especialidad": "None",
+        "total": 12
+      },
+      {
+        "especialidad": "INSTRUMENO MUSICAL VIENTO BTH",
+        "total": 1
+      },
+      {
+        "especialidad": "SISTEMAS INFORMATICOS BTH",
+        "total": 1
+      },
+      {
+        "especialidad": "ADMINISTRACION DE EMPRESAS",
+        "total": 1
+      },
+      {
+        "especialidad": "AGROECOLOGÍA",
+        "total": 1
+      },
+      {
+        "especialidad": "VETERINARIA Y ZOOTECNIA",
+        "total": 1
+      },
+      {
+        "especialidad": "TRADUCTOR E INTERPRETE DE LENGUA EXTRANJERA",
+        "total": 2
+      },
+      {
+        "especialidad": "PARVULARIA",
+        "total": 10
+      },
+      {
+        "especialidad": "PROCURADOR LEGAL",
+        "total": 6
       }
     ]
   }
