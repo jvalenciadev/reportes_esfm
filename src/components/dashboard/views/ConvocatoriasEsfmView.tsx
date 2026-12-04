@@ -44,6 +44,11 @@ import { DbSyncState, fetchRemoteConfig, saveRemoteConvocatoriasState } from '@/
 import requerimientoDeptoData from '@/data/requerimiento_departamental_2027.json';
 import techoPresupuestarioData from '@/data/techo_presupuestario_esfm.json';
 
+const TECHO_ESFM_MAP = techoPresupuestarioData.por_esfm_key as Record<
+  string,
+  { techo: number; cubierta: number; libre: number }
+>;
+
 const TECHO_DEPTO_MAP = (() => {
   const map: Record<string, { techo: number; cubierta: number; libre: number }> = {};
   for (const r of techoPresupuestarioData.registros as Array<{
@@ -1706,6 +1711,8 @@ export function ConvocatoriasEsfmView({
                       );
                       const canDropHere = draggingMissing?.departamento === depto.departamento;
                       const isDragOver = dragOverEsfmKey === esfmKey && canDropHere;
+                      const techoEsfm = TECHO_ESFM_MAP[esfmKey];
+                      const techoExcedido = techoEsfm ? esfmPlazasAsig > techoEsfm.libre : false;
                       return (
                         <div
                           key={esfmKey}
@@ -1755,7 +1762,19 @@ export function ConvocatoriasEsfmView({
                                 ({esfmNode.especialidades.length} esp.)
                               </span>
                             </button>
-                            <div className="flex items-center gap-2 text-[11px] shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] shrink-0">
+                              {techoEsfm && (
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-md font-black border ${
+                                    techoExcedido
+                                      ? 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800'
+                                      : 'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
+                                  }`}
+                                  title={`Techo presupuestario: ${techoEsfm.techo} · Cubierta actual: ${techoEsfm.cubierta} · Disponible libre: ${techoEsfm.libre}`}
+                                >
+                                  Techo: {fmt(techoEsfm.techo)} · Ocup.: {fmt(techoEsfm.cubierta)} · Libre: {fmt(techoEsfm.libre)}
+                                </span>
+                              )}
                               <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white font-black">
                                 {fmt(esfmPlazasAsig)} {esfmPlazasAsig === 1 ? 'paralelo' : 'paralelos'} ({fmt(esfmPlazasAsig * cfg.cupoPorPlaza)} pl.)
                               </span>
