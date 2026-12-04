@@ -119,6 +119,7 @@ export interface BalanceDeptoEspItem {
   departamento: string;
   especialidad: string;
   especialidadId: number;
+  deficitSie: number;
   itemsBthAbsorbidos: number;
   jubEfectiva: number;
   prejubEfectiva: number;
@@ -174,6 +175,7 @@ export function calcularBalanceDeptoEspecialidad(
         departamento: depto,
         especialidad: esp.nombre,
         especialidadId: esp.especialidad_id,
+        deficitSie: m.deficit_materia,
         itemsBthAbsorbidos,
         jubEfectiva,
         prejubEfectiva,

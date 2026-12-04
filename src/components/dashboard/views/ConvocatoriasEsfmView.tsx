@@ -30,6 +30,7 @@ import {
   NIVEL_ORDER,
   NivelEspecialidad,
 } from '@/lib/constants/esfmNiveles';
+import { getVariacionDemograficaPct } from '@/lib/demografiaProyeccion';
 import {
   BalanceDeptoEspItem,
   BalanceSimConfig,
@@ -849,6 +850,7 @@ export function ConvocatoriasEsfmView({
   const handleExportActaPdf = (targetDeptos?: DeptoConvGroup[]) => {
     const lista = targetDeptos ?? groupedByDepto;
     const payload: ActaDepartamentoInput[] = lista.map((depto) => {
+      let totDeficitSie = 0;
       let totJub = 0;
       let totPrejub = 0;
       let totNoPert = 0;
@@ -859,6 +861,7 @@ export function ConvocatoriasEsfmView({
 
       for (const item of Object.values(balanceMap)) {
         if (item.departamento !== depto.departamento) continue;
+        totDeficitSie += item.deficitSie;
         totJub += item.jubEfectiva;
         totPrejub += item.prejubEfectiva;
         totNoPert += item.noPertAjustados;
@@ -911,14 +914,27 @@ export function ConvocatoriasEsfmView({
         : 0;
       const fueraDeEsfm = reqDeptoMap
         ? Object.entries(reqDeptoMap)
-            .filter(([espName, val]) => val > 0 && !espsEnEsfmSet.has(espName))
-            .sort((a, b) => b[1] - a[1])
-            .map(([especialidad, plazas]) => ({ especialidad, plazas }))
+          .filter(([espName, val]) => val > 0 && !espsEnEsfmSet.has(espName))
+          .sort((a, b) => b[1] - a[1])
+          .map(([especialidad, plazas]) => ({ especialidad, plazas }))
         : [];
 
       return {
         departamento: depto.departamento,
-        totalesBalance: { totJub, totPrejub, totNoPert, totBth, totEgresados },
+        totalesBalance: {
+          totDeficitSie,
+          totJub,
+          totPrejub,
+          totNoPert,
+          totBth,
+          totEgresados,
+          arimaPorNivel: {
+            inicial: getVariacionDemograficaPct(depto.departamento, cfg.anioCorte, 'hibrido', 'INICIAL'),
+            primaria: getVariacionDemograficaPct(depto.departamento, cfg.anioCorte, 'hibrido', 'PRIMARIA'),
+            secundaria: getVariacionDemograficaPct(depto.departamento, cfg.anioCorte, 'hibrido', 'SECUNDARIA'),
+            promedio: getVariacionDemograficaPct(depto.departamento, cfg.anioCorte, 'hibrido', 'TODOS'),
+          },
+        },
         esfms: esfmsPayload,
         pendientesSinEsfm: sinEsfmPorDepto[depto.departamento] ?? [],
         resumenLimite: {
@@ -930,11 +946,11 @@ export function ConvocatoriasEsfmView({
         },
         reqDepto2027: reqDeptoMap
           ? {
-              totalExcel,
-              enEsfm,
-              fueraDeEsfm,
-              otros: REQ_OTROS_POR_DEPTO[depto.departamento] ?? [],
-            }
+            totalExcel,
+            enEsfm,
+            fueraDeEsfm,
+            otros: REQ_OTROS_POR_DEPTO[depto.departamento] ?? [],
+          }
           : undefined,
       };
     });
@@ -1916,6 +1932,14 @@ export function ConvocatoriasEsfmView({
 
           {groupedByDepto.map((depto) => {
             const isDeptoOpen = expandedDeptos.has(depto.departamento);
+            let brechaDocDepto = 0;
+            let reqPar2031Depto = 0;
+            for (const item of Object.values(balanceMap)) {
+              if (item.departamento === depto.departamento && item.brechaNeta > 0) {
+                brechaDocDepto += item.brechaNeta;
+                reqPar2031Depto += item.plazasRequeridas;
+              }
+            }
             const deptoPlazasAsig = depto.esfms.reduce(
               (acc, ef) => acc + ef.especialidades.reduce((a2, esp) => a2 + getPlazasAsignadas(getRowKey(esp)), 0),
               0
@@ -1933,8 +1957,8 @@ export function ConvocatoriasEsfmView({
               : null;
             const reqFueraDeEsfm = reqDeptoMap
               ? Object.entries(reqDeptoMap)
-                  .filter(([espName, val]) => val > 0 && !espsEnEsfmSet.has(espName))
-                  .sort((a, b) => b[1] - a[1])
+                .filter(([espName, val]) => val > 0 && !espsEnEsfmSet.has(espName))
+                .sort((a, b) => b[1] - a[1])
               : [];
             return (
               <div
@@ -1952,6 +1976,12 @@ export function ConvocatoriasEsfmView({
                     <span className="font-black text-base sm:text-lg tracking-wide truncate">{depto.departamento}</span>
                     <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold shrink-0">
                       {depto.esfms.length} ESFM/UA · {depto.totalEspecialidades} esp.
+                    </span>
+                    <span
+                      className="px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-300/40 text-rose-100 text-xs font-black shrink-0"
+                      title={`Brecha neta departamental al ${cfg.anioCorte}: +${fmt(brechaDocDepto)} docentes (${fmt(reqPar2031Depto)} paralelos / ${fmt(reqPar2031Depto * cfg.cupoPorPlaza)} plazas)`}
+                    >
+                      Brecha Depto: {brechaDocDepto > 0 ? `+${fmt(brechaDocDepto)}` : '0'} doc. ({fmt(reqPar2031Depto)} par.)
                     </span>
                   </button>
                   <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">

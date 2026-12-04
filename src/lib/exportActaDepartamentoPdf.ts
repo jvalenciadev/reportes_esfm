@@ -16,11 +16,18 @@ export interface ActaEspecialidadRow {
 export interface ActaDepartamentoInput {
   departamento: string;
   totalesBalance: {
+    totDeficitSie: number;
     totJub: number;
     totPrejub: number;
     totNoPert: number;
     totBth: number;
     totEgresados: number;
+    arimaPorNivel?: {
+      inicial: number;
+      primaria: number;
+      secundaria: number;
+      promedio: number;
+    };
   };
   esfms: Array<{
     esfm: string;
@@ -149,25 +156,46 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
     doc.text('1. PARÁMETROS DE BALANCE PREDICTIVO', marginX, y);
     y += 1.8;
 
+    const fmtPct = (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2).replace('.', ',')}%`;
+    const arimaNiv = depto.totalesBalance.arimaPorNivel;
+    const arimaTxt = !config.aplicarArima
+      ? 'Inactivo (0%)'
+      : arimaNiv
+        ? `Inicial: ${fmtPct(arimaNiv.inicial)} | Primaria: ${fmtPct(arimaNiv.primaria)}\nSec./Téc.: ${fmtPct(arimaNiv.secundaria)} | Prom./Esp.: ${fmtPct(arimaNiv.promedio)}`
+        : 'Activo';
+
     autoTable(doc, {
       startY: y,
       margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
+      tableWidth: contentWidth,
       theme: 'grid',
       styles: {
-        fontSize: 7.3,
+        fontSize: 7.1,
         cellPadding: 1.5,
+        halign: 'center',
+        valign: 'middle',
+        overflow: 'linebreak',
         textColor: [15, 23, 42],
         lineColor: [203, 213, 225],
         fillColor: false as unknown as [number, number, number],
       },
-      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 7.1 },
-      head: [['Jubilación', 'Prejub. (26–31)', 'No Pertinentes', 'Absorción BTH', 'Titulación ESFM']],
+      headStyles: { fillColor: NAVY, textColor: [255, 255, 255], fontStyle: 'bold', fontSize: 6.7 },
+      columnStyles: {
+        0: { cellWidth: 34 },
+        1: { cellWidth: 28 },
+        2: { cellWidth: 30 },
+        3: { cellWidth: 30 },
+        4: { cellWidth: 30 },
+        5: { cellWidth: contentWidth - 152 },
+      },
+      head: [['Déficit SIE (Aula)', 'Absorción BTH', 'Jubilación', 'Prejub. (26–31)', 'No Pertinentes', 'Titulación ESFM']],
       body: [[
-        `${config.tasaJubilacion}% (${fmt(depto.totalesBalance.totJub)} doc.)`,
-        `${config.tasaPrejubilacion}% (${fmt(depto.totalesBalance.totPrejub)} doc.)`,
-        `${config.tasaReemplazoNoPert}% (${fmt(depto.totalesBalance.totNoPert)} doc.)`,
-        `${config.pctAbsorcionBth}% (${fmt(depto.totalesBalance.totBth)} ítems)`,
-        `${config.factorTit}% (${fmt(depto.totalesBalance.totEgresados)} tit.)`,
+        `${fmt(depto.totalesBalance.totDeficitSie + depto.totalesBalance.totBth)} ítems\n(${fmt(depto.totalesBalance.totDeficitSie)} + ${fmt(depto.totalesBalance.totBth)} BTH)`,
+        `${config.pctAbsorcionBth}%\n(${fmt(depto.totalesBalance.totBth)} ítems)`,
+        `${config.tasaJubilacion}%\n(${fmt(depto.totalesBalance.totJub)} doc.)`,
+        `${config.tasaPrejubilacion}%\n(${fmt(depto.totalesBalance.totPrejub)} doc.)`,
+        `${config.tasaReemplazoNoPert}%\n(${fmt(depto.totalesBalance.totNoPert)} doc.)`,
+        `${config.factorTit}%\n(${fmt(depto.totalesBalance.totEgresados)} tit.)`,
       ]],
     });
 
@@ -176,19 +204,28 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
     autoTable(doc, {
       startY: y,
       margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
+      tableWidth: contentWidth,
       theme: 'grid',
       styles: {
-        fontSize: 7.3,
+        fontSize: 7.1,
         cellPadding: 1.5,
+        halign: 'center',
+        valign: 'middle',
+        overflow: 'linebreak',
         textColor: [15, 23, 42],
         lineColor: [203, 213, 225],
         fillColor: false as unknown as [number, number, number],
       },
-      headStyles: { fillColor: [241, 245, 249], textColor: NAVY, fontStyle: 'bold', fontSize: 7.1 },
-      head: [['Asignación Egresados', 'ARIMA (INE+ARIMA)', 'Plazas por Paralelo']],
+      headStyles: { fillColor: [241, 245, 249], textColor: NAVY, fontStyle: 'bold', fontSize: 6.8 },
+      columnStyles: {
+        0: { cellWidth: 42 },
+        1: { cellWidth: 106 },
+        2: { cellWidth: contentWidth - 148 },
+      },
+      head: [['Asignación Egresados', `Ajuste Demográfico ARIMA por Nivel (2026–${config.anioCorte})`, 'Plazas por Paralelo']],
       body: [[
         config.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real',
-        config.aplicarArima ? 'Activo' : 'Inactivo',
+        arimaTxt,
         `${config.cupoPorPlaza} plazas`,
       ]],
     });
@@ -283,22 +320,6 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
         ]],
       });
       y = (doc.lastAutoTable?.finalY ?? y + 12) + 2.5;
-
-      if (depto.reqDepto2027 && depto.reqDepto2027.fueraDeEsfm.length > 0) {
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(7.2);
-        doc.setTextColor(...SLATE_TEXT);
-        const fueraTxt = depto.reqDepto2027.fueraDeEsfm
-          .map((f) => `${f.especialidad}: ${fmt(f.plazas)} pl.`)
-          .join(' · ');
-        doc.text(
-          `Requerimiento Excel 2027 en especialidades sin ESFM asignada: ${fueraTxt}`,
-          marginX,
-          y,
-          { maxWidth: contentWidth }
-        );
-        y += 5;
-      }
 
       if (rl.faltantesSiguientes > 0) {
         doc.setFont('helvetica', 'italic');

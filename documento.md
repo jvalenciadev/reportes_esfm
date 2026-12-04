@@ -98,12 +98,28 @@ Aquí es donde la autoridad educativa **prueba escenarios y toma decisiones**. C
 
 #### Cómo se arma la necesidad (Demanda) de forma sencilla:
 Imagina que cada especialidad suma cuatro "cajitas" de necesidad:
-1. **Déficit en Aulas + Horas BTH:** Ítems que faltan hoy en colegios + el porcentaje que decidamos absorber de las `88.063` horas técnicas.
+1. **Déficit en Aulas (SIE) + Horas BTH:** Ítems que faltan hoy en colegios según el cruce de carga horaria de las `16.273` Unidades Educativas (`UIE UNIDAD EDUCATIVA DEFICIT.xlsx`), más el porcentaje que decidamos absorber de la bolsa nacional de `88.063` horas técnicas BTH (repartida en `1/8` por cada carrera técnica).
 2. **Jubilación (60+ años):** El porcentaje de maestros mayores de 60 años que se reemplazará.
 3. **Prejubilados (2026–2031):** El porcentaje de maestros que se jubilarán en los próximos 5 años.
-4. **Sustitución de No Pertinentes:** El porcentaje de docentes sin especialidad pertinente que se irá reemplazando por nuevos titulados (con opción de incluir o no a los de pertinencia Media).
+4. **Sustitución de No Pertinentes:** El porcentaje de docentes sin especialidad pertinente (`Baja` + `Sin Pertinencia`, con opción de incluir `Media`) que se irá reemplazando por nuevos titulados.
 
-A esa necesidad total se le aplica el ajuste **ARIMA** de crecimiento o caída escolar del nivel y departamento (mostrando también la **Tasa de Cobertura %**).
+A la suma de esas 4 cajitas se le aplica el **ajuste demográfico por nivel educativo (Consenso Híbrido INE + ARIMA 2026→2031)** y la **Tasa de Cobertura %**, para reflejar si la matrícula escolar de ese nivel y departamento crece o cae:
+
+| Nivel Educativo                         | Variación 2026→2031 (Nacional) | Variación 2026→2031 (Ejemplo: La Paz) | Cómo se aplica en el modelo              |
+| :-------------------------------------- | :----------------------------: | :-----------------------------------: | :--------------------------------------- |
+| **Educación Inicial**                   |            `-4,49%`            |     `-4,73%` (`66.835 → 63.675`)      | Especialidad de Inicial                  |
+| **Educación Primaria**                  |            `-9,17%`            |    `-9,92%` (`325.726 → 293.412`)     | Especialidad de Primaria                 |
+| **Educación Secundaria**                |            `-2,13%`            |    `-2,85%` (`307.183 → 298.440`)     | Especialidades de Secundaria             |
+| **Técnica Tecnológica (BTH)**           |            `-2,13%`            |               `-2,85%`                | Usa la proyección de Secundaria          |
+| **Educación Especial / Promedio Depto** |            `-6,80%`            |    `-7,91%` (`699.744 → 644.383`)     | Usa el promedio general del departamento |
+
+> **Ejemplo real — ¿De dónde salen los `+2.000` docentes de brecha en La Paz (2031)?**
+> Con los parámetros base del simulador (`20%` Jubilación, `10%` Prejubilación, `30%` No Pertinentes Baja/Sin, `82%` Titulación por Radicación Real al `2031`):
+> 1. **Déficit SIE (Aula) = Déficit base + BTH absorbido:** La base en aulas de La Paz es `2.305` ítems. Al sumar el porcentaje de absorción BTH configurado (`70%` = `+154` ítems $\rightarrow$ **`2.459`**; con `85%` = `+187` ítems $\rightarrow$ **`2.492`**), se obtiene el **Déficit Aula (SIE)** mostrado en pantalla y en el Acta PDF.
+> 2. **Reemplazo docente:** `1.415` por jubilación + `261` por prejubilación + `946` por sustitución de no pertinentes = **`2.622`**.
+> 3. **Subtotal antes del ajuste demográfico:** `2.459 + 2.622` = **`5.081` docentes**.
+> 4. **Ajuste demográfico promedio por nivel (INE + ARIMA):** Al multiplicar cada especialidad por el porcentaje de su nivel (`-4,73%` Inicial, `-9,92%` Primaria, `-2,85%` Secundaria/Técnica, `-7,91%` Especial — equivalente a un ajuste ponderado de **`-4,45%`**), la Demanda Bruta baja de `5.081` a **`4.855` docentes**.
+> 5. **Cruce contra Oferta ESFM y suma de déficit:** Al restar los egresados ESFM proyectados (2027–2031) en cada especialidad y sumar únicamente las especialidades que quedan con saldo positivo (`brecha > 0`), el departamento obtiene **`+2.000` docentes de brecha** (`79 paralelos` al 2031).
 
 #### Cómo se compara contra los futuros maestros (Oferta):
 Frente a esa necesidad, ponemos a los **Egresados Titulados ESFM** (ajustables de `50%` a `100%` de titulación y por año de corte `2027` a `2031`), eligiendo con un clic si queremos evaluarlos según:
