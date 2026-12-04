@@ -173,6 +173,7 @@ export function ConvocatoriasEsfmView({
   const [expandedDeptos, setExpandedDeptos] = useState<Set<string>>(new Set());
   const [expandedEsfms, setExpandedEsfms] = useState<Set<string>>(new Set());
   const [manualPlazas, setManualPlazas] = useState<Record<string, number>>({});
+  const [limitesPorDepto, setLimitesPorDepto] = useState<Record<string, number>>({});
   const [nuevasHabilitaciones, setNuevasHabilitaciones] = useState<Record<string, string>>({});
   const [habilitacionesExtra, setHabilitacionesExtra] = useState<string[]>([]);
   const [nuevasHydrated, setNuevasHydrated] = useState<boolean>(false);
@@ -197,6 +198,8 @@ export function ConvocatoriasEsfmView({
       if (rawExtra) setHabilitacionesExtra(JSON.parse(rawExtra) as string[]);
       const rawManual = window.localStorage.getItem(MANUAL_PLAZAS_STORAGE_KEY);
       if (rawManual) setManualPlazas(JSON.parse(rawManual) as Record<string, number>);
+      const rawLimites = window.localStorage.getItem('esfm_limites_depto_v1');
+      if (rawLimites) setLimitesPorDepto(JSON.parse(rawLimites) as Record<string, number>);
       const rawMin = window.localStorage.getItem(MIN_EST_STORAGE_KEY);
       if (rawMin) {
         const parsedMin = Number(rawMin);
@@ -226,6 +229,9 @@ export function ConvocatoriasEsfmView({
       if (st.manualPlazas && typeof st.manualPlazas === 'object') {
         setManualPlazas(st.manualPlazas);
       }
+      if (st.limitesPorDepto && typeof st.limitesPorDepto === 'object') {
+        setLimitesPorDepto(st.limitesPorDepto);
+      }
       if (typeof st.minEstudiantes === 'number' && st.minEstudiantes >= 1 && st.minEstudiantes <= 40) {
         setMinEstudiantes(Math.round(st.minEstudiantes));
       }
@@ -241,6 +247,7 @@ export function ConvocatoriasEsfmView({
       window.localStorage.setItem(NUEVAS_HAB_STORAGE_KEY, JSON.stringify(nuevasHabilitaciones));
       window.localStorage.setItem(EXTRA_HAB_STORAGE_KEY, JSON.stringify(habilitacionesExtra));
       window.localStorage.setItem(MANUAL_PLAZAS_STORAGE_KEY, JSON.stringify(manualPlazas));
+      window.localStorage.setItem('esfm_limites_depto_v1', JSON.stringify(limitesPorDepto));
       window.localStorage.setItem(MIN_EST_STORAGE_KEY, String(minEstudiantes));
       window.localStorage.setItem(MOSTRAR_ANIOS_STORAGE_KEY, String(mostrarAnios));
     } catch {
@@ -258,6 +265,7 @@ export function ConvocatoriasEsfmView({
         nuevasHabilitaciones,
         habilitacionesExtra,
         manualPlazas,
+        limitesPorDepto,
         minEstudiantes,
         mostrarAnios,
       });
@@ -271,7 +279,7 @@ export function ConvocatoriasEsfmView({
       }
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [nuevasHabilitaciones, habilitacionesExtra, manualPlazas, minEstudiantes, mostrarAnios, nuevasHydrated]);
+  }, [nuevasHabilitaciones, habilitacionesExtra, manualPlazas, limitesPorDepto, minEstudiantes, mostrarAnios, nuevasHydrated]);
 
   useEffect(() => {
     Promise.all([
@@ -514,7 +522,7 @@ export function ConvocatoriasEsfmView({
     return calcularBalanceDeptoEspecialidad(balanceData.especialidades, balanceData.departamentos, cfg);
   }, [balanceData, cfg]);
 
-  // Reparto automático Hamilton de plazas departamentales por ESFM (respetando selección si existe en ese depto+esp)
+  // Reparto automático Hamilton de plazas departamentales por ESFM (sin alterar automáticamente por límite)
   const { plazasAutoMap, sinEsfmPorDepto } = useMemo(() => {
     const autoMap: Record<string, number> = {};
     const byDeptoEsp = new Map<string, ConvocatoriaEspRow[]>();
@@ -572,13 +580,41 @@ export function ConvocatoriasEsfmView({
     return { plazasAutoMap: autoMap, sinEsfmPorDepto: missingByDepto };
   }, [baseRows.rows, balanceMap, minEstudiantes]);
 
-  const getPlazasAsignadas = (rowKey: string): number =>
-    rowKey in manualPlazas ? manualPlazas[rowKey] : (plazasAutoMap[rowKey] ?? 0);
+  const getPlazasAsignadas = (rowKey: string): number => manualPlazas[rowKey] ?? 0;
 
   const adjustManualPlazas = (rowKey: string, delta: number) => {
+    const depto = rowKey.split('__')[0] ?? '';
+    const hasLimite = depto in limitesPorDepto;
+    const limite = hasLimite ? limitesPorDepto[depto] : Infinity;
+
     setManualPlazas((prev) => {
-      const current = rowKey in prev ? prev[rowKey] : (plazasAutoMap[rowKey] ?? 0);
+      const current = prev[rowKey] ?? 0;
+      if (delta > 0 && hasLimite) {
+        let totalDeptoActual = 0;
+        for (const r of baseRows.rows) {
+          if (r.departamento !== depto) continue;
+          totalDeptoActual += prev[getRowKey(r)] ?? 0;
+        }
+        if (totalDeptoActual + delta > limite) {
+          return prev;
+        }
+      }
+      if (delta > 0 && hasLimite) {
+        let totalDeptoActual = 0;
+        for (const r of baseRows.rows) {
+          if (r.departamento !== depto) continue;
+          totalDeptoActual += prev[getRowKey(r)] ?? 0;
+        }
+        if (totalDeptoActual + delta > limite) {
+          return prev;
+        }
+      }
       const next = Math.max(0, current + delta);
+      if (next === 0) {
+        const copy = { ...prev };
+        delete copy[rowKey];
+        return copy;
+      }
       return { ...prev, [rowKey]: next };
     });
   };
@@ -767,12 +803,11 @@ export function ConvocatoriasEsfmView({
       return <span className="text-[10px] text-slate-400 dark:text-slate-600">Sin Excel</span>;
     }
     if (req === 0) {
-      return <span className="text-[10px] text-slate-400 dark:text-slate-600">0 est.</span>;
+      return <span className="text-[10px] text-slate-400 dark:text-slate-600">0 pl.</span>;
     }
-    const diff = req - brecha;
     return (
       <span className="inline-flex flex-col items-center">
-        <span className="font-black text-indigo-700 dark:text-indigo-300">{fmt(req)} est.</span>
+        <span className="font-black text-indigo-700 dark:text-indigo-300">{fmt(req)} pl.</span>
       </span>
     );
   };
@@ -819,6 +854,8 @@ export function ConvocatoriasEsfmView({
       let totNoPert = 0;
       let totBth = 0;
       let totEgresados = 0;
+      let brechaDocentes = 0;
+      let totalRequerido2031 = 0;
 
       for (const item of Object.values(balanceMap)) {
         if (item.departamento !== depto.departamento) continue;
@@ -827,30 +864,78 @@ export function ConvocatoriasEsfmView({
         totNoPert += item.noPertAjustados;
         totBth += item.itemsBthAbsorbidos;
         totEgresados += item.egresados;
+        if (item.brechaNeta > 0) {
+          brechaDocentes += item.brechaNeta;
+          totalRequerido2031 += item.plazasRequeridas;
+        }
       }
+
+      const esfmsPayload = depto.esfms.map((ef) => {
+        const especialidades = ef.especialidades.map((esp) => {
+          const rk = getRowKey(esp);
+          const bal = balanceMap[`${esp.departamento}__${esp.especialidad}`];
+          return {
+            esfm: ef.esfm,
+            especialidad: esp.especialidad,
+            nivelLabel: NIVEL_META[esp.nivel].shortLabel,
+            convocatoriasCount: esp.convocatoriasCount,
+            esNuevaHabilitacion: esp.esNuevaHabilitacion,
+            brechaNeta: bal?.brechaNeta ?? 0,
+            plazasRequeridasDepto: bal?.plazasRequeridas ?? 0,
+            plazasAsignadas: getPlazasAsignadas(rk),
+          };
+        });
+        const totalPlazas = especialidades.reduce((acc, x) => acc + x.plazasAsignadas, 0);
+        const esfmKey = `${depto.departamento}__${ef.esfm}`;
+        return {
+          esfm: ef.esfm,
+          totalPlazas,
+          techoInfo: TECHO_ESFM_MAP[esfmKey] ?? null,
+          especialidades,
+        };
+      });
+
+      const totalAsignado2027 = esfmsPayload.reduce((acc, x) => acc + x.totalPlazas, 0);
+      const limite2027 = depto.departamento in limitesPorDepto ? limitesPorDepto[depto.departamento] : null;
+      const faltantesSiguientes = Math.max(0, totalRequerido2031 - totalAsignado2027);
+
+      const reqDeptoMap = REQ_POR_DEPTO_ESP[depto.departamento];
+      const espsEnEsfmSet = new Set(
+        depto.esfms.flatMap((ef) => ef.especialidades.map((sp) => sp.especialidad))
+      );
+      const totalExcel = reqDeptoMap
+        ? Object.values(reqDeptoMap).reduce((a, b) => a + b, 0)
+        : 0;
+      const enEsfm = reqDeptoMap
+        ? Array.from(espsEnEsfmSet).reduce((acc, espName) => acc + (reqDeptoMap[espName] ?? 0), 0)
+        : 0;
+      const fueraDeEsfm = reqDeptoMap
+        ? Object.entries(reqDeptoMap)
+            .filter(([espName, val]) => val > 0 && !espsEnEsfmSet.has(espName))
+            .sort((a, b) => b[1] - a[1])
+            .map(([especialidad, plazas]) => ({ especialidad, plazas }))
+        : [];
 
       return {
         departamento: depto.departamento,
         totalesBalance: { totJub, totPrejub, totNoPert, totBth, totEgresados },
-        esfms: depto.esfms.map((ef) => {
-          const especialidades = ef.especialidades.map((esp) => {
-            const rk = getRowKey(esp);
-            const bal = balanceMap[`${esp.departamento}__${esp.especialidad}`];
-            return {
-              esfm: ef.esfm,
-              especialidad: esp.especialidad,
-              nivelLabel: NIVEL_META[esp.nivel].shortLabel,
-              convocatoriasCount: esp.convocatoriasCount,
-              esNuevaHabilitacion: esp.esNuevaHabilitacion,
-              brechaNeta: bal?.brechaNeta ?? 0,
-              plazasRequeridasDepto: bal?.plazasRequeridas ?? 0,
-              plazasAsignadas: getPlazasAsignadas(rk),
-            };
-          });
-          const totalPlazas = especialidades.reduce((acc, x) => acc + x.plazasAsignadas, 0);
-          return { esfm: ef.esfm, totalPlazas, especialidades };
-        }),
+        esfms: esfmsPayload,
         pendientesSinEsfm: sinEsfmPorDepto[depto.departamento] ?? [],
+        resumenLimite: {
+          brechaDocentes,
+          totalRequerido2031,
+          limite2027,
+          faltantesSiguientes,
+          techoDepto: TECHO_DEPTO_MAP[depto.departamento] ?? null,
+        },
+        reqDepto2027: reqDeptoMap
+          ? {
+              totalExcel,
+              enEsfm,
+              fueraDeEsfm,
+              otros: REQ_OTROS_POR_DEPTO[depto.departamento] ?? [],
+            }
+          : undefined,
       };
     });
 
@@ -884,6 +969,11 @@ export function ConvocatoriasEsfmView({
     const keys = new Set<string>();
     groupedByDepto.forEach((d) => d.esfms.forEach((e) => keys.add(`${d.departamento}__${e.esfm}`)));
     setExpandedEsfms(keys);
+  };
+
+  const expandSoloEsfms = () => {
+    setExpandedDeptos(new Set(groupedByDepto.map((d) => d.departamento)));
+    setExpandedEsfms(new Set());
   };
 
   const collapseAll = () => {
@@ -1015,7 +1105,16 @@ export function ConvocatoriasEsfmView({
             Corte: <strong>{cfg.anioCorte}</strong> · Cupo: <strong>{cfg.cupoPorPlaza} plazas/paralelo</strong>
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setManualPlazas({ ...plazasAutoMap })}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-sky-50 dark:bg-sky-950/50 text-[#0f2942] dark:text-sky-200 border border-sky-300 dark:border-sky-800 hover:bg-sky-100 cursor-pointer"
+            title="Opcional: rellenar manualmente con el reparto sugerido de Hamilton"
+          >
+            <Scale className="w-3.5 h-3.5 text-sky-600" />
+            <span>Auto-llenar Hamilton</span>
+          </button>
           {Object.keys(manualPlazas).length > 0 && (
             <button
               type="button"
@@ -1023,7 +1122,7 @@ export function ConvocatoriasEsfmView({
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800 hover:bg-amber-100 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Restablecer reparto automático</span>
+              <span>Limpiar a 0</span>
             </button>
           )}
           {onOpenBalance && (
@@ -1204,20 +1303,30 @@ export function ConvocatoriasEsfmView({
               {mostrarAnios ? 'Ocultar años 2022–2026' : 'Mostrar años 2022–2026'}
             </button>
             {viewMode === 'jerarquia' && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={expandAll}
-                  className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
-                >
-                  Expandir todo
-                </button>
+              <div className="flex flex-wrap items-center gap-1">
                 <button
                   type="button"
                   onClick={collapseAll}
                   className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
+                  title="Ocultar todas las ESFM y especialidades (ver solo departamentos)"
                 >
-                  Colapsar todo
+                  Solo Deptos
+                </button>
+                <button
+                  type="button"
+                  onClick={expandSoloEsfms}
+                  className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-sky-50 dark:bg-sky-950/50 hover:bg-sky-100 dark:hover:bg-sky-900/50 text-[#0f2942] dark:text-sky-200 border border-sky-200 dark:border-sky-800 cursor-pointer"
+                  title="Mostrar ESFMs y ocultar todas las especialidades"
+                >
+                  Ver hasta ESFM
+                </button>
+                <button
+                  type="button"
+                  onClick={expandAll}
+                  className="px-2.5 py-1.5 text-[11px] font-bold rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 cursor-pointer"
+                  title="Expandir departamentos, ESFMs y especialidades"
+                >
+                  Expandir todo
                 </button>
               </div>
             )}
@@ -1385,8 +1494,8 @@ export function ConvocatoriasEsfmView({
                             <td key={nv} className="py-2.5 px-3 text-center tabular-nums">
                               <div
                                 className={`font-black text-xs ${totCell > 0
-                                    ? 'text-slate-900 dark:text-slate-100'
-                                    : 'text-slate-300 dark:text-slate-600'
+                                  ? 'text-slate-900 dark:text-slate-100'
+                                  : 'text-slate-300 dark:text-slate-600'
                                   }`}
                               >
                                 {fmt(val)} <span className="text-[10px] font-semibold">par.</span>
@@ -1438,11 +1547,10 @@ export function ConvocatoriasEsfmView({
                                 Techo: {fmt(techoInfo.techo)} · Ocup.: {fmt(techoInfo.cubierta)}
                               </span>
                               {diffTecho !== null && (
-                                <span className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-black border ${
-                                  diffTecho >= 0
-                                    ? 'bg-emerald-100 text-emerald-900 border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
-                                    : 'bg-rose-100 text-rose-900 border-rose-400 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
-                                }`}>
+                                <span className={`mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-black border ${diffTecho >= 0
+                                  ? 'bg-emerald-100 text-emerald-900 border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800'
+                                  : 'bg-rose-100 text-rose-900 border-rose-400 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                                  }`}>
                                   {diffTecho >= 0
                                     ? `✓ Dentro (quedan ${fmt(diffTecho)} par.)`
                                     : `⚠ Excede +${fmt(Math.abs(diffTecho))} par.`}
@@ -1645,8 +1753,167 @@ export function ConvocatoriasEsfmView({
           </div>
         </div>
       ) : (
-        /* Vista Jerárquica: Departamento -> ESFM -> Especialidades ordenadas desc */
+        /* Vista Jerárquica: Tabla Resumen Departamental + Límite 2027 -> ESFM -> Especialidades */
         <div className="space-y-4">
+          {/* Cuadro Ejecutivo de Límite de Paralelos por Departamento */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="px-4 py-3 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-4 h-4 text-[#c9a751]" />
+                <h2 className="text-xs sm:text-sm font-black tracking-tight">
+                  Control Departamental — Límite de Paralelos a Abrir 2027 y Saldo 2028–{cfg.anioCorte}
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                {Object.keys(limitesPorDepto).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setLimitesPorDepto({})}
+                    className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#0f172a] font-black text-[11px] cursor-pointer transition-colors"
+                  >
+                    Quitar límites ({Object.keys(limitesPorDepto).length})
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-700">
+                  <tr>
+                    <th className="py-2.5 px-3 text-left font-black">Departamento</th>
+                    <th className="py-2.5 px-3 text-center font-black">Brecha Depto (2031)</th>
+                    <th className="py-2.5 px-3 text-center font-black">Techo Depto (Libre)</th>
+                    <th className="py-2.5 px-3 text-center font-black bg-sky-100 text-[#0f2942] dark:bg-slate-700 dark:text-white">
+                      Límite Abrir 2027 (Par.)
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-black">Asignado ESFM</th>
+                    <th className="py-2.5 px-3 text-center font-black bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:text-amber-200">
+                      Faltante 2028–{cfg.anioCorte}
+                    </th>
+                    <th className="py-2.5 px-3 text-center font-black">Acta</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {groupedByDepto.map((depto) => {
+                    let brechaDoc = 0;
+                    let reqPar2031 = 0;
+                    for (const item of Object.values(balanceMap)) {
+                      if (item.departamento === depto.departamento && item.brechaNeta > 0) {
+                        brechaDoc += item.brechaNeta;
+                        reqPar2031 += item.plazasRequeridas;
+                      }
+                    }
+                    const asignadoDepto = depto.esfms.reduce(
+                      (acc, ef) => acc + ef.especialidades.reduce((a2, esp) => a2 + getPlazasAsignadas(getRowKey(esp)), 0),
+                      0
+                    );
+                    const techoInfo = TECHO_DEPTO_MAP[depto.departamento];
+                    const hasLim = depto.departamento in limitesPorDepto;
+                    const limVal = hasLim ? limitesPorDepto[depto.departamento] : '';
+                    const faltanteSig = Math.max(0, reqPar2031 - asignadoDepto);
+                    const excedeLimite = hasLim && asignadoDepto > limitesPorDepto[depto.departamento];
+
+                    return (
+                      <tr key={depto.departamento} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="py-2 px-3 font-black text-[#0f2942] dark:text-white">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExpandedDeptos((prev) => new Set(prev).add(depto.departamento));
+                            }}
+                            className="hover:underline text-left cursor-pointer"
+                            title="Expandir departamento abajo"
+                          >
+                            {depto.departamento}
+                          </button>
+                        </td>
+                        <td className="py-2 px-3 text-center tabular-nums">
+                          <span className="font-black text-slate-900 dark:text-slate-100">{fmt(reqPar2031)} par.</span>
+                          <span className="block text-[10px] text-slate-600 dark:text-slate-400">
+                            +{fmt(brechaDoc)} doc. · {fmt(reqPar2031 * cfg.cupoPorPlaza)} pl.
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-center tabular-nums">
+                          {techoInfo ? (
+                            <>
+                              <span className="font-black text-emerald-800 dark:text-emerald-300">{fmt(techoInfo.libre)} libres</span>
+                              <span className="block text-[10px] text-slate-600 dark:text-slate-400">
+                                {fmt(techoInfo.techo)} − {fmt(techoInfo.cubierta)} ocup.
+                              </span>
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td className="py-2 px-3 text-center bg-sky-50/70 dark:bg-slate-800/40">
+                          <input
+                            type="number"
+                            min={0}
+                            max={reqPar2031 || 200}
+                            placeholder={String(reqPar2031)}
+                            value={limVal}
+                            onChange={(e) => {
+                              const raw = e.target.value.trim();
+                              setLimitesPorDepto((prev) => {
+                                const next = { ...prev };
+                                if (raw === '') {
+                                  delete next[depto.departamento];
+                                } else {
+                                  const num = Number(raw);
+                                  if (Number.isFinite(num) && num >= 0) {
+                                    next[depto.departamento] = Math.round(num);
+                                  }
+                                }
+                                return next;
+                              });
+                            }}
+                            className="w-20 text-center font-black text-[#0f2942] dark:text-sky-200 bg-white dark:bg-slate-800 border-2 border-sky-400 dark:border-sky-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-[#0f2942]"
+                            aria-label={`Límite de paralelos para ${depto.departamento}`}
+                          />
+                        </td>
+                        <td className="py-2 px-3 text-center tabular-nums">
+                          <span className={`font-black ${excedeLimite ? 'text-rose-700 dark:text-rose-400' : 'text-[#0f2942] dark:text-white'}`}>
+                            {fmt(asignadoDepto)} par.
+                          </span>
+                          <span className="block text-[10px] text-slate-600 dark:text-slate-400">
+                            {fmt(asignadoDepto * cfg.cupoPorPlaza)} pl.
+                          </span>
+                          {hasLim && (
+                            <span className={`mt-0.5 inline-block px-1.5 py-0.5 rounded text-[9px] font-black ${excedeLimite
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              }`}>
+                              {excedeLimite
+                                ? `Excede +${fmt(asignadoDepto - limitesPorDepto[depto.departamento])}`
+                                : `Dentro (${fmt(asignadoDepto)}/${fmt(limitesPorDepto[depto.departamento])})`}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 px-3 text-center tabular-nums bg-amber-50/60 dark:bg-amber-950/20">
+                          <span className="font-black text-amber-900 dark:text-amber-300">{fmt(faltanteSig)} par.</span>
+                          <span className="block text-[10px] text-amber-800 dark:text-amber-400">
+                            {fmt(faltanteSig * cfg.cupoPorPlaza)} pl.
+                          </span>
+                        </td>
+                        <td className="py-2 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleExportActaPdf([depto])}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[#0f2942] dark:text-white font-black text-[11px] cursor-pointer border border-slate-300 dark:border-slate-600"
+                            title={`Descargar Acta PDF de ${depto.departamento}`}
+                          >
+                            <FileText className="w-3 h-3 text-rose-600" />
+                            <span>PDF</span>
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           {groupedByDepto.map((depto) => {
             const isDeptoOpen = expandedDeptos.has(depto.departamento);
             const deptoPlazasAsig = depto.esfms.reduce(
@@ -1658,21 +1925,32 @@ export function ConvocatoriasEsfmView({
             const totalReqDeptoEst = reqDeptoMap
               ? Object.values(reqDeptoMap).reduce((a, b) => a + b, 0)
               : null;
+            const espsEnEsfmSet = new Set(
+              depto.esfms.flatMap((ef) => ef.especialidades.map((sp) => sp.especialidad))
+            );
+            const reqEnEsfms = reqDeptoMap
+              ? Array.from(espsEnEsfmSet).reduce((acc, espName) => acc + (reqDeptoMap[espName] ?? 0), 0)
+              : null;
+            const reqFueraDeEsfm = reqDeptoMap
+              ? Object.entries(reqDeptoMap)
+                  .filter(([espName, val]) => val > 0 && !espsEnEsfmSet.has(espName))
+                  .sort((a, b) => b[1] - a[1])
+              : [];
             return (
               <div
                 key={depto.departamento}
                 className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden"
               >
-                <div className="w-full px-4 py-3 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+                <div className="w-full px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => toggleDepto(depto.departamento)}
-                    className="flex items-center gap-2.5 flex-1 min-w-0 text-left cursor-pointer hover:opacity-90 transition-opacity"
+                    className="flex items-center gap-3 flex-1 min-w-0 text-left cursor-pointer hover:opacity-90 transition-opacity"
                   >
-                    {isDeptoOpen ? <ChevronDown className="w-4 h-4 text-[#c9a751] shrink-0" /> : <ChevronRight className="w-4 h-4 text-[#c9a751] shrink-0" />}
-                    <MapPin className="w-4 h-4 text-[#c9a751] shrink-0" />
-                    <span className="font-black text-sm tracking-wide truncate">{depto.departamento}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] font-bold shrink-0">
+                    {isDeptoOpen ? <ChevronDown className="w-5 h-5 text-[#c9a751] shrink-0" /> : <ChevronRight className="w-5 h-5 text-[#c9a751] shrink-0" />}
+                    <MapPin className="w-5 h-5 text-[#c9a751] shrink-0" />
+                    <span className="font-black text-base sm:text-lg tracking-wide truncate">{depto.departamento}</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-bold shrink-0">
                       {depto.esfms.length} ESFM/UA · {depto.totalEspecialidades} esp.
                     </span>
                   </button>
@@ -1680,21 +1958,30 @@ export function ConvocatoriasEsfmView({
                     <button
                       type="button"
                       onClick={() => handleExportActaPdf([depto])}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white hover:bg-slate-100 text-[#0f2942] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border border-slate-200 dark:border-slate-600 font-black text-[11px] cursor-pointer transition-colors shadow-2xs"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white hover:bg-slate-100 text-[#0f2942] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white border border-slate-200 dark:border-slate-600 font-black text-xs cursor-pointer transition-colors shadow-2xs"
                       title={`Imprimir Acta PDF de ${depto.departamento}`}
                     >
-                      <FileText className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+                      <FileText className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                       <span>Acta PDF</span>
                     </button>
-                    {totalReqDeptoEst !== null && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white font-black">
-                        Req. 2027: {fmt(totalReqDeptoEst)} est.
+                    {reqEnEsfms !== null && (
+                      <span
+                        className="px-3 py-1 rounded-full bg-indigo-600 text-white font-black text-xs"
+                        title={
+                          reqFueraDeEsfm.length > 0
+                            ? `En ESFM mostradas: ${fmt(reqEnEsfms)} pl. · Fuera de ESFM: ${reqFueraDeEsfm.map(([n, v]) => `${n} (${v})`).join(', ')}`
+                            : 'Total solicitud departamental 2027 en Excel'
+                        }
+                      >
+                        {reqFueraDeEsfm.length > 0
+                          ? `Req. ESFM: ${fmt(reqEnEsfms)} pl. · Sin ESFM: ${fmt((totalReqDeptoEst ?? reqEnEsfms) - reqEnEsfms)} pl.`
+                          : `Req. 2027: ${fmt(reqEnEsfms)} pl.`}
                       </span>
                     )}
-                    <span className="px-2.5 py-0.5 rounded-full bg-rose-600 text-white font-black">
+                    <span className="px-3 py-1 rounded-full bg-rose-600 text-white font-black text-xs">
                       {fmt(deptoPlazasAsig)} {deptoPlazasAsig === 1 ? 'paralelo' : 'paralelos'} ({fmt(deptoPlazasAsig * cfg.cupoPorPlaza)} plazas)
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#c9a751] text-[#0f172a] font-black">
+                    <span className="px-3 py-1 rounded-full bg-[#c9a751] text-[#0f172a] font-black text-xs">
                       {fmt(depto.totalConvocatorias)} convocatorias
                     </span>
                   </div>
@@ -1743,42 +2030,41 @@ export function ConvocatoriasEsfmView({
                               : 'border-slate-200 dark:border-slate-800'
                             }`}
                         >
-                          <div className="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                          <div className="w-full px-5 py-3 bg-slate-100 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2.5">
                             <button
                               type="button"
                               onClick={() => toggleEsfm(esfmKey)}
-                              className="flex items-center gap-2 cursor-pointer text-left flex-1 min-w-0"
+                              className="flex items-center gap-2.5 cursor-pointer text-left flex-1 min-w-0"
                             >
                               {isEsfmOpen ? (
-                                <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
+                                <ChevronDown className="w-5 h-5 text-slate-700 dark:text-slate-300 shrink-0" />
                               ) : (
-                                <ChevronRight className="w-4 h-4 text-slate-600 dark:text-slate-400 shrink-0" />
+                                <ChevronRight className="w-5 h-5 text-slate-700 dark:text-slate-300 shrink-0" />
                               )}
-                              <Building2 className="w-4 h-4 text-[#0f2942] dark:text-[#c9a751] shrink-0" />
-                              <span className="font-black text-xs sm:text-sm text-[#0f2942] dark:text-white truncate">
+                              <Building2 className="w-5 h-5 text-[#0f2942] dark:text-[#c9a751] shrink-0" />
+                              <span className="font-black text-sm sm:text-base text-[#0f2942] dark:text-white truncate">
                                 {esfmNode.esfm}
                               </span>
-                              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 shrink-0">
+                              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0">
                                 ({esfmNode.especialidades.length} esp.)
                               </span>
                             </button>
-                            <div className="flex flex-wrap items-center gap-2 text-[11px] shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 text-xs shrink-0">
                               {techoEsfm && (
                                 <span
-                                  className={`px-2.5 py-0.5 rounded-md font-black border ${
-                                    techoExcedido
-                                      ? 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800'
-                                      : 'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
-                                  }`}
+                                  className={`px-3 py-1 rounded-lg font-black border ${techoExcedido
+                                    ? 'bg-rose-100 text-rose-900 border-rose-300 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800'
+                                    : 'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800'
+                                    }`}
                                   title={`Techo presupuestario: ${techoEsfm.techo} · Cubierta actual: ${techoEsfm.cubierta} · Disponible libre: ${techoEsfm.libre}`}
                                 >
                                   Techo: {fmt(techoEsfm.techo)} · Ocup.: {fmt(techoEsfm.cubierta)} · Libre: {fmt(techoEsfm.libre)}
                                 </span>
                               )}
-                              <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white font-black">
+                              <span className="px-3 py-1 rounded-lg bg-rose-600 text-white font-black">
                                 {fmt(esfmPlazasAsig)} {esfmPlazasAsig === 1 ? 'paralelo' : 'paralelos'} ({fmt(esfmPlazasAsig * cfg.cupoPorPlaza)} pl.)
                               </span>
-                              <span className="px-2.5 py-0.5 rounded-md bg-[#0f2942] text-white dark:text-[#f3dfb0] font-black">
+                              <span className="px-3 py-1 rounded-lg bg-[#0f2942] text-white dark:text-[#f3dfb0] font-black">
                                 {fmt(esfmNode.totalConvocatorias)} conv.
                               </span>
                             </div>
@@ -1828,8 +2114,10 @@ export function ConvocatoriasEsfmView({
                                           setDragOverEsfmKey(null);
                                         }}
                                         className={`transition-colors ${esp.esNuevaHabilitacion
-                                          ? 'bg-amber-50/70 dark:bg-amber-950/25 cursor-grab active:cursor-grabbing'
-                                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                                          ? 'bg-amber-50/70 dark:bg-amber-950/25 border-l-4 border-l-amber-500 cursor-grab active:cursor-grabbing'
+                                          : brecha > 0
+                                            ? 'bg-rose-50/80 dark:bg-rose-950/25 border-l-4 border-l-rose-500 hover:bg-rose-100/70 dark:hover:bg-rose-950/40'
+                                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                                           }`}
                                       >
                                         <td className="py-2 px-3 font-bold text-slate-800 dark:text-slate-100">
@@ -2012,6 +2300,24 @@ export function ConvocatoriasEsfmView({
                       </div>
                     )}
 
+                    {reqFueraDeEsfm.length > 0 && (
+                      <div className="bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 rounded-xl p-3 text-xs text-[#0f2942] dark:text-sky-200">
+                        <div className="font-black mb-1.5">
+                          Requerimiento Excel 2027 ({depto.departamento}) en especialidades no presentes en ESFM mostradas:
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {reqFueraDeEsfm.map(([espName, val]) => (
+                            <span
+                              key={espName}
+                              className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-sky-200 dark:border-sky-800 text-[11px] font-semibold"
+                            >
+                              {espName}: <strong>{fmt(val)} pl.</strong>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {(REQ_OTROS_POR_DEPTO[depto.departamento]?.length ?? 0) > 0 && (
                       <div className="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-xl p-3 text-xs text-indigo-950 dark:text-indigo-200">
                         <div className="font-black mb-1.5">
@@ -2023,7 +2329,7 @@ export function ConvocatoriasEsfmView({
                               key={`${o.especialidad}-${idx}`}
                               className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-[11px] font-semibold"
                             >
-                              {o.especialidad}: <strong>{fmt(o.total)} est.</strong>
+                              {o.especialidad}: <strong>{fmt(o.total)} pl.</strong>
                             </span>
                           ))}
                         </div>

@@ -41,7 +41,9 @@ import { getTasaCoberturaPct, getVariacionDemograficaPct, NivelDemografico } fro
 import {
   AnioCorteEsfm,
   BalanceSimConfig,
+  calcPlazasAbrir,
   DEFAULT_BALANCE_CONFIG,
+  MIN_ESTUDIANTES_PARALELO,
 } from '@/lib/balanceConfig';
 import { DbSyncState } from '@/lib/configSync';
 
@@ -166,6 +168,8 @@ export function BalancePredictivoView({
   const setAnioCorte = (v: AnioCorteEsfm) => patchCfg({ anioCorte: v });
   const cupoPorPlaza = cfg.cupoPorPlaza;
   const setCupoPorPlaza = (v: number) => patchCfg({ cupoPorPlaza: v });
+  const minEstudiantesParalelo = cfg.minEstudiantesParalelo ?? MIN_ESTUDIANTES_PARALELO;
+  const setMinEstudiantesParalelo = (v: number) => patchCfg({ minEstudiantesParalelo: v });
 
   // Control de interfaz: Panel de variables y Glosario
   const [mostrarVariables, setMostrarVariables] = useState<boolean>(true);
@@ -380,9 +384,6 @@ export function BalancePredictivoView({
     return especialidadesCalculadas.find((e) => e.especialidad_id === selectedEspId) || null;
   }, [especialidadesCalculadas, selectedEspId]);
 
-  const calcPlazasAbrir = (brecha: number, cupo: number): number =>
-    brecha > 0 && cupo > 0 ? Math.ceil(brecha / cupo) : 0;
-
   // Totales de Cabecera y Resumen
   const totales = useMemo(() => {
     let totDeficit = 0;
@@ -397,6 +398,7 @@ export function BalancePredictivoView({
     let totEgrRadicacion = 0;
     let totEgrLocal = 0;
     let totBrecha = 0;
+    let totBrechaDeficit = 0;
     let totPlazasDeficit = 0;
 
     for (const esp of especialidadesCalculadas) {
@@ -411,8 +413,11 @@ export function BalancePredictivoView({
       totEgrRadicacion += esp.metrics.egresados_radicacion_calc || 0;
       totEgrLocal += esp.metrics.egresados_local_calc || 0;
       totBrecha += esp.metrics.brecha_neta;
+      if (esp.metrics.brecha_neta > 0) {
+        totBrechaDeficit += esp.metrics.brecha_neta;
+      }
       totEgresados += esp.metrics.egresados_2027_2031;
-      totPlazasDeficit += calcPlazasAbrir(esp.metrics.brecha_neta, cupoPorPlaza);
+      totPlazasDeficit += calcPlazasAbrir(esp.metrics.brecha_neta, cupoPorPlaza, minEstudiantesParalelo);
     }
 
     return {
@@ -428,9 +433,10 @@ export function BalancePredictivoView({
       totEgrRadicacion,
       totEgrLocal,
       totBrecha,
+      totBrechaDeficit,
       totPlazasDeficit
     };
-  }, [especialidadesCalculadas, cupoPorPlaza]);
+  }, [especialidadesCalculadas, cupoPorPlaza, minEstudiantesParalelo]);
 
   const fmt = (n?: number | null) => (n ?? 0).toLocaleString('es-BO');
 
@@ -588,21 +594,26 @@ export function BalancePredictivoView({
             </div>
           </div>
 
-          <div className={`rounded-2xl p-4 border ${totales.totBrecha > 0 ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-300'}`}>
+          <div className={`rounded-2xl p-4 border ${totales.totBrechaDeficit > 0 ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-300'}`}>
             <div className="flex items-center justify-between">
-              <span className={`text-[10px] font-black uppercase tracking-wider ${totales.totBrecha > 0 ? 'text-rose-800' : 'text-emerald-800'}`}>
-                5. Brecha Neta Admisión
+              <span className={`text-[10px] font-black uppercase tracking-wider ${totales.totBrechaDeficit > 0 ? 'text-rose-800' : 'text-emerald-800'}`}>
+                5. Déficit Real Admisión
               </span>
-              <Scale className={`w-3.5 h-3.5 ${totales.totBrecha > 0 ? 'text-rose-600' : 'text-emerald-600'}`} />
+              <Scale className={`w-3.5 h-3.5 ${totales.totBrechaDeficit > 0 ? 'text-rose-600' : 'text-emerald-600'}`} />
             </div>
-            <span className={`text-xl font-black mt-1 block tabular-nums ${totales.totBrecha > 0 ? 'text-rose-900' : 'text-emerald-900'}`}>
-              {totales.totBrecha > 0 ? `+${fmt(totales.totBrecha)}` : fmt(totales.totBrecha)}
+            <span className={`text-xl font-black mt-1 block tabular-nums ${totales.totBrechaDeficit > 0 ? 'text-rose-900' : 'text-emerald-900'}`}>
+              {totales.totBrechaDeficit > 0 ? `+${fmt(totales.totBrechaDeficit)}` : fmt(totales.totBrecha)}
             </span>
-            <span className={`text-[10px] font-bold ${totales.totBrecha > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+            <span className={`text-[10px] font-bold block ${totales.totBrechaDeficit > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
               {totales.totPlazasDeficit > 0
-                ? `${totales.totBrecha > 0 ? 'Necesita abrir' : 'En esp. con déficit:'} ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} (${fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas · ${cupoPorPlaza} pl./paralelo)`
+                ? `Necesita abrir ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} (${fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas · ${cupoPorPlaza} pl./par.)`
                 : 'Oferta Cubierta / Saturación'}
             </span>
+            {totales.totBrecha !== totales.totBrechaDeficit && (
+              <span className="text-[9px] font-semibold text-slate-500 block mt-0.5">
+                Saldo global c/cubiertas: {totales.totBrecha > 0 ? `+${fmt(totales.totBrecha)}` : fmt(totales.totBrecha)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1191,7 +1202,7 @@ export function BalancePredictivoView({
                   Plazas (Estudiantes) por Paralelo ESFM:
                 </span>
                 <span className="hidden sm:inline text-[10px] text-slate-600 dark:text-slate-400 ml-1.5">
-                  (Calcula cuántos paralelos abrir según Brecha Neta positiva)
+                  (Mínimo {minEstudiantesParalelo} por paralelo; si es menor a {minEstudiantesParalelo} no abre paralelo)
                 </span>
               </div>
             </div>
@@ -1246,6 +1257,50 @@ export function BalancePredictivoView({
                   ? `Necesita abrir ${fmt(totales.totPlazasDeficit)} ${totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} (${fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas)`
                   : '0 paralelos por abrir'}
               </span>
+            </div>
+
+            {/* Ajuste de Mínimo de Estudiantes para abrir un paralelo */}
+            <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/60 dark:border-amber-800/40">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[10px] font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
+                  Mín. estudiantes para abrir paralelo:
+                </span>
+                <span className="hidden md:inline text-[10px] text-slate-500 dark:text-slate-400">
+                  (Si el faltante o residuo es menor a este valor, no abre paralelo)
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1">
+                  {[1, 5, 10, 15, 20].map((mPreset) => (
+                    <button
+                      key={mPreset}
+                      type="button"
+                      onClick={() => setMinEstudiantesParalelo(mPreset)}
+                      className={`px-2 py-0.5 rounded-lg text-[10px] font-black transition-all cursor-pointer ${
+                        minEstudiantesParalelo === mPreset
+                          ? 'bg-[#0f2942] text-white shadow-xs'
+                          : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {mPreset}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  step={1}
+                  value={minEstudiantesParalelo}
+                  onChange={(e) => {
+                    const val = Number(e.target.value);
+                    if (!Number.isNaN(val)) setMinEstudiantesParalelo(Math.min(30, Math.max(1, val)));
+                  }}
+                  className="w-12 text-center font-black text-[#0f2942] dark:text-amber-300 font-mono bg-white dark:bg-slate-800 px-1 py-0.5 rounded-lg border border-slate-300 dark:border-amber-700 text-xs focus:outline-none focus:ring-1 focus:ring-[#0f2942]"
+                  aria-label="Mínimo estudiantes para paralelo"
+                />
+                <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">mín.</span>
+              </div>
             </div>
           </div>
 
@@ -1462,7 +1517,10 @@ export function BalancePredictivoView({
                 const totalGrupoRadicacion = grupo.items.reduce((acc, it) => acc + (it.metrics.egresados_radicacion_calc || 0), 0);
                 const totalGrupoLocal = grupo.items.reduce((acc, it) => acc + (it.metrics.egresados_local_calc || 0), 0);
                 const totalGrupoBrecha = grupo.items.reduce((acc, it) => acc + it.metrics.brecha_neta, 0);
-                const totalGrupoPlazas = grupo.items.reduce((acc, it) => acc + calcPlazasAbrir(it.metrics.brecha_neta, cupoPorPlaza), 0);
+                const totalGrupoPlazas = grupo.items.reduce(
+                  (acc, it) => acc + calcPlazasAbrir(it.metrics.brecha_neta, cupoPorPlaza, minEstudiantesParalelo),
+                  0
+                );
 
                 return (
                   <React.Fragment key={grupo.nivelCodigo}>
@@ -1494,7 +1552,7 @@ export function BalancePredictivoView({
                     {grupo.items.map((esp) => {
                       const m = esp.metrics;
                       const esSuperavit = m.brecha_neta <= 0;
-                      const plazasNecesarias = calcPlazasAbrir(m.brecha_neta, cupoPorPlaza);
+                      const plazasNecesarias = calcPlazasAbrir(m.brecha_neta, cupoPorPlaza, minEstudiantesParalelo);
                       const esBth = BTH_SPECIALTY_IDS.has(esp.especialidad_id);
                       const isSelected = selectedEspId === esp.especialidad_id;
 
@@ -1619,7 +1677,9 @@ export function BalancePredictivoView({
                             <span className="block text-[8px] font-bold mt-0.5 opacity-90 uppercase tracking-tighter">
                               {esSuperavit
                                 ? 'Oferta Cubierta'
-                                : `Abrir ${fmt(plazasNecesarias)} ${plazasNecesarias === 1 ? 'paralelo' : 'paralelos'} (${fmt(plazasNecesarias * cupoPorPlaza)} pl.)`}
+                                : plazasNecesarias === 0
+                                  ? `Bajo mínimo (<${minEstudiantesParalelo})`
+                                  : `Abrir ${fmt(plazasNecesarias)} ${plazasNecesarias === 1 ? 'paralelo' : 'paralelos'} (${fmt(plazasNecesarias * cupoPorPlaza)} pl.)`}
                             </span>
                           </td>
                         </tr>
@@ -1679,17 +1739,22 @@ export function BalancePredictivoView({
                   {fmt(totales.totEgrLocal)}
                 </td>
 
-                <td className={`py-3 px-3 text-center font-black text-xs border-l border-slate-800 tabular-nums ${totales.totBrecha > 0 ? 'bg-rose-950 text-rose-300' : 'bg-emerald-950 text-emerald-300'
+                <td className={`py-3 px-3 text-center font-black text-xs border-l border-slate-800 tabular-nums ${totales.totBrechaDeficit > 0 ? 'bg-rose-950 text-rose-300' : 'bg-emerald-950 text-emerald-300'
                   }`}>
                   <span className="block text-sm">
-                    {totales.totBrecha > 0 ? `+${fmt(totales.totBrecha)}` : fmt(totales.totBrecha)}
+                    {totales.totBrechaDeficit > 0 ? `+${fmt(totales.totBrechaDeficit)}` : fmt(totales.totBrecha)}
                   </span>
                   <span className="block text-[8px] font-normal uppercase opacity-80 mt-0.5">
-                    {totales.totBrecha > 0 ? 'Déficit Neto Global' : 'Superávit Global'}
+                    {totales.totBrechaDeficit > 0 ? 'Déficit Real (Sin restar cub.)' : 'Superávit Global'}
                   </span>
                   {totales.totPlazasDeficit > 0 && (
                     <span className="block text-[9px] font-black text-amber-300 mt-0.5">
                       Abrir {fmt(totales.totPlazasDeficit)} {totales.totPlazasDeficit === 1 ? 'paralelo' : 'paralelos'} ({fmt(totales.totPlazasDeficit * cupoPorPlaza)} plazas)
+                    </span>
+                  )}
+                  {totales.totBrecha !== totales.totBrechaDeficit && (
+                    <span className="block text-[8px] font-normal text-slate-300 opacity-75 mt-0.5">
+                      Saldo c/cubiertas: {totales.totBrecha > 0 ? `+${fmt(totales.totBrecha)}` : fmt(totales.totBrecha)}
                     </span>
                   )}
                 </td>

@@ -4,6 +4,7 @@ export interface ConvocatoriasSavedState {
   nuevasHabilitaciones: Record<string, string>;
   habilitacionesExtra: string[];
   manualPlazas: Record<string, number>;
+  limitesPorDepto?: Record<string, number>;
   minEstudiantes: number;
   mostrarAnios: boolean;
 }
@@ -94,5 +95,11 @@ export function sanitizeBalanceConfig(raw?: Partial<BalanceSimConfig> | null): B
     aplicarArima: typeof raw.aplicarArima === 'boolean' ? raw.aplicarArima : DEFAULT_BALANCE_CONFIG.aplicarArima,
     anioCorte,
     cupoPorPlaza: clamp(raw.cupoPorPlaza, 10, 60, DEFAULT_BALANCE_CONFIG.cupoPorPlaza),
+    minEstudiantesParalelo: clamp(
+      raw.minEstudiantesParalelo,
+      1,
+      30,
+      DEFAULT_BALANCE_CONFIG.minEstudiantesParalelo
+    ),
   };
 }

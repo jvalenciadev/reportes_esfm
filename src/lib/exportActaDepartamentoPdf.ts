@@ -25,9 +25,23 @@ export interface ActaDepartamentoInput {
   esfms: Array<{
     esfm: string;
     totalPlazas: number;
+    techoInfo?: { techo: number; cubierta: number; libre: number } | null;
     especialidades: ActaEspecialidadRow[];
   }>;
   pendientesSinEsfm: BalanceDeptoEspItem[];
+  resumenLimite?: {
+    brechaDocentes: number;
+    totalRequerido2031: number;
+    limite2027: number | null;
+    faltantesSiguientes: number;
+    techoDepto?: { techo: number; cubierta: number; libre: number } | null;
+  };
+  reqDepto2027?: {
+    totalExcel: number;
+    enEsfm: number;
+    fueraDeEsfm: Array<{ especialidad: string; plazas: number }>;
+    otros: Array<{ especialidad: string; total: number }>;
+  };
 }
 
 export interface ExportActaParams {
@@ -212,7 +226,7 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
         fillColor: false as unknown as [number, number, number],
       },
       headStyles: { fillColor: NAVY, textColor: [243, 223, 176], fontStyle: 'bold', fontSize: 7.1 },
-      head: [['ESFM / UA', 'Esp. con Paralelos', 'Nuevas', 'Total Paralelos', 'Total Plazas (Est.)']],
+      head: [['ESFM / UA', 'Esp. con Oferta', 'Esp. Nuevas', 'Paralelos 2027', 'Plazas 2027 (Est.)']],
       body: [[
         fmt(depto.esfms.length),
         fmt(totalEspConPlazas),
@@ -222,7 +236,164 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
       ]],
     });
 
-    y = (doc.lastAutoTable?.finalY ?? y + 14) + 5;
+    y = (doc.lastAutoTable?.finalY ?? y + 14) + 2;
+
+    if (depto.resumenLimite) {
+      const rl = depto.resumenLimite;
+      const techoTxt = rl.techoDepto
+        ? `${fmt(rl.techoDepto.libre)} ítems libres\n(${fmt(rl.techoDepto.techo)} techo - ${fmt(rl.techoDepto.cubierta)} ocup.)`
+        : '—';
+      const req2027Txt = depto.reqDepto2027
+        ? depto.reqDepto2027.enEsfm === depto.reqDepto2027.totalExcel
+          ? `${fmt(depto.reqDepto2027.totalExcel)} pl.\n(100% en ESFM)`
+          : `${fmt(depto.reqDepto2027.totalExcel)} pl. Excel\n(${fmt(depto.reqDepto2027.enEsfm)} ESFM / ${fmt(depto.reqDepto2027.totalExcel - depto.reqDepto2027.enEsfm)} s/ESFM)`
+        : '—';
+      autoTable(doc, {
+        startY: y,
+        margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
+        tableWidth: contentWidth,
+        theme: 'grid',
+        styles: {
+          fontSize: 7.3,
+          cellPadding: 1.8,
+          halign: 'center',
+          valign: 'middle',
+          overflow: 'linebreak',
+          fontStyle: 'bold',
+          textColor: [15, 23, 42],
+          fillColor: false as unknown as [number, number, number],
+        },
+        headStyles: { fillColor: [241, 245, 249], textColor: NAVY, fontStyle: 'bold', fontSize: 6.7 },
+        columnStyles: {
+          0: { cellWidth: 25 },
+          1: { cellWidth: 29 },
+          2: { cellWidth: 40 },
+          3: { cellWidth: 29 },
+          4: { cellWidth: 29 },
+          5: { cellWidth: contentWidth - 152 },
+        },
+        head: [['Déficit Doc. 2031', 'Meta Total 2031', 'Techo Ítems Depto', 'Tope Admisión 2027', 'Pendiente 2028–2031', 'Req. Depto 2027']],
+        body: [[
+          `+${fmt(rl.brechaDocentes)} doc.`,
+          `${fmt(rl.totalRequerido2031)} par.\n(${fmt(rl.totalRequerido2031 * config.cupoPorPlaza)} pl.)`,
+          techoTxt,
+          rl.limite2027 !== null ? `${fmt(rl.limite2027)} par.\n(${fmt(rl.limite2027 * config.cupoPorPlaza)} pl.)` : 'Sin tope\n(100%)',
+          `${fmt(rl.faltantesSiguientes)} par.\n(${fmt(rl.faltantesSiguientes * config.cupoPorPlaza)} pl.)`,
+          req2027Txt,
+        ]],
+      });
+      y = (doc.lastAutoTable?.finalY ?? y + 12) + 2.5;
+
+      if (depto.reqDepto2027 && depto.reqDepto2027.fueraDeEsfm.length > 0) {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.2);
+        doc.setTextColor(...SLATE_TEXT);
+        const fueraTxt = depto.reqDepto2027.fueraDeEsfm
+          .map((f) => `${f.especialidad}: ${fmt(f.plazas)} pl.`)
+          .join(' · ');
+        doc.text(
+          `Requerimiento Excel 2027 en especialidades sin ESFM asignada: ${fueraTxt}`,
+          marginX,
+          y,
+          { maxWidth: contentWidth }
+        );
+        y += 5;
+      }
+
+      if (rl.faltantesSiguientes > 0) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(7.5);
+        doc.setTextColor(120, 53, 15);
+        doc.text(
+          `Nota: De la meta total proyectada al ${config.anioCorte} (${fmt(rl.totalRequerido2031)} paralelos), se priorizan ${fmt(rl.limite2027 ?? rl.totalRequerido2031)} paralelos para la gestión 2027; los ${fmt(rl.faltantesSiguientes)} paralelos (${fmt(rl.faltantesSiguientes * config.cupoPorPlaza)} plazas) restantes quedan programados para cobertura gradual entre 2028 y ${config.anioCorte}.`,
+          marginX,
+          y,
+          { maxWidth: contentWidth }
+        );
+        y += 7;
+      }
+    } else {
+      y += 3;
+    }
+
+    // ── 2B. Resumen por ESFM (Techo, Ocupados, Libres vs Requeridos) ───────
+    y = ensureSpace(y, 24);
+    doc.setTextColor(...NAVY);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.2);
+    doc.text('2B. CAPACIDAD PRESUPUESTARIA Y REQUERIMIENTO POR ESFM / UA', marginX, y);
+    y += 1.8;
+
+    let sumTecho = 0;
+    let sumOcup = 0;
+    let sumLibre = 0;
+    let sumReq = 0;
+
+    const esfmResumenRows = depto.esfms.map((ef) => {
+      const t = ef.techoInfo?.techo ?? 0;
+      const o = ef.techoInfo?.cubierta ?? 0;
+      const l = ef.techoInfo?.libre ?? 0;
+      const req = ef.totalPlazas;
+      const saldo = ef.techoInfo ? l - req : 0;
+      if (ef.techoInfo) {
+        sumTecho += t;
+        sumOcup += o;
+        sumLibre += l;
+      }
+      sumReq += req;
+      return [
+        ef.esfm,
+        ef.techoInfo ? fmt(t) : '—',
+        ef.techoInfo ? fmt(o) : '—',
+        ef.techoInfo ? fmt(l) : '—',
+        fmt(req),
+        fmt(req * config.cupoPorPlaza),
+        ef.techoInfo ? (saldo >= 0 ? `${fmt(saldo)} libre` : `Excede +${fmt(Math.abs(saldo))}`) : '—',
+      ];
+    });
+
+    const sumSaldo = sumLibre - sumReq;
+    esfmResumenRows.push([
+      'TOTAL DEPARTAMENTAL',
+      fmt(sumTecho),
+      fmt(sumOcup),
+      fmt(sumLibre),
+      fmt(sumReq),
+      fmt(sumReq * config.cupoPorPlaza),
+      sumSaldo >= 0 ? `${fmt(sumSaldo)} libre` : `Excede +${fmt(Math.abs(sumSaldo))}`,
+    ]);
+
+    autoTable(doc, {
+      startY: y,
+      margin: { top: marginTop, bottom: marginBottom, left: marginX, right: marginX },
+      theme: 'grid',
+      styles: {
+        fontSize: 7.1,
+        cellPadding: 1.4,
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+        fillColor: false as unknown as [number, number, number],
+      },
+      headStyles: { fillColor: NAVY, textColor: [243, 223, 176], fontStyle: 'bold', fontSize: 6.9 },
+      head: [['ESFM / UA', 'Techo', 'Ocup.', 'Libres', 'Req. 2027', 'Plazas (Est.)', 'Saldo Libre']],
+      body: esfmResumenRows,
+      columnStyles: {
+        1: { halign: 'center', cellWidth: 13 },
+        2: { halign: 'center', cellWidth: 13 },
+        3: { halign: 'center', cellWidth: 13, fontStyle: 'bold' },
+        4: { halign: 'center', cellWidth: 16, fontStyle: 'bold' },
+        5: { halign: 'right', cellWidth: 18 },
+        6: { halign: 'center', cellWidth: 22, fontStyle: 'bold' },
+      },
+      didParseCell: (hookData) => {
+        if (hookData.section === 'body' && hookData.row.index === esfmResumenRows.length - 1) {
+          hookData.cell.styles.fontStyle = 'bold';
+          hookData.cell.styles.fillColor = [226, 232, 240];
+        }
+      },
+    });
+
+    y = (doc.lastAutoTable?.finalY ?? y + 18) + 4.5;
 
     // ── 3. Paralelos y Plazas por ESFM / UA ─────────────────────────────────
     y = ensureSpace(y, 18);
@@ -244,8 +415,11 @@ export async function exportActaDepartamentoPdf(params: ExportActaParams): Promi
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.8);
       doc.text(esfm.esfm, marginX + 2.5, y + 4.1);
+      const techoHeaderTxt = esfm.techoInfo
+        ? `Techo: ${fmt(esfm.techoInfo.techo)} · Ocup: ${fmt(esfm.techoInfo.cubierta)} · Libre: ${fmt(esfm.techoInfo.libre)}  |  `
+        : '';
       doc.text(
-        `${fmt(esfm.totalPlazas)} ${esfm.totalPlazas === 1 ? 'paralelo' : 'paralelos'} · ${fmt(esfm.totalPlazas * config.cupoPorPlaza)} plazas`,
+        `${techoHeaderTxt}${fmt(esfm.totalPlazas)} ${esfm.totalPlazas === 1 ? 'paralelo' : 'paralelos'} · ${fmt(esfm.totalPlazas * config.cupoPorPlaza)} plazas`,
         pageWidth - marginX - 2.5,
         y + 4.1,
         { align: 'right' }

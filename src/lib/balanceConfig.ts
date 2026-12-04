@@ -15,6 +15,7 @@ export interface BalanceSimConfig {
   aplicarArima: boolean;
   anioCorte: AnioCorteEsfm;
   cupoPorPlaza: number;
+  minEstudiantesParalelo: number;
 }
 
 export const DEFAULT_BALANCE_CONFIG: BalanceSimConfig = {
@@ -28,6 +29,7 @@ export const DEFAULT_BALANCE_CONFIG: BalanceSimConfig = {
   aplicarArima: true,
   anioCorte: 2031,
   cupoPorPlaza: 30,
+  minEstudiantesParalelo: 10,
 };
 
 export const BALANCE_CONFIG_STORAGE_KEY = 'esfm_balance_config_v1';
@@ -61,6 +63,7 @@ export function loadBalanceConfig(): BalanceSimConfig {
       aplicarArima: typeof parsed.aplicarArima === 'boolean' ? parsed.aplicarArima : DEFAULT_BALANCE_CONFIG.aplicarArima,
       anioCorte,
       cupoPorPlaza: clampInt(parsed.cupoPorPlaza, 10, 60, DEFAULT_BALANCE_CONFIG.cupoPorPlaza),
+      minEstudiantesParalelo: clampInt(parsed.minEstudiantesParalelo, 1, 30, DEFAULT_BALANCE_CONFIG.minEstudiantesParalelo),
     };
   } catch {
     return DEFAULT_BALANCE_CONFIG;
@@ -76,8 +79,18 @@ export function saveBalanceConfig(cfg: BalanceSimConfig): void {
   }
 }
 
-export function calcPlazasAbrir(brecha: number, cupo: number): number {
-  return brecha > 0 && cupo > 0 ? Math.ceil(brecha / cupo) : 0;
+export const MIN_ESTUDIANTES_PARALELO = 10;
+
+export function calcPlazasAbrir(
+  brecha: number,
+  cupo: number,
+  minEstudiantes: number = MIN_ESTUDIANTES_PARALELO
+): number {
+  const minReq = Math.max(1, Math.round(minEstudiantes));
+  if (brecha < minReq || cupo <= 0) return 0;
+  const completos = Math.floor(brecha / cupo);
+  const resto = brecha % cupo;
+  return completos + (resto >= minReq ? 1 : 0);
 }
 
 export interface MetricasEspMin {
@@ -151,7 +164,11 @@ export function calcularBalanceDeptoEspecialidad(
       const subtotalNecesidad = deficitAjustado + jubEfectiva + prejubEfectiva + noPertAjustados;
       const demandaTotal = Math.round(subtotalNecesidad * (1 + tasaArima / 100));
       const brechaNeta = demandaTotal - egresados;
-      const plazasRequeridas = calcPlazasAbrir(brechaNeta, config.cupoPorPlaza);
+      const plazasRequeridas = calcPlazasAbrir(
+        brechaNeta,
+        config.cupoPorPlaza,
+        config.minEstudiantesParalelo
+      );
 
       result[`${depto}__${esp.nombre}`] = {
         departamento: depto,
