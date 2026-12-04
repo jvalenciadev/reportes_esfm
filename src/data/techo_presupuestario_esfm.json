@@ -1,0 +1,636 @@
+{
+  "fuente_techo": "public/datos/esfm_ua_48.xlsx",
+  "fuente_cubierta": "public/datos/esfm_ua_48_cubierta.xlsx",
+  "total_esfm": 48,
+  "total_techo_nacional": 824,
+  "total_cubierta_registrada": 506,
+  "total_libre_nacional": 318,
+  "por_esfm_key": {
+    "BENI__CLARA PARADA DE PINTO": {
+      "techo": 29,
+      "cubierta": 13,
+      "libre": 16
+    },
+    "BENI__RIBERALTA": {
+      "techo": 24,
+      "cubierta": 18,
+      "libre": 6
+    },
+    "BENI__UNIDAD ACADEMICA - LORENZA CONGO (ESFM - CLARA PARADA DE PINTO)": {
+      "techo": 9,
+      "cubierta": 11,
+      "libre": -2
+    },
+    "CHUQUISACA__FRANZ TAMAYO": {
+      "techo": 17,
+      "cubierta": 12,
+      "libre": 5
+    },
+    "CHUQUISACA__MARISCAL SUCRE": {
+      "techo": 28,
+      "cubierta": 10,
+      "libre": 18
+    },
+    "CHUQUISACA__SIMÓN BOLÍVAR": {
+      "techo": 16,
+      "cubierta": 13,
+      "libre": 3
+    },
+    "COCHABAMBA__ISMAEL MONTES": {
+      "techo": 15,
+      "cubierta": 12,
+      "libre": 3
+    },
+    "COCHABAMBA__MANUEL ASCENCIO VILLARROEL": {
+      "techo": 23,
+      "cubierta": 11,
+      "libre": 12
+    },
+    "COCHABAMBA__SIMÓN RODRIGUEZ": {
+      "techo": 23,
+      "cubierta": 11,
+      "libre": 12
+    },
+    "COCHABAMBA__UNIDAD ACADEMICA - CERCADO (SIMON RODRIGUEZ)": {
+      "techo": 12,
+      "cubierta": 8,
+      "libre": 4
+    },
+    "COCHABAMBA__UNIDAD ACADEMICA - SACABA (SIMON RODRIGUEZ)": {
+      "techo": 9,
+      "cubierta": 7,
+      "libre": 2
+    },
+    "COCHABAMBA__UNIDAD ACADEMICA - TARATA (SIMON RODRIGUEZ)": {
+      "techo": 10,
+      "cubierta": 7,
+      "libre": 3
+    },
+    "COCHABAMBA__UNIDAD ACADEMICA - VILLA TUNARI (SIMON RODRIGUEZ)": {
+      "techo": 13,
+      "cubierta": 10,
+      "libre": 3
+    },
+    "LA PAZ__DE EDUCACIÓN FÍSICA Y DEPORTES ANTONIO JOSÉ DE SUCRE": {
+      "techo": 14,
+      "cubierta": 7,
+      "libre": 7
+    },
+    "LA PAZ__MCAL.  ANDRÉS DE SANTA CRUZ Y CALAHUMANA": {
+      "techo": 21,
+      "cubierta": 10,
+      "libre": 11
+    },
+    "LA PAZ__SANTIAGO DE HUATA": {
+      "techo": 23,
+      "cubierta": 13,
+      "libre": 10
+    },
+    "LA PAZ__SIMÓN BOLÍVAR": {
+      "techo": 32,
+      "cubierta": 18,
+      "libre": 14
+    },
+    "LA PAZ__TECNOLÓGICO Y HUMANÍSTICO EL ALTO": {
+      "techo": 32,
+      "cubierta": 10,
+      "libre": 22
+    },
+    "LA PAZ__UNIDAD ACADEMICA - ANCOCAGUA (ESFM - MCAL. ANDRES DE SANTA CRUZ Y CALAHUMANA)": {
+      "techo": 7,
+      "cubierta": 7,
+      "libre": 0
+    },
+    "LA PAZ__UNIDAD ACADEMICA - CARANAVI (ESFM - SIMON BOLIVAR)": {
+      "techo": 12,
+      "cubierta": 10,
+      "libre": 2
+    },
+    "LA PAZ__UNIDAD ACADEMICA - CORPA (ESFM - MCAL. ANDRES DE SANTA CRUZ Y CALAHUMANA)": {
+      "techo": 6,
+      "cubierta": 6,
+      "libre": 0
+    },
+    "LA PAZ__VILLA AROMA": {
+      "techo": 20,
+      "cubierta": 12,
+      "libre": 8
+    },
+    "LA PAZ__WARISATA": {
+      "techo": 36,
+      "cubierta": 13,
+      "libre": 23
+    },
+    "ORURO__CARACOLLO": {
+      "techo": 26,
+      "cubierta": 13,
+      "libre": 13
+    },
+    "ORURO__UNIDAD ACADEMICA - CORQUE (ESFM - ANGEL MENDOZA)": {
+      "techo": 7,
+      "cubierta": 7,
+      "libre": 0
+    },
+    "ORURO__UNIDAD ACADEMICA - MACHACAMARCA (ESFM - CARACOLLO)": {
+      "techo": 4,
+      "cubierta": 6,
+      "libre": -2
+    },
+    "ORURO__UNIDAD ACADEMICA - PAMPA AULLAGAS (ESFM - CARACOLLO)": {
+      "techo": 5,
+      "cubierta": 7,
+      "libre": -2
+    },
+    "ORURO__ÁNGEL MENDOZA JUSTINIANO": {
+      "techo": 19,
+      "cubierta": 12,
+      "libre": 7
+    },
+    "PANDO__PUERTO RICO": {
+      "techo": 23,
+      "cubierta": 12,
+      "libre": 11
+    },
+    "PANDO__UNIDAD ACADEMICA - COBIJA (ESFM - PUERTO RICO)": {
+      "techo": 17,
+      "cubierta": 10,
+      "libre": 7
+    },
+    "PANDO__UNIDAD ACADEMICA - FILADELFIA (ESFM - PUERTO RICO)": {
+      "techo": 7,
+      "cubierta": 5,
+      "libre": 2
+    },
+    "POTOSI__EDUARDO AVAROA": {
+      "techo": 28,
+      "cubierta": 13,
+      "libre": 15
+    },
+    "POTOSI__FRANZ TAMAYO": {
+      "techo": 13,
+      "cubierta": 11,
+      "libre": 2
+    },
+    "POTOSI__JOSÉ DAVID BERRIOS": {
+      "techo": 17,
+      "cubierta": 12,
+      "libre": 5
+    },
+    "POTOSI__MCAL. ANDRÉS DE SANTA CRUZ": {
+      "techo": 23,
+      "cubierta": 11,
+      "libre": 12
+    },
+    "POTOSI__UNIDAD ACADEMICA - ATOCHA (ESFM - EDUARDO AVAROA)": {
+      "techo": 8,
+      "cubierta": 6,
+      "libre": 2
+    },
+    "POTOSI__UNIDAD ACADEMICA - SAN LUIS DE SACACA (ESFM - MCAL. ANDRES DE SANTA CRUZ)": {
+      "techo": 7,
+      "cubierta": 5,
+      "libre": 2
+    },
+    "POTOSI__UNIDAD ACADEMICA - SAN PEDRO DE QUEMES (ESFM - MCAL. ANDRES DE SANTA CRUZ)": {
+      "techo": 4,
+      "cubierta": 4,
+      "libre": 0
+    },
+    "SANTA CRUZ__ENRIQUE FINOT": {
+      "techo": 36,
+      "cubierta": 15,
+      "libre": 21
+    },
+    "SANTA CRUZ__MULTIÉTNICA INDÍGENA DE CONCEPCIÓN": {
+      "techo": 18,
+      "cubierta": 14,
+      "libre": 4
+    },
+    "SANTA CRUZ__PLURIÉTNICA DEL ORIENTE Y CHACO": {
+      "techo": 21,
+      "cubierta": 15,
+      "libre": 6
+    },
+    "SANTA CRUZ__RAFAEL CHÁVEZ ORTIZ": {
+      "techo": 32,
+      "cubierta": 20,
+      "libre": 12
+    },
+    "SANTA CRUZ__UNIDAD ACADEMICA - CHARAGUA (ESFM - PLURIETNICA DEL ORIENTE Y CHACO)": {
+      "techo": 10,
+      "cubierta": 8,
+      "libre": 2
+    },
+    "SANTA CRUZ__UNIDAD ACADEMICA - SAN JULIAN (ESFM - RAFAEL CHAVEZ ORTIZ)": {
+      "techo": 9,
+      "cubierta": 13,
+      "libre": -4
+    },
+    "SANTA CRUZ__UNIDAD ACADEMICA - VALLE GRANDE (ESFM - ENRIQUE FINOT)": {
+      "techo": 11,
+      "cubierta": 7,
+      "libre": 4
+    },
+    "TARIJA__JUAN MISAEL SARACHO": {
+      "techo": 22,
+      "cubierta": 12,
+      "libre": 10
+    },
+    "TARIJA__UNIDAD ACADEMICA - GRAN CHACO (ESFM - JUAN MISAEL SARACHO)": {
+      "techo": 14,
+      "cubierta": 10,
+      "libre": 4
+    },
+    "TARIJA__UNIDAD ACADEMICA - TARIJA (ESFM - JUAN MISAEL SARACHO)": {
+      "techo": 12,
+      "cubierta": 9,
+      "libre": 3
+    }
+  },
+  "registros": [
+    {
+      "departamento": "BENI",
+      "tipo": "ESFM",
+      "esfm": "CLARA PARADA DE PINTO",
+      "techo": 29,
+      "cubierta": 13,
+      "libre": 16
+    },
+    {
+      "departamento": "BENI",
+      "tipo": "ESFM",
+      "esfm": "RIBERALTA",
+      "techo": 24,
+      "cubierta": 18,
+      "libre": 6
+    },
+    {
+      "departamento": "BENI",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - LORENZA CONGO (ESFM - CLARA PARADA DE PINTO)",
+      "techo": 9,
+      "cubierta": 11,
+      "libre": -2
+    },
+    {
+      "departamento": "CHUQUISACA",
+      "tipo": "ESFM",
+      "esfm": "FRANZ TAMAYO",
+      "techo": 17,
+      "cubierta": 12,
+      "libre": 5
+    },
+    {
+      "departamento": "CHUQUISACA",
+      "tipo": "ESFM",
+      "esfm": "MARISCAL SUCRE",
+      "techo": 28,
+      "cubierta": 10,
+      "libre": 18
+    },
+    {
+      "departamento": "CHUQUISACA",
+      "tipo": "ESFM",
+      "esfm": "SIMÓN BOLÍVAR",
+      "techo": 16,
+      "cubierta": 13,
+      "libre": 3
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "ESFM",
+      "esfm": "ISMAEL MONTES",
+      "techo": 15,
+      "cubierta": 12,
+      "libre": 3
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "ESFM",
+      "esfm": "MANUEL ASCENCIO VILLARROEL",
+      "techo": 23,
+      "cubierta": 11,
+      "libre": 12
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "ESFM",
+      "esfm": "SIMÓN RODRIGUEZ",
+      "techo": 23,
+      "cubierta": 11,
+      "libre": 12
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - CERCADO (SIMON RODRIGUEZ)",
+      "techo": 12,
+      "cubierta": 8,
+      "libre": 4
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - SACABA (SIMON RODRIGUEZ)",
+      "techo": 9,
+      "cubierta": 7,
+      "libre": 2
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - TARATA (SIMON RODRIGUEZ)",
+      "techo": 10,
+      "cubierta": 7,
+      "libre": 3
+    },
+    {
+      "departamento": "COCHABAMBA",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - VILLA TUNARI (SIMON RODRIGUEZ)",
+      "techo": 13,
+      "cubierta": 10,
+      "libre": 3
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "DE EDUCACIÓN FÍSICA Y DEPORTES ANTONIO JOSÉ DE SUCRE",
+      "techo": 14,
+      "cubierta": 7,
+      "libre": 7
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "MCAL.  ANDRÉS DE SANTA CRUZ Y CALAHUMANA",
+      "techo": 21,
+      "cubierta": 10,
+      "libre": 11
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "SANTIAGO DE HUATA",
+      "techo": 23,
+      "cubierta": 13,
+      "libre": 10
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "SIMÓN BOLÍVAR",
+      "techo": 32,
+      "cubierta": 18,
+      "libre": 14
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "TECNOLÓGICO Y HUMANÍSTICO EL ALTO",
+      "techo": 32,
+      "cubierta": 10,
+      "libre": 22
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - ANCOCAGUA (ESFM - MCAL. ANDRES DE SANTA CRUZ Y CALAHUMANA)",
+      "techo": 7,
+      "cubierta": 7,
+      "libre": 0
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - CARANAVI (ESFM - SIMON BOLIVAR)",
+      "techo": 12,
+      "cubierta": 10,
+      "libre": 2
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - CORPA (ESFM - MCAL. ANDRES DE SANTA CRUZ Y CALAHUMANA)",
+      "techo": 6,
+      "cubierta": 6,
+      "libre": 0
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "VILLA AROMA",
+      "techo": 20,
+      "cubierta": 12,
+      "libre": 8
+    },
+    {
+      "departamento": "LA PAZ",
+      "tipo": "ESFM",
+      "esfm": "WARISATA",
+      "techo": 36,
+      "cubierta": 13,
+      "libre": 23
+    },
+    {
+      "departamento": "ORURO",
+      "tipo": "ESFM",
+      "esfm": "CARACOLLO",
+      "techo": 26,
+      "cubierta": 13,
+      "libre": 13
+    },
+    {
+      "departamento": "ORURO",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - CORQUE (ESFM - ANGEL MENDOZA)",
+      "techo": 7,
+      "cubierta": 7,
+      "libre": 0
+    },
+    {
+      "departamento": "ORURO",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - MACHACAMARCA (ESFM - CARACOLLO)",
+      "techo": 4,
+      "cubierta": 6,
+      "libre": -2
+    },
+    {
+      "departamento": "ORURO",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - PAMPA AULLAGAS (ESFM - CARACOLLO)",
+      "techo": 5,
+      "cubierta": 7,
+      "libre": -2
+    },
+    {
+      "departamento": "ORURO",
+      "tipo": "ESFM",
+      "esfm": "ÁNGEL MENDOZA JUSTINIANO",
+      "techo": 19,
+      "cubierta": 12,
+      "libre": 7
+    },
+    {
+      "departamento": "PANDO",
+      "tipo": "ESFM",
+      "esfm": "PUERTO RICO",
+      "techo": 23,
+      "cubierta": 12,
+      "libre": 11
+    },
+    {
+      "departamento": "PANDO",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - COBIJA (ESFM - PUERTO RICO)",
+      "techo": 17,
+      "cubierta": 10,
+      "libre": 7
+    },
+    {
+      "departamento": "PANDO",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - FILADELFIA (ESFM - PUERTO RICO)",
+      "techo": 7,
+      "cubierta": 5,
+      "libre": 2
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "ESFM",
+      "esfm": "EDUARDO AVAROA",
+      "techo": 28,
+      "cubierta": 13,
+      "libre": 15
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "ESFM",
+      "esfm": "FRANZ TAMAYO",
+      "techo": 13,
+      "cubierta": 11,
+      "libre": 2
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "ESFM",
+      "esfm": "JOSÉ DAVID BERRIOS",
+      "techo": 17,
+      "cubierta": 12,
+      "libre": 5
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "ESFM",
+      "esfm": "MCAL. ANDRÉS DE SANTA CRUZ",
+      "techo": 23,
+      "cubierta": 11,
+      "libre": 12
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - ATOCHA (ESFM - EDUARDO AVAROA)",
+      "techo": 8,
+      "cubierta": 6,
+      "libre": 2
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - SAN LUIS DE SACACA (ESFM - MCAL. ANDRES DE SANTA CRUZ)",
+      "techo": 7,
+      "cubierta": 5,
+      "libre": 2
+    },
+    {
+      "departamento": "POTOSI",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - SAN PEDRO DE QUEMES (ESFM - MCAL. ANDRES DE SANTA CRUZ)",
+      "techo": 4,
+      "cubierta": 4,
+      "libre": 0
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "ESFM",
+      "esfm": "ENRIQUE FINOT",
+      "techo": 36,
+      "cubierta": 15,
+      "libre": 21
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "ESFM",
+      "esfm": "MULTIÉTNICA INDÍGENA DE CONCEPCIÓN",
+      "techo": 18,
+      "cubierta": 14,
+      "libre": 4
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "ESFM",
+      "esfm": "PLURIÉTNICA DEL ORIENTE Y CHACO",
+      "techo": 21,
+      "cubierta": 15,
+      "libre": 6
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "ESFM",
+      "esfm": "RAFAEL CHÁVEZ ORTIZ",
+      "techo": 32,
+      "cubierta": 20,
+      "libre": 12
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - CHARAGUA (ESFM - PLURIETNICA DEL ORIENTE Y CHACO)",
+      "techo": 10,
+      "cubierta": 8,
+      "libre": 2
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - SAN JULIAN (ESFM - RAFAEL CHAVEZ ORTIZ)",
+      "techo": 9,
+      "cubierta": 13,
+      "libre": -4
+    },
+    {
+      "departamento": "SANTA CRUZ",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - VALLE GRANDE (ESFM - ENRIQUE FINOT)",
+      "techo": 11,
+      "cubierta": 7,
+      "libre": 4
+    },
+    {
+      "departamento": "TARIJA",
+      "tipo": "ESFM",
+      "esfm": "JUAN MISAEL SARACHO",
+      "techo": 22,
+      "cubierta": 12,
+      "libre": 10
+    },
+    {
+      "departamento": "TARIJA",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - GRAN CHACO (ESFM - JUAN MISAEL SARACHO)",
+      "techo": 14,
+      "cubierta": 10,
+      "libre": 4
+    },
+    {
+      "departamento": "TARIJA",
+      "tipo": "UA",
+      "esfm": "UNIDAD ACADEMICA - TARIJA (ESFM - JUAN MISAEL SARACHO)",
+      "techo": 12,
+      "cubierta": 9,
+      "libre": 3
+    }
+  ]
+}

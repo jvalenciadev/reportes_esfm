@@ -42,6 +42,12 @@ import {
 import { ActaDepartamentoInput, exportActaDepartamentoPdf } from '@/lib/exportActaDepartamentoPdf';
 import { DbSyncState, fetchRemoteConfig, saveRemoteConvocatoriasState } from '@/lib/configSync';
 import requerimientoDeptoData from '@/data/requerimiento_departamental_2027.json';
+import techoPresupuestarioData from '@/data/techo_presupuestario_esfm.json';
+
+const TECHO_OFICIAL_MAP = techoPresupuestarioData.por_esfm_key as Record<
+  string,
+  { techo: number; cubierta: number | null; libre: number }
+>;
 
 const REQ_POR_DEPTO_ESP = requerimientoDeptoData.por_depto_especialidad as Record<
   string,
@@ -144,7 +150,9 @@ export function ConvocatoriasEsfmView({
   const [filterConvCount, setFilterConvCount] = useState<number | 'TODAS'>('TODAS');
   const [minEstudiantes, setMinEstudiantes] = useState<number>(10);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [viewMode, setViewMode] = useState<'jerarquia' | 'ranking' | 'resumen_depto'>('jerarquia');
+  const [viewMode, setViewMode] = useState<'jerarquia' | 'ranking' | 'resumen_depto' | 'resumen_esp'>('jerarquia');
+  const [metaAdmision2027Pct, setMetaAdmision2027Pct] = useState<number>(25);
+  const [techosPorEsfm, setTechosPorEsfm] = useState<Record<string, number>>({});
   const [mostrarAnios, setMostrarAnios] = useState<boolean>(true);
   const [expandedDeptos, setExpandedDeptos] = useState<Set<string>>(new Set());
   const [expandedEsfms, setExpandedEsfms] = useState<Set<string>>(new Set());
@@ -180,6 +188,8 @@ export function ConvocatoriasEsfmView({
           setMinEstudiantes(Math.round(parsedMin));
         }
       }
+      const rawTechos = window.localStorage.getItem('esfm_techos_presupuestarios_v1');
+      if (rawTechos) setTechosPorEsfm(JSON.parse(rawTechos) as Record<string, number>);
       const rawAnios = window.localStorage.getItem(MOSTRAR_ANIOS_STORAGE_KEY);
       if (rawAnios === 'false' || rawAnios === 'true') {
         setMostrarAnios(rawAnios === 'true');
@@ -608,48 +618,311 @@ export function ConvocatoriasEsfmView({
   }, [filteredRows, balanceMap, plazasAutoMap, manualPlazas, sinEsfmPorDepto, selectedDepto, selectedNivel, selectedEspecialidad, searchQuery]);
 
   const resumenDeptoNivel = useMemo(() => {
-    const deptoMap = new Map<
-      string,
-      { departamento: string; niveles: Record<NivelEspecialidad, number>; total: number }
-    >();
+    interface DeptoNivelEntry {
+      departamento: string;
+      niveles: Record<NivelEspecialidad, number>;
+      sinEsfmNiveles: Record<NivelEspecialidad, number>;
+      totalAsignado: number;
+      totalSinEsfm: number;
+      total: number;
+    }
+
+    const emptyNiveles = (): Record<NivelEspecialidad, number> => ({
+      INICIAL: 0,
+      PRIMARIA: 0,
+      SECUNDARIA: 0,
+      TECNICA: 0,
+      ESPECIAL: 0,
+    });
+
+    const deptoMap = new Map<string, DeptoNivelEntry>();
+    const ensureEntry = (depto: string): DeptoNivelEntry => {
+      let entry = deptoMap.get(depto);
+      if (!entry) {
+        entry = {
+          departamento: depto,
+          niveles: emptyNiveles(),
+          sinEsfmNiveles: emptyNiveles(),
+          totalAsignado: 0,
+          totalSinEsfm: 0,
+          total: 0,
+        };
+        deptoMap.set(depto, entry);
+      }
+      return entry;
+    };
 
     for (const r of filteredRows) {
       const plazas = getPlazasAsignadas(getRowKey(r));
-      let entry = deptoMap.get(r.departamento);
-      if (!entry) {
-        entry = {
-          departamento: r.departamento,
-          niveles: { INICIAL: 0, PRIMARIA: 0, SECUNDARIA: 0, TECNICA: 0, ESPECIAL: 0 },
-          total: 0,
-        };
-        deptoMap.set(r.departamento, entry);
-      }
+      const entry = ensureEntry(r.departamento);
       entry.niveles[r.nivel] += plazas;
+      entry.totalAsignado += plazas;
       entry.total += plazas;
+    }
+
+    const sinEsfmLista: Array<BalanceDeptoEspItem & { nivel: NivelEspecialidad }> = [];
+    const q = searchQuery.trim().toLowerCase();
+    for (const [depto, items] of Object.entries(sinEsfmPorDepto)) {
+      if (selectedDepto !== 'TODOS' && depto !== selectedDepto) continue;
+      for (const item of items) {
+        const nv = getNivelEspecialidad(item.especialidad);
+        if (selectedNivel !== 'TODOS' && nv !== selectedNivel) continue;
+        if (selectedEspecialidad !== 'TODAS' && item.especialidad !== selectedEspecialidad) continue;
+        if (q && !item.especialidad.toLowerCase().includes(q) && !depto.toLowerCase().includes(q)) continue;
+        const entry = ensureEntry(depto);
+        entry.sinEsfmNiveles[nv] += item.plazasRequeridas;
+        entry.totalSinEsfm += item.plazasRequeridas;
+        entry.total += item.plazasRequeridas;
+        sinEsfmLista.push({ ...item, nivel: nv });
+      }
     }
 
     const rows = Array.from(deptoMap.values()).sort((a, b) =>
       a.departamento.localeCompare(b.departamento, 'es')
     );
 
-    const totales: Record<NivelEspecialidad, number> & { total: number } = {
-      INICIAL: 0,
-      PRIMARIA: 0,
-      SECUNDARIA: 0,
-      TECNICA: 0,
-      ESPECIAL: 0,
+    const totales = {
+      asignado: emptyNiveles(),
+      sinEsfm: emptyNiveles(),
+      totalNiveles: emptyNiveles(),
+      totalAsignado: 0,
+      totalSinEsfm: 0,
       total: 0,
     };
 
     for (const row of rows) {
       for (const nv of NIVEL_ORDER) {
-        totales[nv] += row.niveles[nv];
+        totales.asignado[nv] += row.niveles[nv];
+        totales.sinEsfm[nv] += row.sinEsfmNiveles[nv];
+        totales.totalNiveles[nv] += row.niveles[nv] + row.sinEsfmNiveles[nv];
       }
+      totales.totalAsignado += row.totalAsignado;
+      totales.totalSinEsfm += row.totalSinEsfm;
       totales.total += row.total;
     }
 
+    sinEsfmLista.sort((a, b) => b.plazasRequeridas - a.plazasRequeridas || a.departamento.localeCompare(b.departamento, 'es'));
+
+    return { rows, totales, sinEsfmLista };
+  }, [filteredRows, plazasAutoMap, manualPlazas, sinEsfmPorDepto, selectedDepto, selectedNivel, selectedEspecialidad, searchQuery]);
+
+  const setTechoEsfm = (esfmKey: string, val: number | null) => {
+    setTechosPorEsfm((prev) => {
+      const next = { ...prev };
+      if (val === null || !Number.isFinite(val) || val < 0) {
+        delete next[esfmKey];
+      } else {
+        next[esfmKey] = Math.round(val);
+      }
+      try {
+        window.localStorage.setItem('esfm_techos_presupuestarios_v1', JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+      return next;
+    });
+  };
+
+  const resumenPorEsfm = useMemo(() => {
+    const emptyNiveles = (): Record<NivelEspecialidad, number> => ({
+      INICIAL: 0,
+      PRIMARIA: 0,
+      SECUNDARIA: 0,
+      TECNICA: 0,
+      ESPECIAL: 0,
+    });
+
+    interface EsfmSummaryEntry {
+      key: string;
+      departamento: string;
+      esfm: string;
+      esUa: boolean;
+      esSinEsfmRow: boolean;
+      nivelesEsp: Record<NivelEspecialidad, number>;
+      totalEspecialidades: number;
+      demandaBruta: number;
+      ofertaEgresados: number;
+      brechaNetaPositiva: number;
+      paralelosAsignados: number;
+      paralelos2027: number;
+      saldo2028: number;
+    }
+
+    const map = new Map<string, EsfmSummaryEntry>();
+
+    // Precalcular pesos por (departamento, especialidad) para prorratear Demanda Bruta y Oferta sin duplicar
+    const deptoEspWeights = new Map<string, { sumPar: number; sumAdm: number }>();
+    for (const r of filteredRows) {
+      const deKey = `${r.departamento}__${r.especialidad}`;
+      const cur = deptoEspWeights.get(deKey) ?? { sumPar: 0, sumAdm: 0 };
+      cur.sumPar += getPlazasAsignadas(getRowKey(r));
+      cur.sumAdm += r.totalAdmitidos;
+      deptoEspWeights.set(deKey, cur);
+    }
+
+    for (const r of filteredRows) {
+      const k = `${r.departamento}__${r.esfm}`;
+      let entry = map.get(k);
+      if (!entry) {
+        const upper = r.esfm.toUpperCase();
+        entry = {
+          key: k,
+          departamento: r.departamento,
+          esfm: r.esfm,
+          esUa: upper.includes('UNIDAD ACADEMICA') || upper.includes('UA '),
+          esSinEsfmRow: false,
+          nivelesEsp: emptyNiveles(),
+          totalEspecialidades: 0,
+          demandaBruta: 0,
+          ofertaEgresados: 0,
+          brechaNetaPositiva: 0,
+          paralelosAsignados: 0,
+          paralelos2027: 0,
+          saldo2028: 0,
+        };
+        map.set(k, entry);
+      }
+      const par = getPlazasAsignadas(getRowKey(r));
+      const deKey = `${r.departamento}__${r.especialidad}`;
+      const bal = balanceMap[deKey];
+      const wInfo = deptoEspWeights.get(deKey);
+      let share = 0;
+      if (wInfo) {
+        if (wInfo.sumPar > 0) share = par / wInfo.sumPar;
+        else if (wInfo.sumAdm > 0) share = r.totalAdmitidos / wInfo.sumAdm;
+      }
+
+      entry.nivelesEsp[r.nivel] += 1;
+      entry.totalEspecialidades += 1;
+      if (bal && bal.brechaNeta > 0) {
+        entry.demandaBruta += Math.round(bal.demandaTotal * share);
+        entry.ofertaEgresados += Math.round(bal.egresados * share);
+        entry.brechaNetaPositiva += Math.round(bal.brechaNeta * share);
+      }
+      entry.paralelosAsignados += par;
+    }
+
+    const q = searchQuery.trim().toLowerCase();
+    for (const [depto, items] of Object.entries(sinEsfmPorDepto)) {
+      if (selectedDepto !== 'TODOS' && depto !== selectedDepto) continue;
+      for (const item of items) {
+        const nv = getNivelEspecialidad(item.especialidad);
+        if (selectedNivel !== 'TODOS' && nv !== selectedNivel) continue;
+        if (selectedEspecialidad !== 'TODAS' && item.especialidad !== selectedEspecialidad) continue;
+        if (q && !item.especialidad.toLowerCase().includes(q) && !depto.toLowerCase().includes(q)) continue;
+
+        const k = `${depto}____SIN_ESFM__`;
+        let entry = map.get(k);
+        if (!entry) {
+          entry = {
+            key: k,
+            departamento: depto,
+            esfm: 'SIN ESFM / UA (Pendiente asignar)',
+            esUa: false,
+            esSinEsfmRow: true,
+            nivelesEsp: emptyNiveles(),
+            totalEspecialidades: 0,
+            demandaBruta: 0,
+            ofertaEgresados: 0,
+            brechaNetaPositiva: 0,
+            paralelosAsignados: 0,
+            paralelos2027: 0,
+            saldo2028: 0,
+          };
+          map.set(k, entry);
+        }
+        entry.nivelesEsp[nv] += 1;
+        entry.totalEspecialidades += 1;
+        entry.demandaBruta += item.demandaTotal;
+        entry.ofertaEgresados += item.egresados;
+        entry.brechaNetaPositiva += item.brechaNeta;
+        entry.paralelosAsignados += item.plazasRequeridas;
+      }
+    }
+
+    const rows = Array.from(map.values())
+      .map((entry) => {
+        const paralelos2027 =
+          entry.paralelosAsignados > 0
+            ? Math.min(
+                entry.paralelosAsignados,
+                Math.max(1, Math.round((entry.paralelosAsignados * metaAdmision2027Pct) / 100))
+              )
+            : 0;
+        const saldo2028 = Math.max(0, entry.paralelosAsignados - paralelos2027);
+        const oficial = TECHO_OFICIAL_MAP[entry.key];
+        const techoBruto = entry.esSinEsfmRow ? null : (oficial?.techo ?? null);
+        const cubiertaActual = entry.esSinEsfmRow ? null : (oficial?.cubierta ?? null);
+        const techo = entry.esSinEsfmRow
+          ? null
+          : entry.key in techosPorEsfm
+            ? techosPorEsfm[entry.key]
+            : (oficial?.libre ?? null);
+        return {
+          ...entry,
+          paralelos2027,
+          saldo2028,
+          techoBruto,
+          cubiertaActual,
+          techo,
+        };
+      })
+      .sort(
+        (a, b) =>
+          a.departamento.localeCompare(b.departamento, 'es') ||
+          Number(a.esSinEsfmRow) - Number(b.esSinEsfmRow) ||
+          a.esfm.localeCompare(b.esfm, 'es')
+      );
+
+    const totales = rows.reduce(
+      (acc, r) => {
+        for (const nv of NIVEL_ORDER) acc.nivelesEsp[nv] += r.nivelesEsp[nv];
+        acc.totalEspecialidades += r.totalEspecialidades;
+        acc.demandaBruta += r.demandaBruta;
+        acc.ofertaEgresados += r.ofertaEgresados;
+        acc.brechaNetaPositiva += r.brechaNetaPositiva;
+        acc.paralelosAsignados += r.paralelosAsignados;
+        acc.paralelos2027 += r.paralelos2027;
+        acc.saldo2028 += r.saldo2028;
+        if (r.esSinEsfmRow) {
+          acc.sinEsfmRowsCount += 1;
+          acc.paralelosSinEsfm += r.paralelosAsignados;
+        } else {
+          acc.esfmsRealesCount += 1;
+        }
+        if (r.techoBruto !== null) acc.techoBrutoTotal += r.techoBruto;
+        if (r.cubiertaActual !== null) acc.cubiertaTotal += r.cubiertaActual;
+        if (r.techo !== null) {
+          acc.techoTotal += r.techo;
+          acc.esfmsConTecho += 1;
+          if (r.paralelos2027 > r.techo) acc.excedidas2027 += 1;
+          if (r.paralelosAsignados > r.techo) acc.excedidasTotal += 1;
+        }
+        return acc;
+      },
+      {
+        nivelesEsp: emptyNiveles(),
+        totalEspecialidades: 0,
+        demandaBruta: 0,
+        ofertaEgresados: 0,
+        brechaNetaPositiva: 0,
+        paralelosAsignados: 0,
+        paralelos2027: 0,
+        saldo2028: 0,
+        techoBrutoTotal: 0,
+        cubiertaTotal: 0,
+        techoTotal: 0,
+        esfmsConTecho: 0,
+        esfmsRealesCount: 0,
+        sinEsfmRowsCount: 0,
+        paralelosSinEsfm: 0,
+        excedidas2027: 0,
+        excedidasTotal: 0,
+      }
+    );
+
     return { rows, totales };
-  }, [filteredRows, plazasAutoMap, manualPlazas]);
+  }, [filteredRows, balanceMap, plazasAutoMap, manualPlazas, metaAdmision2027Pct, techosPorEsfm, sinEsfmPorDepto, selectedDepto, selectedNivel, selectedEspecialidad, searchQuery]);
 
   const asignarNuevaHabilitacion = (departamento: string, especialidad: string, esfm: string) => {
     if (!esfm) return;
@@ -1187,6 +1460,17 @@ export function ConvocatoriasEsfmView({
                 <Building2 className="w-3.5 h-3.5" />
                 <span>Paralelos y Plazas por Depto</span>
               </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('resumen_esp')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${viewMode === 'resumen_esp'
+                  ? 'bg-[#0f2942] text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+              >
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Resumen por ESFM y Techo</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1240,117 +1524,591 @@ export function ConvocatoriasEsfmView({
       </div>
 
       {/* Contenido Principal */}
-      {filteredRows.length === 0 ? (
+      {(viewMode === 'resumen_esp'
+        ? resumenPorEsfm.rows.length === 0
+        : viewMode === 'resumen_depto'
+          ? resumenDeptoNivel.rows.length === 0
+          : filteredRows.length === 0) ? (
         <div className="bg-white dark:bg-slate-900 rounded-2xl p-10 text-center border border-slate-200 dark:border-slate-800 text-slate-500">
           No se encontraron convocatorias con los filtros actuales.
         </div>
-      ) : viewMode === 'resumen_depto' ? (
-        /* Vista Consolidada: Paralelos y Plazas (Estudiantes) a Habilitar por Departamento y Nivel */
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-          <div className="px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#c9a751]" />
-              <h2 className="text-sm font-black tracking-tight">
-                Consolidado de Paralelos y Plazas (Estudiantes) por Departamento y Nivel
-              </h2>
+      ) : viewMode === 'resumen_esp' ? (
+        /* Vista Creativa: Resumen Ejecutivo por ESFM/UA + Techo Presupuestario (1 Maestro = 1 Paralelo) */
+        <div className="space-y-4">
+          {/* KPIs Rápidos de Capacidad y Techo Presupuestario */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="text-[10px] font-black uppercase text-slate-500">ESFM / UA Activas</div>
+              <div className="text-2xl font-black text-[#0f2942] dark:text-white mt-0.5 tabular-nums">
+                {fmt(resumenPorEsfm.rows.length)}
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                {fmt(resumenPorEsfm.totales.totalEspecialidades)} especialidades · Demanda Bruta: {fmt(resumenPorEsfm.totales.demandaBruta)}
+              </div>
             </div>
-            <span className="text-[11px] text-[#f3dfb0] font-bold">
-              1 paralelo = {cfg.cupoPorPlaza} plazas/estudiantes ({cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
-            </span>
+
+            <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="text-[10px] font-black uppercase text-slate-500">Déficit 2031 (100%)</div>
+              <div className="text-2xl font-black text-rose-700 dark:text-rose-400 mt-0.5 tabular-nums">
+                {fmt(resumenPorEsfm.totales.paralelosAsignados)} par.
+              </div>
+              <div className="text-[11px] text-slate-500 mt-0.5">
+                Equivale a {fmt(resumenPorEsfm.totales.paralelosAsignados * cfg.cupoPorPlaza)} plazas ({cfg.cupoPorPlaza} pl./par.)
+              </div>
+            </div>
+
+            <div className="bg-sky-50 dark:bg-slate-900 rounded-2xl p-4 border-2 border-sky-300 dark:border-blue-800 shadow-xs">
+              <div className="text-[10px] font-black uppercase text-[#0f2942] dark:text-sky-300">
+                Meta Admisión 2027 ({metaAdmision2027Pct}%)
+              </div>
+              <div className="text-2xl font-black text-[#0f2942] dark:text-white mt-0.5 tabular-nums">
+                {fmt(resumenPorEsfm.totales.paralelos2027)} par.
+              </div>
+              <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-0.5">
+                {fmt(resumenPorEsfm.totales.paralelos2027 * cfg.cupoPorPlaza)} plazas · Saldo 2028+: {fmt(resumenPorEsfm.totales.saldo2028)} par.
+              </div>
+            </div>
+
+            <div className={`rounded-2xl p-4 border shadow-xs ${
+              resumenPorEsfm.totales.excedidas2027 > 0
+                ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800'
+                : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800'
+            }`}>
+              <div className="text-[10px] font-black uppercase text-slate-700 dark:text-slate-300">
+                Techo Libre Real (Techo − Cubierta)
+              </div>
+              <div className="text-2xl font-black text-[#0f2942] dark:text-white mt-0.5 tabular-nums">
+                {resumenPorEsfm.totales.esfmsConTecho > 0
+                  ? `${fmt(resumenPorEsfm.totales.techoTotal)} par. libres`
+                  : 'Sin definir'}
+              </div>
+              <div className={`text-[11px] font-bold mt-0.5 ${
+                resumenPorEsfm.totales.excedidas2027 > 0
+                  ? 'text-rose-700 dark:text-rose-300'
+                  : 'text-emerald-800 dark:text-emerald-300'
+              }`}>
+                {resumenPorEsfm.totales.esfmsConTecho === 0
+                  ? 'Ingresa el techo libre de cada ESFM abajo'
+                  : `Techo: ${fmt(resumenPorEsfm.totales.techoBrutoTotal)} − Cubierta: ${fmt(resumenPorEsfm.totales.cubiertaTotal)} · ${
+                      resumenPorEsfm.totales.excedidas2027 > 0
+                        ? `${resumenPorEsfm.totales.excedidas2027} exceden en 2027`
+                        : 'Todas dentro de techo 2027'
+                    }`}
+              </div>
+            </div>
           </div>
-          <div className="px-5 py-2 bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
-            <span>
-              <strong>Nota de lectura:</strong> Las cifras principales indican <strong>paralelos (grupos de {cfg.cupoPorPlaza})</strong> y debajo se muestra el equivalente exacto en <strong>plazas de estudiantes</strong> (<code>paralelos × {cfg.cupoPorPlaza}</code>).
-            </span>
-            <span className="font-black">
-              Total Nacional: {fmt(resumenDeptoNivel.totales.total)} paralelos = {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} plazas
-            </span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
-              <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-700">
-                <tr>
-                  <th className="py-3 px-4 text-left font-black">Departamento</th>
-                  {NIVEL_ORDER.map((nv) => (
-                    <th key={nv} className="py-3 px-3 text-center font-black">
-                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border ${NIVEL_META[nv].badge}`}>
-                        <span className={`w-2 h-2 rounded-full ${NIVEL_META[nv].dot}`} />
-                        {NIVEL_META[nv].shortLabel}
-                      </span>
-                    </th>
-                  ))}
-                  <th className="py-3 px-4 text-center font-black bg-[#0f2942] text-[#f3dfb0]">
-                    Total Paralelos
-                  </th>
-                  <th className="py-3 px-4 text-center font-black bg-[#091b2d] text-emerald-300">
-                    Total Plazas ({cfg.cupoPorPlaza}/par.)
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {resumenDeptoNivel.rows.map((row) => (
-                  <tr
-                    key={row.departamento}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-[#c9a751]" />
+                <h2 className="text-sm sm:text-base font-black tracking-tight">
+                  Resumen Ejecutivo por ESFM / UA — Especialidades por Nivel y Techo Presupuestario
+                </h2>
+              </div>
+              <span className="text-xs text-[#f3dfb0] font-bold">
+                1 Maestro = 1 Paralelo · Techo: {fmt(techoPresupuestarioData.total_techo_nacional)} − Cubierta: {fmt(techoPresupuestarioData.total_cubierta_registrada)} = {fmt(techoPresupuestarioData.total_libre_nacional)} libres
+              </span>
+            </div>
+
+            {/* Dosificación Gradual 2027 + Acciones rápidas de Techo */}
+            <div className="px-5 py-3 bg-slate-50 dark:bg-amber-950/20 border-b border-slate-200 dark:border-amber-900/50 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black text-[#0f2942] dark:text-slate-100">
+                  Dosificar Admisión 2027:
+                </span>
+                {[
+                  { pct: 20, label: '20% (5 años)' },
+                  { pct: 25, label: '25% (4 años)' },
+                  { pct: 33, label: '33% (3 años)' },
+                  { pct: 50, label: '50% (2 años)' },
+                  { pct: 100, label: '100% (Todo)' },
+                ].map((opt) => (
+                  <button
+                    key={opt.pct}
+                    type="button"
+                    onClick={() => setMetaAdmision2027Pct(opt.pct)}
+                    className={`px-3 py-1 rounded-lg text-xs font-black transition-all cursor-pointer ${
+                      metaAdmision2027Pct === opt.pct
+                        ? 'bg-[#0f2942] text-white shadow-xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-100'
+                    }`}
                   >
-                    <td className="py-3 px-4 font-black text-[#0f2942] dark:text-white">
-                      {row.departamento}
-                    </td>
-                    {NIVEL_ORDER.map((nv) => {
-                      const val = row.niveles[nv];
-                      const est = val * cfg.cupoPorPlaza;
-                      return (
-                        <td key={nv} className="py-2.5 px-3 text-center tabular-nums">
-                          <div
-                            className={`font-black text-xs ${
-                              val > 0
-                                ? 'text-slate-800 dark:text-slate-100'
-                                : 'text-slate-300 dark:text-slate-600'
-                            }`}
-                          >
-                            {fmt(val)} <span className="text-[10px] font-semibold">par.</span>
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next: Record<string, number> = { ...techosPorEsfm };
+                    for (const row of resumenPorEsfm.rows) {
+                      next[row.key] = row.paralelos2027;
+                    }
+                    setTechosPorEsfm(next);
+                    try {
+                      window.localStorage.setItem('esfm_techos_presupuestarios_v1', JSON.stringify(next));
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 cursor-pointer"
+                >
+                  Igualar Techos a Meta 2027
+                </button>
+                {Object.keys(techosPorEsfm).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTechosPorEsfm({});
+                      try {
+                        window.localStorage.removeItem('esfm_techos_presupuestarios_v1');
+                      } catch {
+                        // ignore
+                      }
+                    }}
+                    className="px-3 py-1 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 cursor-pointer"
+                  >
+                    Restablecer Techos (Excel)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse bg-white dark:bg-slate-900">
+                <thead className="bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 uppercase text-[11px] tracking-wider border-b border-slate-200 dark:border-slate-700">
+                  <tr>
+                    <th className="py-3.5 px-3 text-left font-black">Departamento</th>
+                    <th className="py-3.5 px-3 text-left font-black">ESFM / UA</th>
+                    <th className="py-3.5 px-4 text-center font-black min-w-[240px]">Especialidades por Nivel</th>
+                    <th className="py-3.5 px-3 text-right font-black">Demanda (Esp. Déficit)</th>
+                    <th className="py-3.5 px-3 text-right font-black text-emerald-800 dark:text-emerald-300">
+                      Cubierta Egr. ({cfg.factorTit}%)
+                    </th>
+                    <th className="py-3.5 px-3 text-center font-black">Déficit 2031 (100%)</th>
+                    <th className="py-3.5 px-3 text-center font-black bg-[#0f2942] text-white">
+                      Admisión 2027 ({metaAdmision2027Pct}%)
+                    </th>
+                    <th className="py-3.5 px-3 text-center font-black bg-amber-100 text-amber-950 border-x border-amber-300 dark:bg-amber-900 dark:text-amber-100 dark:border-amber-700">
+                      Techo Libre (Techo − Cub.)
+                    </th>
+                    <th className="py-3.5 px-3 text-center font-black">Estado vs. Techo</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {resumenPorEsfm.rows.map((r) => {
+                    const diffTecho = r.techo !== null ? r.techo - r.paralelos2027 : null;
+                    const pillColors: Record<NivelEspecialidad, string> = {
+                      INICIAL: 'bg-emerald-100 text-emerald-900 border-emerald-400 dark:bg-emerald-950/70 dark:text-emerald-200 dark:border-emerald-700',
+                      PRIMARIA: 'bg-blue-100 text-blue-900 border-blue-400 dark:bg-blue-950/70 dark:text-blue-200 dark:border-blue-700',
+                      SECUNDARIA: 'bg-slate-200 text-slate-900 border-slate-400 dark:bg-slate-800 dark:text-slate-100 dark:border-slate-600',
+                      TECNICA: 'bg-amber-100 text-amber-950 border-amber-400 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700',
+                      ESPECIAL: 'bg-purple-100 text-purple-900 border-purple-400 dark:bg-purple-950/70 dark:text-purple-200 dark:border-purple-700',
+                    };
+                    return (
+                      <tr
+                        key={r.key}
+                        className={`transition-colors ${
+                          r.esSinEsfmRow
+                            ? 'bg-amber-50 dark:bg-amber-950/25 border-l-4 border-l-amber-500 hover:bg-amber-100/70'
+                            : 'bg-white even:bg-slate-50/70 dark:bg-slate-900 dark:even:bg-slate-900 hover:bg-slate-100/70 dark:hover:bg-slate-800/50'
+                        }`}
+                      >
+                        <td className="py-3 px-3 font-black text-[#0f2942] dark:text-white whitespace-nowrap text-xs">
+                          {r.departamento}
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-2">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-black shrink-0 ${
+                              r.esSinEsfmRow
+                                ? 'bg-amber-600 text-white'
+                                : r.esUa
+                                  ? 'bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800'
+                                  : 'bg-slate-200 text-slate-900 border border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:border-slate-600'
+                            }`}>
+                              {r.esSinEsfmRow ? 'SIN ESFM' : r.esUa ? 'UA' : 'ESFM'}
+                            </span>
+                            <span className={`font-bold text-xs ${
+                              r.esSinEsfmRow
+                                ? 'text-amber-950 dark:text-amber-200'
+                                : 'text-slate-900 dark:text-slate-100'
+                            }`}>
+                              {r.esfm}
+                            </span>
                           </div>
-                          {val > 0 && (
-                            <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
-                              {fmt(est)} pl.
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex flex-wrap items-center justify-center gap-1.5">
+                            {NIVEL_ORDER.map((nv) => {
+                              const cnt = r.nivelesEsp[nv];
+                              if (cnt === 0) return null;
+                              return (
+                                <span
+                                  key={nv}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border shadow-2xs ${pillColors[nv]}`}
+                                  title={NIVEL_META[nv].label}
+                                >
+                                  {NIVEL_META[nv].shortLabel}: {cnt}
+                                </span>
+                              );
+                            })}
+                            <span className="px-2.5 py-1 rounded-lg bg-[#0f2942] text-white text-xs font-black shadow-2xs">
+                              Total: {r.totalEspecialidades}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-nums font-black text-slate-900 dark:text-slate-100 text-xs">
+                          {fmt(r.demandaBruta)} <span className="text-[10px] font-semibold text-slate-500">doc.</span>
+                        </td>
+                        <td className="py-3 px-3 text-right tabular-nums font-black text-emerald-800 dark:text-emerald-300 text-xs">
+                          {fmt(r.ofertaEgresados)} <span className="text-[10px] font-semibold">egr.</span>
+                        </td>
+                        <td className="py-3 px-3 text-center tabular-nums">
+                          <div className="font-black text-slate-900 dark:text-slate-100 text-sm">
+                            {fmt(r.paralelosAsignados)} par.
+                          </div>
+                          <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                            {fmt(r.paralelosAsignados * cfg.cupoPorPlaza)} pl.
+                            {r.brechaNetaPositiva > 0 ? ` · +${fmt(r.brechaNetaPositiva)} doc.` : ''}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-center tabular-nums bg-sky-100/80 dark:bg-slate-800 border-x border-sky-200 dark:border-slate-700">
+                          <div className="font-black text-[#0f2942] dark:text-sky-200 text-sm">{fmt(r.paralelos2027)} par.</div>
+                          <div className="text-[11px] font-bold text-slate-800 dark:text-slate-300">
+                            {fmt(r.paralelos2027 * cfg.cupoPorPlaza)} pl. · 28+: {fmt(r.saldo2028)}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 text-center bg-amber-50/90 dark:bg-amber-950/20 border-r border-amber-200 dark:border-amber-900/40">
+                          {r.esSinEsfmRow ? (
+                            <span className="text-[11px] font-bold text-amber-900 dark:text-amber-300">
+                              Sin sede asignada
+                            </span>
+                          ) : (
+                            <div className="inline-flex flex-col items-center gap-0.5">
+                              <input
+                                type="number"
+                                min={0}
+                                max={200}
+                                placeholder="—"
+                                value={r.techo ?? ''}
+                                onChange={(e) => {
+                                  const raw = e.target.value.trim();
+                                  setTechoEsfm(r.key, raw === '' ? null : Number(raw));
+                                }}
+                                className="w-20 text-center font-black text-slate-900 dark:text-amber-200 bg-white dark:bg-slate-800 border-2 border-amber-500 dark:border-amber-700 rounded-lg px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                aria-label={`Techo libre para ${r.esfm}`}
+                              />
+                              {r.techoBruto !== null && (
+                                <span className="text-[11px] font-bold text-slate-800 dark:text-amber-300/90">
+                                  {r.techoBruto} − {r.cubiertaActual !== null ? r.cubiertaActual : '?'}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 text-center whitespace-nowrap">
+                          {r.esSinEsfmRow ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedDepto(r.departamento);
+                                setViewMode('jerarquia');
+                              }}
+                              className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition-colors cursor-pointer"
+                            >
+                              Asignar en Por ESFM →
+                            </button>
+                          ) : diffTecho === null ? (
+                            <span className="text-xs text-slate-500 font-semibold">Sin techo</span>
+                          ) : diffTecho >= 0 ? (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-400 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                              ✓ Dentro (libre {fmt(diffTecho)} par.)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-black bg-rose-100 text-rose-900 border border-rose-400 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800">
+                              ⚠ Excede +{fmt(Math.abs(diffTecho))} par.
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="bg-[#0f2942] text-white font-black text-xs">
+                  <tr>
+                    <td colSpan={2} className="py-3.5 px-4 uppercase tracking-wider">
+                      Total ({fmt(resumenPorEsfm.totales.esfmsRealesCount)} ESFM/UA
+                      {resumenPorEsfm.totales.sinEsfmRowsCount > 0
+                        ? ` + ${fmt(resumenPorEsfm.totales.sinEsfmRowsCount)} Sin ESFM`
+                        : ''}
+                      )
+                    </td>
+                    <td className="py-3.5 px-3 text-center">
+                      {fmt(resumenPorEsfm.totales.totalEspecialidades)} esp.
+                    </td>
+                    <td className="py-3.5 px-3 text-right tabular-nums">
+                      {fmt(resumenPorEsfm.totales.demandaBruta)} doc.
+                    </td>
+                    <td className="py-3.5 px-3 text-right tabular-nums text-emerald-300">
+                      {fmt(resumenPorEsfm.totales.ofertaEgresados)} egr.
+                    </td>
+                    <td className="py-3.5 px-3 text-center tabular-nums">
+                      <div>{fmt(resumenPorEsfm.totales.paralelosAsignados)} par.</div>
+                      <div className="text-[10px] font-semibold text-slate-300">
+                        {fmt(resumenPorEsfm.totales.paralelosAsignados * cfg.cupoPorPlaza)} pl.
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-3 text-center tabular-nums bg-[#091b2d] text-white">
+                      <div className="text-sm font-black">{fmt(resumenPorEsfm.totales.paralelos2027)} par.</div>
+                      <div className="text-[10px] font-semibold text-sky-200">
+                        {fmt(resumenPorEsfm.totales.paralelos2027 * cfg.cupoPorPlaza)} pl.
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-3 text-center tabular-nums bg-[#091b2d] text-white border-l border-slate-700">
+                      {resumenPorEsfm.totales.esfmsConTecho > 0 ? (
+                        <div>
+                          <div className="text-sm font-black text-amber-300">{fmt(resumenPorEsfm.totales.techoTotal)} libres</div>
+                          <div className="text-[10px] font-semibold text-slate-200">
+                            {fmt(resumenPorEsfm.totales.techoBrutoTotal)} − {fmt(resumenPorEsfm.totales.cubiertaTotal)} cub.
+                          </div>
+                        </div>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="py-3.5 px-3 text-center text-[11px]">
+                      {resumenPorEsfm.totales.esfmsConTecho > 0
+                        ? resumenPorEsfm.totales.excedidas2027 > 0
+                          ? `${resumenPorEsfm.totales.excedidas2027} excedidas`
+                          : 'Todo en techo'
+                        : 'Sin techo'}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          {resumenDeptoNivel.sinEsfmLista.length > 0 && (
+            <div className="bg-amber-50/80 dark:bg-amber-950/20 rounded-2xl border border-amber-300 dark:border-amber-800/60 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-black text-xs">
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  <span>
+                    Especialidades con Déficit que NO figuran en ESFM del Departamento ({fmt(resumenDeptoNivel.totales.totalSinEsfm)} par. / {fmt(resumenDeptoNivel.totales.totalSinEsfm * cfg.cupoPorPlaza)} pl.)
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {resumenDeptoNivel.sinEsfmLista.map((item) => (
+                  <div
+                    key={`${item.departamento}__${item.especialidad}`}
+                    className="bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-2 text-[11px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-black text-[#0f2942] dark:text-white truncate">{item.departamento}</div>
+                      <div className="text-slate-600 dark:text-slate-300 font-semibold truncate">{item.especialidad}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-black text-amber-700 dark:text-amber-300">{fmt(item.plazasRequeridas)} par.</div>
+                      <div className="text-[10px] text-slate-500">{fmt(item.plazasRequeridas * cfg.cupoPorPlaza)} pl.</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : viewMode === 'resumen_depto' ? (
+        /* Vista Consolidada: Paralelos y Plazas (Estudiantes) por Departamento y Nivel (incl. Sin ESFM) */
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#0f2942] text-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-[#c9a751]" />
+                <h2 className="text-sm font-black tracking-tight">
+                  Consolidado de Paralelos y Plazas (Estudiantes) por Departamento y Nivel
+                </h2>
+              </div>
+              <span className="text-[11px] text-[#f3dfb0] font-bold">
+                1 paralelo = {cfg.cupoPorPlaza} plazas/estudiantes ({cfg.tipoAsignacionEgresados === 'local' ? 'Sede Física' : 'Radicación Real'})
+              </span>
+            </div>
+            <div className="px-5 py-2.5 bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-between gap-2">
+              <span>
+                <strong>Lectura:</strong> Incluye tanto los paralelos asignados en ESFM/UA como los requerimientos <strong>Sin ESFM en el departamento</strong>.
+              </span>
+              <span className="font-black">
+                Asignado ESFM: {fmt(resumenDeptoNivel.totales.totalAsignado)} par. ({fmt(resumenDeptoNivel.totales.totalAsignado * cfg.cupoPorPlaza)} pl.) + Sin ESFM: {fmt(resumenDeptoNivel.totales.totalSinEsfm)} par. ({fmt(resumenDeptoNivel.totales.totalSinEsfm * cfg.cupoPorPlaza)} pl.) = Total: {fmt(resumenDeptoNivel.totales.total)} par. ({fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} pl.)
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 uppercase text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-700">
+                  <tr>
+                    <th className="py-3 px-4 text-left font-black">Departamento</th>
+                    {NIVEL_ORDER.map((nv) => (
+                      <th key={nv} className="py-3 px-3 text-center font-black">
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border ${NIVEL_META[nv].badge}`}>
+                          <span className={`w-2 h-2 rounded-full ${NIVEL_META[nv].dot}`} />
+                          {NIVEL_META[nv].shortLabel}
+                        </span>
+                      </th>
+                    ))}
+                    <th className="py-3 px-3 text-center font-black bg-[#0f2942] text-[#f3dfb0]">
+                      Asignado ESFM
+                    </th>
+                    <th className="py-3 px-3 text-center font-black bg-amber-700 text-white">
+                      Sin ESFM (No Asig.)
+                    </th>
+                    <th className="py-3 px-4 text-center font-black bg-[#091b2d] text-emerald-300">
+                      Total Déficit ({cfg.cupoPorPlaza}/par.)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {resumenDeptoNivel.rows.map((row) => (
+                    <tr
+                      key={row.departamento}
+                      className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                    >
+                      <td className="py-3 px-4 font-black text-[#0f2942] dark:text-white">
+                        {row.departamento}
+                      </td>
+                      {NIVEL_ORDER.map((nv) => {
+                        const val = row.niveles[nv];
+                        const sin = row.sinEsfmNiveles[nv];
+                        const totCell = val + sin;
+                        return (
+                          <td key={nv} className="py-2.5 px-3 text-center tabular-nums">
+                            <div
+                              className={`font-black text-xs ${
+                                totCell > 0
+                                  ? 'text-slate-800 dark:text-slate-100'
+                                  : 'text-slate-300 dark:text-slate-600'
+                              }`}
+                            >
+                              {fmt(val)} <span className="text-[10px] font-semibold">par.</span>
+                            </div>
+                            {val > 0 && (
+                              <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                                {fmt(val * cfg.cupoPorPlaza)} pl.
+                              </div>
+                            )}
+                            {sin > 0 && (
+                              <div className="mt-0.5 inline-block px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[9px] font-black">
+                                +{fmt(sin)} sin ESFM ({fmt(sin * cfg.cupoPorPlaza)} pl.)
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className="py-2.5 px-3 text-center tabular-nums bg-slate-50 dark:bg-slate-800/40">
+                        <div className="font-black text-[#0f2942] dark:text-white">{fmt(row.totalAsignado)} par.</div>
+                        <div className="text-[10px] font-semibold text-slate-500">{fmt(row.totalAsignado * cfg.cupoPorPlaza)} pl.</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-center tabular-nums bg-amber-50/60 dark:bg-amber-950/20">
+                        {row.totalSinEsfm > 0 ? (
+                          <>
+                            <div className="font-black text-amber-800 dark:text-amber-300">{fmt(row.totalSinEsfm)} par.</div>
+                            <div className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                              {fmt(row.totalSinEsfm * cfg.cupoPorPlaza)} pl.
+                            </div>
+                          </>
+                        ) : (
+                          <span className="text-slate-300 dark:text-slate-600 font-bold">0</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-4 text-center tabular-nums bg-emerald-50/50 dark:bg-emerald-950/20">
+                        <div className="font-black text-rose-700 dark:text-rose-400">{fmt(row.total)} par.</div>
+                        <div className="text-[10px] font-black text-emerald-700 dark:text-emerald-300">
+                          {fmt(row.total * cfg.cupoPorPlaza)} pl.
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="bg-[#0f2942] text-white font-black text-xs">
+                  <tr>
+                    <td className="py-3.5 px-4 uppercase tracking-wider">Total Nacional</td>
+                    {NIVEL_ORDER.map((nv) => {
+                      const totAsig = resumenDeptoNivel.totales.asignado[nv];
+                      const totSin = resumenDeptoNivel.totales.sinEsfm[nv];
+                      const totAll = resumenDeptoNivel.totales.totalNiveles[nv];
+                      return (
+                        <td key={nv} className="py-3 px-3 text-center tabular-nums">
+                          <div className="text-[#f3dfb0]">{fmt(totAsig)} par.</div>
+                          <div className="text-[10px] font-semibold text-slate-300">
+                            {fmt(totAsig * cfg.cupoPorPlaza)} pl.
+                          </div>
+                          {totSin > 0 && (
+                            <div className="text-[9px] font-black text-amber-300 mt-0.5">
+                              +{fmt(totSin)} sin ESFM (Tot: {fmt(totAll)})
                             </div>
                           )}
                         </td>
                       );
                     })}
-                    <td className="py-2.5 px-4 text-center tabular-nums font-black text-rose-700 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20">
-                      {fmt(row.total)} <span className="text-[10px] font-bold">par.</span>
+                    <td className="py-3.5 px-3 text-center tabular-nums bg-slate-900 text-[#f3dfb0]">
+                      <div>{fmt(resumenDeptoNivel.totales.totalAsignado)} par.</div>
+                      <div className="text-[10px] font-semibold text-slate-300">
+                        {fmt(resumenDeptoNivel.totales.totalAsignado * cfg.cupoPorPlaza)} pl.
+                      </div>
                     </td>
-                    <td className="py-2.5 px-4 text-center tabular-nums font-black text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20">
-                      {fmt(row.total * cfg.cupoPorPlaza)} <span className="text-[10px] font-bold">pl.</span>
+                    <td className="py-3.5 px-3 text-center tabular-nums bg-amber-800 text-amber-100">
+                      <div>{fmt(resumenDeptoNivel.totales.totalSinEsfm)} par.</div>
+                      <div className="text-[10px] font-semibold text-amber-200">
+                        {fmt(resumenDeptoNivel.totales.totalSinEsfm * cfg.cupoPorPlaza)} pl.
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-center tabular-nums text-base bg-emerald-950 text-emerald-300">
+                      <div>{fmt(resumenDeptoNivel.totales.total)} par.</div>
+                      <div className="text-[11px] font-bold text-emerald-200">
+                        {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} pl.
+                      </div>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot className="bg-[#0f2942] text-white font-black text-xs">
-                <tr>
-                  <td className="py-3.5 px-4 uppercase tracking-wider">Total Nacional</td>
-                  {NIVEL_ORDER.map((nv) => {
-                    const totNv = resumenDeptoNivel.totales[nv];
-                    return (
-                      <td key={nv} className="py-3 px-3 text-center tabular-nums">
-                        <div className="text-[#f3dfb0]">{fmt(totNv)} par.</div>
-                        <div className="text-[10px] font-semibold text-slate-300">
-                          {fmt(totNv * cfg.cupoPorPlaza)} pl.
-                        </div>
-                      </td>
-                    );
-                  })}
-                  <td className="py-3.5 px-4 text-center tabular-nums text-base bg-[#091b2d] text-[#f3dfb0]">
-                    {fmt(resumenDeptoNivel.totales.total)} par.
-                  </td>
-                  <td className="py-3.5 px-4 text-center tabular-nums text-base bg-emerald-950 text-emerald-300">
-                    {fmt(resumenDeptoNivel.totales.total * cfg.cupoPorPlaza)} pl.
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
+                </tfoot>
+              </table>
+            </div>
           </div>
+
+          {resumenDeptoNivel.sinEsfmLista.length > 0 && (
+            <div className="bg-amber-50/80 dark:bg-amber-950/20 rounded-2xl border border-amber-300 dark:border-amber-800/60 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-black text-xs">
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  <span>
+                    Detalle de Paralelos y Plazas sin ESFM habilitada en el Departamento ({fmt(resumenDeptoNivel.totales.totalSinEsfm)} par. / {fmt(resumenDeptoNivel.totales.totalSinEsfm * cfg.cupoPorPlaza)} pl.)
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                  Puedes asignarlos en la vista &quot;Por ESFM&quot; con Cajas Movibles
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {resumenDeptoNivel.sinEsfmLista.map((item) => (
+                  <div
+                    key={`${item.departamento}__${item.especialidad}`}
+                    className="bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-amber-200 dark:border-amber-800/50 flex items-center justify-between gap-2 text-[11px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-black text-[#0f2942] dark:text-white truncate">{item.departamento}</div>
+                      <div className="text-slate-600 dark:text-slate-300 font-semibold truncate" title={item.especialidad}>
+                        {item.especialidad}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="font-black text-amber-700 dark:text-amber-300">{fmt(item.plazasRequeridas)} par.</div>
+                      <div className="text-[10px] text-slate-500">{fmt(item.plazasRequeridas * cfg.cupoPorPlaza)} pl.</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       ) : viewMode === 'ranking' ? (
         /* Vista Tabla Plana Ranking Descendente */
