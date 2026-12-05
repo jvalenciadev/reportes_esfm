@@ -255,6 +255,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
               setTasaJubilacion={setTasaJubilacion}
               tasaPrejubilacion={tasaPrejubilacion}
               setTasaPrejubilacion={setTasaPrejubilacion}
+              balanceConfig={balanceConfig}
             />
           )}
           {currentTab === 'convocatorias' && (

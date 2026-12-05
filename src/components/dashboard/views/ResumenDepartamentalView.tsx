@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
   TrendingUp,
@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import pertinenciaData from '@/data/pertinencia_data.json';
 import { getProyeccionDemograficaCalibrada } from '@/lib/demografiaProyeccion';
+import { BalanceSimConfig, DEFAULT_BALANCE_CONFIG } from '@/lib/balanceConfig';
+import { EspecialidadBalanceCompleta } from '@/lib/balanceNecesidadSeries';
+import { ProyeccionBalanceDashboard } from '@/components/dashboard/ProyeccionBalanceDashboard';
 
 interface ResumenDepartamentalViewProps {
   onBackToBalance?: () => void;
@@ -21,6 +24,7 @@ interface ResumenDepartamentalViewProps {
   setTasaJubilacion?: (v: number) => void;
   tasaPrejubilacion?: number;
   setTasaPrejubilacion?: (v: number) => void;
+  balanceConfig?: BalanceSimConfig;
 }
 
 interface JubDeptoRow {
@@ -59,6 +63,7 @@ export function ResumenDepartamentalView({
   setTasaJubilacion: propSetTasaJub,
   tasaPrejubilacion: propTasaPrejub,
   setTasaPrejubilacion: propSetTasaPrejub,
+  balanceConfig: propBalanceConfig,
 }: ResumenDepartamentalViewProps) {
   const [localTasaJub, setLocalTasaJub] = useState<number>(20);
   const [localTasaPrejub, setLocalTasaPrejub] = useState<number>(10);
@@ -69,6 +74,59 @@ export function ResumenDepartamentalView({
   const [mostrarMatriculaArima, setMostrarMatriculaArima] = useState<boolean>(true);
   const [modeloDemografico, setModeloDemografico] = useState<'hibrido' | 'arima'>('hibrido');
   const [nivelDemografico, setNivelDemografico] = useState<'todos' | 'inicial' | 'primaria' | 'secundaria'>('todos');
+  const [balancePayload, setBalancePayload] = useState<{
+    departamentos: string[];
+    especialidades: EspecialidadBalanceCompleta[];
+  } | null>(null);
+  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
+
+  useEffect(() => {
+    fetch('/api/balance-demanda')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.especialidades && d?.departamentos) {
+          setBalancePayload(d);
+        }
+      })
+      .catch(() => {
+        // Silencioso si falla la carga secundaria
+      });
+  }, []);
+
+  const effectiveBalanceConfig = useMemo<BalanceSimConfig>(
+    () => ({
+      ...(propBalanceConfig ?? DEFAULT_BALANCE_CONFIG),
+      tasaJubilacion,
+      tasaPrejubilacion,
+    }),
+    [propBalanceConfig, tasaJubilacion, tasaPrejubilacion]
+  );
+
+  const handleExportExcel = async () => {
+    if (exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const res = await fetch('/api/balance-demanda/exportar-excel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: effectiveBalanceConfig }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Balance_Predictivo_Necesidades_ESFM_2027_2031.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Error exportando Excel desde Resumen Departamental:', err);
+    } finally {
+      setExportingExcel(false);
+    }
+  };
 
   const fmt = (n: number) => n.toLocaleString('es-BO');
 
@@ -610,6 +668,20 @@ export function ResumenDepartamentalView({
           </table>
         </div>
       </div>
+
+      {/* 3. Proyección General de Necesidades y Egresados por Departamento (2027–2031) */}
+      {balancePayload && (
+        <ProyeccionBalanceDashboard
+          especialidadesRaw={balancePayload.especialidades}
+          departamentosList={balancePayload.departamentos}
+          config={effectiveBalanceConfig}
+          defaultViewMode="departamentos"
+          onExportExcel={handleExportExcel}
+          exportingExcel={exportingExcel}
+          title="3. Proyección General de Necesidades ESFM por Departamento (2027–2031)"
+          subtitle="Necesidad Bruta ARIMA, Egresados acumulados y Necesidad Neta sincronizados con el Balance Predictivo"
+        />
+      )}
     </div>
   );
 }

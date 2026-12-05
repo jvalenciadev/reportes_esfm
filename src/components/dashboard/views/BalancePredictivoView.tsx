@@ -34,6 +34,7 @@ import {
   Calendar
 } from 'lucide-react';
 import { getNivelEspecialidad, NivelCodigo, NIVELES_CONFIG } from '@/lib/constants/especialidadNiveles';
+import { ProyeccionBalanceDashboard } from '@/components/dashboard/ProyeccionBalanceDashboard';
 import egresadosProyeccionData from '@/data/egresados_esfm_proyeccion.json';
 import { exportBalancePredictivoPdf } from '@/lib/exportBalancePdf';
 import { computeDistribucionExactaEgresados } from '@/lib/egresadosAllocation';
@@ -175,6 +176,36 @@ export function BalancePredictivoView({
   const [mostrarVariables, setMostrarVariables] = useState<boolean>(true);
   const [mostrarGuia, setMostrarGuia] = useState<boolean>(false);
   const [mostrarEjercicio, setMostrarEjercicio] = useState<boolean>(false);
+  const [exportingExcel, setExportingExcel] = useState<boolean>(false);
+
+  const handleExportExcel = async () => {
+    if (exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const res = await fetch('/api/balance-demanda/exportar-excel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config: cfg }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || `HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'Balance_Predictivo_Necesidades_ESFM_2027_2031.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error('Error exportando Excel de necesidades:', e);
+    } finally {
+      setExportingExcel(false);
+    }
+  };
 
   // Cargar datos
   useEffect(() => {
@@ -501,6 +532,18 @@ export function BalancePredictivoView({
             >
               <Download className="w-4 h-4 text-emerald-200" />
               <span>Descargar Informe PDF</span>
+            </button>
+
+            {/* Botón Exportar Excel 2027-2031 a Color por Departamento y Especialidad */}
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              disabled={exportingExcel}
+              title="Exportar a Excel (.xlsx) a color por departamento y especialidad: Necesidad Bruta ARIMA, Egresados y Necesidad Neta (2027-2031)"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all bg-[#0f2942] hover:bg-[#1a3a5c] disabled:opacity-60 text-white shadow-sm border border-[#c9a751]/70 cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#f1d07c]" />
+              <span>{exportingExcel ? 'Generando Excel...' : 'Exportar Excel (2027–2031)'}</span>
             </button>
 
             {/* Botón Resumen Departamental (Jubilación, Prejubilados y ARIMA) */}
@@ -1763,6 +1806,20 @@ export function BalancePredictivoView({
           </table>
         </div>
       </div>
+
+      {/* ── Dashboard Visual de Proyección Multianual 2027–2031 ─────────────── */}
+      <ProyeccionBalanceDashboard
+        especialidadesRaw={data.especialidades}
+        departamentosList={departamentosList}
+        config={cfg}
+        selectedDepto={filtroDepto}
+        onSelectDepto={setFiltroDepto}
+        selectedNivel={filtroNivel}
+        searchQuery={searchQuery}
+        defaultViewMode={filtroDepto === 'TODOS' ? 'departamentos' : 'especialidades'}
+        onExportExcel={handleExportExcel}
+        exportingExcel={exportingExcel}
+      />
     </div>
   );
 }
