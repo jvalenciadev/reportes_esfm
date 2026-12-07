@@ -22,6 +22,7 @@ import Image from 'next/image';
 interface SidebarProps {
   currentTab: SourceTab;
   onSelectTab: (tab: SourceTab) => void;
+  allowedTabs?: SourceTab[];
   counts: {
     dgfm?: number;
     ine?: number;
@@ -37,6 +38,7 @@ interface SidebarProps {
 export function Sidebar({
   currentTab,
   onSelectTab,
+  allowedTabs,
   counts,
   isOpen,
   onClose,
@@ -217,6 +219,10 @@ export function Sidebar({
         {/* Lista de Navegación Agrupada */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
           {menuGroups.map((group) => {
+            const visibleItems = allowedTabs
+              ? group.items.filter((item) => allowedTabs.includes(item.id))
+              : group.items;
+            if (visibleItems.length === 0) return null;
             const isGroupOpen = openGroups[group.key] ?? true;
             return (
               <div key={group.key} className="space-y-1.5">
@@ -234,7 +240,7 @@ export function Sidebar({
 
                 {isGroupOpen && (
                   <div className="space-y-1.5">
-                    {group.items.map((item) => {
+                    {visibleItems.map((item) => {
                       const isActive = currentTab === item.id;
                       return (
                         <button

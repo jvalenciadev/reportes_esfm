@@ -11,9 +11,12 @@ import InscritosEsfmView from './views/InscritosEsfmView';
 import { ResumenDepartamentalView } from './views/ResumenDepartamentalView';
 import { ConvocatoriasEsfmView } from './views/ConvocatoriasEsfmView';
 import Image from 'next/image';
-import { ShieldCheck, Menu, Sun, Moon } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ShieldCheck, Menu, Sun, Moon, LogOut } from 'lucide-react';
 import { ExecutiveDashboardView } from './views/ExecutiveDashboardView';
 import { useTheme } from '@/context/ThemeContext';
+import { createClient } from '@/utils/supabase/client';
+import { canAccessTab, UserProfile } from '@/lib/auth/roles';
 import {
   BalanceSimConfig,
   DEFAULT_BALANCE_CONFIG,
@@ -29,12 +32,33 @@ import {
 
 interface DashboardShellProps {
   initialData: DashboardDataset;
+  userProfile: UserProfile;
 }
 
-export function DashboardShell({ initialData }: DashboardShellProps) {
-  const [currentTab, setCurrentTab] = useState<SourceTab>('dashboard');
+export function DashboardShell({ initialData, userProfile }: DashboardShellProps) {
+  const router = useRouter();
+  const initialTab: SourceTab = userProfile.modulosPermitidos.includes('dashboard')
+    ? 'dashboard'
+    : (userProfile.modulosPermitidos[0] ?? 'dashboard');
+  const [currentTab, setCurrentTab] = useState<SourceTab>(initialTab);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { theme, toggleTheme } = useTheme();
+  const isAdmin = userProfile.rol === 'administrador';
+
+  const handleSelectTab = useCallback(
+    (tab: SourceTab) => {
+      if (!canAccessTab(userProfile, tab)) return;
+      setCurrentTab(tab);
+    },
+    [userProfile]
+  );
+
+  const handleLogout = useCallback(async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.replace('/login');
+    router.refresh();
+  }, [router]);
 
   // Estado compartido y persistente de simulación (localStorage + Supabase) entre Balance, Resumen y Convocatorias
   const [balanceConfig, setBalanceConfig] = useState<BalanceSimConfig>(DEFAULT_BALANCE_CONFIG);
@@ -67,7 +91,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
     if (!configHydrated) return;
     saveBalanceConfig(balanceConfig);
 
-    if (!hasUserEditedRef.current) return;
+    if (!hasUserEditedRef.current || !isAdmin) return;
 
     setDbSyncState({ status: 'saving' });
     const timer = window.setTimeout(async () => {
@@ -82,7 +106,7 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
       }
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [balanceConfig, configHydrated]);
+  }, [balanceConfig, configHydrated, isAdmin]);
 
   const updateBalanceConfig = useCallback((patch: Partial<BalanceSimConfig>) => {
     hasUserEditedRef.current = true;
@@ -149,7 +173,8 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
       {/* Sidebar mejorado colapsable */}
       <Sidebar
         currentTab={currentTab}
-        onSelectTab={setCurrentTab}
+        onSelectTab={handleSelectTab}
+        allowedTabs={userProfile.modulosPermitidos}
         counts={counts}
         isOpen={isSidebarOpen}
         onClose={() => setIsSidebarOpen(false)}
@@ -199,8 +224,23 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
             </div>
           </div>
 
-          {/* Lado derecho: Selector Modo Oscuro/Claro + Estado oficial */}
+          {/* Lado derecho: Rol de usuario + Switch Tema + Cerrar sesión */}
           <div className="flex items-center gap-2 shrink-0">
+            <div
+              className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold ${
+                isAdmin
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+              }`}
+              title={userProfile.email}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              <span>{isAdmin ? 'Administrador' : 'Veedor · Lectura'}</span>
+              <span className="hidden xl:inline text-[10px] opacity-75 font-normal truncate max-w-[140px]">
+                ({userProfile.email})
+              </span>
+            </div>
+
             {/* Botón Switch Modo Oscuro / Modo Claro */}
             <button
               type="button"
@@ -221,6 +261,17 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline text-xs font-bold">Salir</span>
+            </button>
           </div>
         </header>
 
@@ -231,13 +282,13 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
             : 'p-3 sm:p-6 lg:p-8 max-w-[1850px] mx-auto'
             }`}
         >
-          {currentTab === 'dashboard' && <ExecutiveDashboardView data={initialData} />}
-          {currentTab === 'uie' && <UieDeficitView data={initialData} />}
-          {currentTab === 'pertinencia' && <PertinenciaView />}
-          {currentTab === 'mapa' && <MapaUeView />}
-          {currentTab === 'balance' && (
+          {currentTab === 'dashboard' && canAccessTab(userProfile, 'dashboard') && <ExecutiveDashboardView data={initialData} />}
+          {currentTab === 'uie' && canAccessTab(userProfile, 'uie') && <UieDeficitView data={initialData} />}
+          {currentTab === 'pertinencia' && canAccessTab(userProfile, 'pertinencia') && <PertinenciaView />}
+          {currentTab === 'mapa' && canAccessTab(userProfile, 'mapa') && <MapaUeView />}
+          {currentTab === 'balance' && canAccessTab(userProfile, 'balance') && (
             <BalancePredictivoView
-              onOpenResumenDepto={() => setCurrentTab('resumen_depto')}
+              onOpenResumenDepto={() => handleSelectTab('resumen_depto')}
               tasaJubilacion={tasaJubilacion}
               setTasaJubilacion={setTasaJubilacion}
               tasaPrejubilacion={tasaPrejubilacion}
@@ -247,10 +298,10 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
               dbSyncState={dbSyncState}
             />
           )}
-          {currentTab === 'inscritos' && <InscritosEsfmView />}
-          {currentTab === 'resumen_depto' && (
+          {currentTab === 'inscritos' && canAccessTab(userProfile, 'inscritos') && <InscritosEsfmView />}
+          {currentTab === 'resumen_depto' && canAccessTab(userProfile, 'resumen_depto') && (
             <ResumenDepartamentalView
-              onBackToBalance={() => setCurrentTab('balance')}
+              onBackToBalance={() => handleSelectTab('balance')}
               tasaJubilacion={tasaJubilacion}
               setTasaJubilacion={setTasaJubilacion}
               tasaPrejubilacion={tasaPrejubilacion}
@@ -258,10 +309,10 @@ export function DashboardShell({ initialData }: DashboardShellProps) {
               balanceConfig={balanceConfig}
             />
           )}
-          {currentTab === 'convocatorias' && (
+          {currentTab === 'convocatorias' && canAccessTab(userProfile, 'convocatorias') && (
             <ConvocatoriasEsfmView
               balanceConfig={balanceConfig}
-              onOpenBalance={() => setCurrentTab('balance')}
+              onOpenBalance={() => handleSelectTab('balance')}
             />
           )}
         </main>

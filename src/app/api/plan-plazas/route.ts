@@ -14,6 +14,15 @@ export type AsignacionPlazasAnual = Record<PlanAnioKey, number>;
 // [departamento][especialidadId] -> { 2027..2031 }
 export type PlanPlazasMap = Record<string, Record<string, AsignacionPlazasAnual>>;
 
+export interface EspMetaEntry {
+  esfm?: string;
+  esfms?: string[];
+  color?: string;
+}
+
+// [`${departamento}__${especialidadId}`] -> { esfms, color }
+export type EspMetaMap = Record<string, EspMetaEntry>;
+
 export interface NecesidadSnapshotRow {
   departamento: string;
   especialidadId: number;
@@ -45,6 +54,7 @@ interface ConfigDocRow {
   };
   convocatorias_state?: {
     planPlazas?: PlanPlazasMap;
+    espMeta?: EspMetaMap;
     savedAt?: string;
   };
   updated_at?: string;
@@ -84,6 +94,37 @@ function sanitizePlanMap(raw: unknown): PlanPlazasMap {
   return clean;
 }
 
+const VALID_COLORS = new Set(['default', 'emerald', 'amber', 'sky', 'purple', 'rose']);
+
+function sanitizeEspMetaMap(raw: unknown): EspMetaMap {
+  if (!raw || typeof raw !== 'object') return {};
+  const clean: EspMetaMap = {};
+  for (const [key, val] of Object.entries(raw as Record<string, unknown>)) {
+    if (!val || typeof val !== 'object') continue;
+    const entry = val as Record<string, unknown>;
+    const esfms = Array.isArray(entry.esfms)
+      ? Array.from(
+          new Set(
+            entry.esfms.filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+          )
+        )
+      : typeof entry.esfm === 'string' && entry.esfm.trim().length > 0
+        ? [entry.esfm.trim()]
+        : [];
+    const color =
+      typeof entry.color === 'string' && VALID_COLORS.has(entry.color)
+        ? entry.color
+        : 'default';
+    if (esfms.length > 0 || color !== 'default') {
+      clean[key] = {
+        ...(esfms.length > 0 ? { esfms } : {}),
+        ...(color !== 'default' ? { color } : {}),
+      };
+    }
+  }
+  return clean;
+}
+
 export async function GET() {
   if (!isSupabaseConfigured()) {
     return NextResponse.json({
@@ -118,6 +159,7 @@ export async function GET() {
       ok: true,
       configured: true,
       planPlazas: sanitizePlanMap(doc?.convocatorias_state?.planPlazas),
+      espMeta: sanitizeEspMetaMap(doc?.convocatorias_state?.espMeta),
       necesidadesSnapshot: doc?.balance_config?.necesidadesSnapshot ?? [],
       configSnapshot: doc?.balance_config?.config ?? null,
       necesidadesSavedAt: doc?.balance_config?.savedAt ?? null,
@@ -145,6 +187,7 @@ export async function PUT(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       planPlazas?: PlanPlazasMap;
+      espMeta?: EspMetaMap;
       necesidadesSnapshot?: NecesidadSnapshotRow[];
       config?: Record<string, unknown>;
     };
@@ -167,6 +210,11 @@ export async function PUT(req: NextRequest) {
         ? sanitizePlanMap(body.planPlazas)
         : sanitizePlanMap(existingDoc?.convocatorias_state?.planPlazas);
 
+    const nextEspMeta =
+      body.espMeta !== undefined
+        ? sanitizeEspMetaMap(body.espMeta)
+        : sanitizeEspMetaMap(existingDoc?.convocatorias_state?.espMeta);
+
     const nextBalanceConfig =
       body.necesidadesSnapshot !== undefined
         ? {
@@ -181,6 +229,7 @@ export async function PUT(req: NextRequest) {
       balance_config: nextBalanceConfig,
       convocatorias_state: {
         planPlazas: nextPlanPlazas,
+        espMeta: nextEspMeta,
         savedAt: nowIso,
       },
       updated_at: nowIso,
