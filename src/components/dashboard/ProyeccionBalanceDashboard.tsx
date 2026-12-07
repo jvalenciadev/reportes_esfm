@@ -607,8 +607,8 @@ export function ProyeccionBalanceDashboard({
                 type="button"
                 onClick={() => setViewMode('departamentos')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'departamentos'
-                    ? 'bg-[#c9a751] text-[#0f172a] shadow-xs'
-                    : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#c9a751] text-[#0f172a] shadow-xs'
+                  : 'text-slate-300 hover:text-white'
                   }`}
               >
                 <Building2 className="w-3.5 h-3.5" />
@@ -618,8 +618,8 @@ export function ProyeccionBalanceDashboard({
                 type="button"
                 onClick={() => setViewMode('especialidades')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'especialidades'
-                    ? 'bg-[#c9a751] text-[#0f172a] shadow-xs'
-                    : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#c9a751] text-[#0f172a] shadow-xs'
+                  : 'text-slate-300 hover:text-white'
                   }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -629,8 +629,8 @@ export function ProyeccionBalanceDashboard({
                 type="button"
                 onClick={() => setViewMode('plazas')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${viewMode === 'plazas'
-                    ? 'bg-[#c9a751] text-[#0f172a] shadow-xs'
-                    : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#c9a751] text-[#0f172a] shadow-xs'
+                  : 'text-slate-300 hover:text-white'
                   }`}
               >
                 <Database className="w-3.5 h-3.5" />
@@ -674,8 +674,8 @@ export function ProyeccionBalanceDashboard({
               type="button"
               onClick={() => setActiveDepto('TODOS')}
               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${activeDepto === 'TODOS' || activeDepto === 'NACIONAL'
-                  ? 'bg-white text-[#0f2942] shadow-xs'
-                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                ? 'bg-white text-[#0f2942] shadow-xs'
+                : 'bg-white/10 text-slate-200 hover:bg-white/20'
                 }`}
             >
               NACIONAL
@@ -686,8 +686,8 @@ export function ProyeccionBalanceDashboard({
                 type="button"
                 onClick={() => setActiveDepto(dep.departamento)}
                 className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${activeDepto === dep.departamento
-                    ? 'bg-white text-[#0f2942] shadow-xs'
-                    : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                  ? 'bg-white text-[#0f2942] shadow-xs'
+                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
                   }`}
               >
                 {dep.etiqueta}
@@ -703,8 +703,8 @@ export function ProyeccionBalanceDashboard({
                   type="button"
                   onClick={() => setLocalNivel(niv.id)}
                   className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all cursor-pointer ${activeNivel === niv.id
-                      ? 'bg-[#c9a751] text-[#0f172a]'
-                      : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                    ? 'bg-[#c9a751] text-[#0f172a]'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
                     }`}
                 >
                   {niv.label}
@@ -755,8 +755,8 @@ export function ProyeccionBalanceDashboard({
 
           <div
             className={`rounded-2xl p-4 border ${net2031 > 0
-                ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/70'
-                : 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/70'
+              ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/70'
+              : 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/70'
               }`}
           >
             <span
@@ -884,16 +884,16 @@ export function ProyeccionBalanceDashboard({
                       <div className="flex flex-col items-center justify-end h-full flex-1 max-w-[26px]">
                         <span
                           className={`text-[9px] font-black tabular-nums mb-0.5 ${row.necesidadNeta > 0
-                              ? 'text-[#c55a11] dark:text-orange-300'
-                              : 'text-emerald-700 dark:text-emerald-300'
+                            ? 'text-[#c55a11] dark:text-orange-300'
+                            : 'text-emerald-700 dark:text-emerald-300'
                             }`}
                         >
                           {fmt(row.necesidadNeta)}
                         </span>
                         <div
                           className={`w-full rounded-t-md transition-all duration-300 ${row.necesidadNeta > 0
-                              ? 'bg-[#c55a11] dark:bg-orange-500'
-                              : 'bg-emerald-500 dark:bg-emerald-400'
+                            ? 'bg-[#c55a11] dark:bg-orange-500'
+                            : 'bg-emerald-500 dark:bg-emerald-400'
                             }`}
                           style={{ height: `${hNeta}%` }}
                           title={`Necesidad Neta ${yr}: ${fmt(row.necesidadNeta)}`}
@@ -939,8 +939,8 @@ export function ProyeccionBalanceDashboard({
                       setViewMode('especialidades');
                     }}
                     className={`w-full text-left p-2 rounded-xl border transition-all cursor-pointer ${isSelected
-                        ? 'bg-amber-50/90 dark:bg-amber-950/30 border-[#c9a751] ring-1 ring-[#c9a751]/50'
-                        : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'bg-amber-50/90 dark:bg-amber-950/30 border-[#c9a751] ring-1 ring-[#c9a751]/50'
+                      : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                       }`}
                   >
                     <div className="flex items-center justify-between text-[11px] mb-1">
@@ -954,8 +954,8 @@ export function ProyeccionBalanceDashboard({
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded font-black ${y31.necesidadNeta > 0
-                              ? 'bg-[#c55a11] text-white'
-                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            ? 'bg-[#c55a11] text-white'
+                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                             }`}
                         >
                           Neta: {y31.necesidadNeta > 0 ? `+${fmt(y31.necesidadNeta)}` : fmt(y31.necesidadNeta)}
@@ -1047,8 +1047,8 @@ export function ProyeccionBalanceDashboard({
                           setViewMode('especialidades');
                         }}
                         className={`cursor-pointer transition-colors ${isSelected
-                            ? 'ring-2 ring-inset ring-[#c9a751]'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                          ? 'ring-2 ring-inset ring-[#c9a751]'
+                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                           }`}
                       >
                         <td className="py-2 px-3 font-black text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 sticky left-0 z-10">
@@ -1066,12 +1066,12 @@ export function ProyeccionBalanceDashboard({
                               </td>
                               <td
                                 className={`py-2 px-2 text-right tabular-nums font-black border border-slate-200 dark:border-slate-700 ${yr === 2031
-                                    ? c.necesidadNeta > 0
-                                      ? 'bg-[#c55a11] text-white'
-                                      : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200'
-                                    : c.necesidadNeta > 0
-                                      ? 'bg-pink-50/80 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200'
-                                      : 'bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-300'
+                                  ? c.necesidadNeta > 0
+                                    ? 'bg-[#c55a11] text-white'
+                                    : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200'
+                                  : c.necesidadNeta > 0
+                                    ? 'bg-pink-50/80 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200'
+                                    : 'bg-emerald-50/70 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-300'
                                   }`}
                               >
                                 {fmt(c.necesidadNeta)}
@@ -1138,8 +1138,8 @@ export function ProyeccionBalanceDashboard({
                       </div>
                       <span
                         className={`px-2 py-1 rounded-lg text-xs font-black tabular-nums shrink-0 ${y31.necesidadNeta > 0
-                            ? 'bg-[#c55a11] text-white'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          ? 'bg-[#c55a11] text-white'
+                          : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                           }`}
                       >
                         {y31.necesidadNeta > 0 ? `+${fmt(y31.necesidadNeta)}` : fmt(y31.necesidadNeta)}
@@ -1207,12 +1207,12 @@ export function ProyeccionBalanceDashboard({
                               </td>
                               <td
                                 className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${yr === 2031
-                                    ? cell.necesidadNeta > 0
-                                      ? 'bg-[#c55a11] text-white'
-                                      : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200'
-                                    : cell.necesidadNeta > 0
-                                      ? 'bg-pink-50 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200'
-                                      : 'bg-emerald-50 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-300'
+                                  ? cell.necesidadNeta > 0
+                                    ? 'bg-[#c55a11] text-white'
+                                    : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200'
+                                  : cell.necesidadNeta > 0
+                                    ? 'bg-pink-50 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/25 text-emerald-800 dark:text-emerald-300'
                                   }`}
                               >
                                 {fmt(cell.necesidadNeta)}
@@ -1340,7 +1340,7 @@ export function ProyeccionBalanceDashboard({
                         rowSpan={2}
                         className="py-2.5 px-2.5 text-left font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 min-w-[215px]"
                       >
-                        ESFM QUE DICTA
+                        ESFM A ASIGNAR
                       </th>
                       <th className="py-2 px-2 text-center font-black uppercase text-[10px] bg-amber-100/90 dark:bg-slate-800 text-slate-900 dark:text-[#f1d07c] border border-slate-300 dark:border-slate-700">
                         {activeTerritorySeries?.etiqueta} · APERTURA PLAZAS
@@ -1484,10 +1484,10 @@ export function ProyeccionBalanceDashboard({
                           </td>
                           <td
                             className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${rowColor !== 'default'
-                                ? `${rowBgClass} text-slate-900 dark:text-white`
-                                : need2031 > 0
-                                  ? 'bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-amber-100'
-                                  : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                              ? `${rowBgClass} text-slate-900 dark:text-white`
+                              : need2031 > 0
+                                ? 'bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-amber-100'
+                                : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
                               }`}
                           >
                             {fmt(need2031)}
@@ -1527,18 +1527,18 @@ export function ProyeccionBalanceDashboard({
 
                           <td
                             className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${rowColor !== 'default'
-                                ? `${rowBgClass} text-slate-900 dark:text-white`
-                                : 'bg-indigo-50/80 dark:bg-indigo-950/30 text-indigo-950 dark:text-indigo-200'
+                              ? `${rowBgClass} text-slate-900 dark:text-white`
+                              : 'bg-indigo-50/80 dark:bg-indigo-950/30 text-indigo-950 dark:text-indigo-200'
                               }`}
                           >
                             {fmt(totalAsignado)}
                           </td>
                           <td
                             className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${rowColor !== 'default'
-                                ? `${rowBgClass} ${need2031 <= 0 || saldo <= 0 ? 'text-emerald-950 dark:text-emerald-200' : 'text-[#9a3412] dark:text-orange-200'}`
-                                : need2031 <= 0 || saldo <= 0
-                                  ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-                                  : 'bg-orange-100 text-[#c55a11] dark:bg-orange-950/60 dark:text-orange-300'
+                              ? `${rowBgClass} ${need2031 <= 0 || saldo <= 0 ? 'text-emerald-950 dark:text-emerald-200' : 'text-[#9a3412] dark:text-orange-200'}`
+                              : need2031 <= 0 || saldo <= 0
+                                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                : 'bg-orange-100 text-[#c55a11] dark:bg-orange-950/60 dark:text-orange-300'
                               }`}
                           >
                             {need2031 <= 0
