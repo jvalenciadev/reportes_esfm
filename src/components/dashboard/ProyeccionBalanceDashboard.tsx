@@ -16,8 +16,14 @@ import {
   TrendingDown,
   TrendingUp,
   ClipboardCheck,
+  FileText,
   X,
 } from 'lucide-react';
+import {
+  exportPlanGestionExcel,
+  exportPlanGestionPdf,
+  formatCriteriosDetallePdf,
+} from '@/lib/exportPlanGestionPdf';
 import { AnioCorteEsfm, BalanceSimConfig } from '@/lib/balanceConfig';
 import {
   BALANCE_SERIES_ANIOS,
@@ -268,6 +274,7 @@ export function ProyeccionBalanceDashboard({
   const [necesidadesSavedAt, setNecesidadesSavedAt] = useState<string | null>(null);
   const [espMetaMap, setEspMetaMap] = useState<Record<string, EspMetaEntry>>({});
   const [evalModal, setEvalModal] = useState<EvalModalState | null>(null);
+  const [exportYear, setExportYear] = useState<PlanAnioKey>('2027');
   const saveTimerRef = useRef<number | null>(null);
   const planPlazasRef = useRef<PlanPlazasMap>({});
 
@@ -1386,6 +1393,101 @@ export function ProyeccionBalanceDashboard({
                     </button>
                   </>
                 )}
+                {(() => {
+                  const buildPlanExportRows = () => {
+                    const isNac = activeDepto === 'TODOS' || activeDepto === 'NACIONAL';
+                    const rowsAll = filteredEspecialidades.map((esp) => {
+                      const alloc = getEspPlazaRow(esp.especialidadId);
+                      const deptosToScan = isNac
+                        ? (payload?.departamentos.map((d) => d.departamento) ?? [])
+                        : [activeDepto];
+                      const esfmEntries: Array<{
+                        esfmName: string;
+                        puntaje: string;
+                        detalleCriterios: string;
+                        criteriosValores: [string, string, string, string, string];
+                      }> = [];
+                      for (const dep of deptosToScan) {
+                        const meta = espMetaMap[`${dep}__${esp.especialidadId}`];
+                        if (!meta) continue;
+                        const list: string[] = Array.isArray(meta.esfms)
+                          ? meta.esfms
+                          : meta.esfm
+                            ? [meta.esfm]
+                            : [];
+                        for (const esfmName of list) {
+                          const fmtCrit = formatCriteriosDetallePdf(meta.evaluaciones?.[esfmName]);
+                          esfmEntries.push({
+                            esfmName: isNac ? `${dep} · ${esfmName}` : esfmName,
+                            puntaje: fmtCrit.puntaje,
+                            detalleCriterios: fmtCrit.detalle,
+                            criteriosValores: fmtCrit.criteriosValores,
+                          });
+                        }
+                      }
+                      return {
+                        departamento: activeTerritorySeries?.etiqueta ?? activeDepto,
+                        especialidad: esp.nombre,
+                        necesidadNeta2031: esp.porAnio[2031].necesidadNeta,
+                        plazasAnio: alloc[exportYear] ?? 0,
+                        esfms: esfmEntries,
+                      };
+                    });
+                    const rowsActivos = rowsAll.filter(
+                      (r) => r.plazasAnio > 0 || r.esfms.length > 0
+                    );
+                    return rowsActivos.length > 0 ? rowsActivos : rowsAll;
+                  };
+
+                  return (
+                    <div className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
+                      <select
+                        value={exportYear}
+                        onChange={(e) => setExportYear(e.target.value as PlanAnioKey)}
+                        className="px-2 py-1.5 text-xs font-black bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border-r border-slate-300 dark:border-slate-700 focus:outline-none cursor-pointer"
+                        aria-label="Año de gestión a exportar"
+                      >
+                        {PLAN_YEARS.map((yr) => (
+                          <option key={yr} value={yr} className="text-slate-900 bg-white">
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportPlanGestionPdf({
+                            anio: exportYear,
+                            territorioEtiqueta: activeTerritorySeries?.etiqueta ?? activeDepto,
+                            cupoPorPlaza: config.cupoPorPlaza,
+                            rows: buildPlanExportRows(),
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-black bg-rose-600 hover:bg-rose-700 text-white transition-all cursor-pointer"
+                        title={`Descargar PDF de Admisión ${exportYear}`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>PDF {exportYear}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportPlanGestionExcel({
+                            anio: exportYear,
+                            territorioEtiqueta: activeTerritorySeries?.etiqueta ?? activeDepto,
+                            cupoPorPlaza: config.cupoPorPlaza,
+                            rows: buildPlanExportRows(),
+                          })
+                        }
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer"
+                        title={`Descargar Excel (CSV) de Admisión ${exportYear}`}
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5" />
+                        <span>Excel {exportYear}</span>
+                      </button>
+                    </div>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => persistPlanToDb(planPlazas, true)}
