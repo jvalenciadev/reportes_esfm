@@ -74,6 +74,7 @@ export function exportPlanGestionPdf(params: ExportPlanGestionParams): void {
   const { anio, territorioEtiqueta, cupoPorPlaza, rows } = params;
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
   const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
   const marginX = 14;
   const contentWidth = pageWidth - marginX * 2;
   const fmt = (n: number) => n.toLocaleString('es-BO');
@@ -108,102 +109,158 @@ export function exportPlanGestionPdf(params: ExportPlanGestionParams): void {
   // Resumen rapido
   const totalPlazasAnio = rows.reduce((s, r) => s + r.plazasAnio, 0);
   const totalEsfmsAsignadas = rows.reduce((s, r) => s + r.esfms.length, 0);
-  const totalEspsConPlazas = rows.filter((r) => r.plazasAnio > 0).length;
 
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.text(
-    `Especialidades incluidas: ${fmt(rows.length)} (${fmt(totalEspsConPlazas)} con cupo en ${anio})   |   Total plazas ${anio}: ${fmt(totalPlazasAnio)}   |   ESFM asignadas: ${fmt(totalEsfmsAsignadas)}`,
+    `Especialidades con asignacion en ${anio}: ${fmt(rows.length)}   |   Total plazas ${anio}: ${fmt(totalPlazasAnio)}   |   ESFM asignadas: ${fmt(totalEsfmsAsignadas)}`,
     marginX,
     34
   );
 
-  // Construir filas planas (una fila por especialidad x ESFM, o especialidad sin ESFM)
-  const bodyRows: Array<Array<string>> = [];
-  rows.forEach((r, idx) => {
-    if (r.esfms.length === 0) {
-      bodyRows.push([
-        String(idx + 1),
-        r.especialidad,
-        fmt(r.necesidadNeta2031),
-        fmt(r.plazasAnio),
-        'Sin ESFM asignada',
-        '-',
-        'Sin evaluacion de criterios',
-      ]);
-      return;
+  let y = 39;
+
+  if (rows.length === 0) {
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(9.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(
+      `No existen especialidades con asignacion de plazas (> 0) para la gestion ${anio}.`,
+      marginX,
+      y + 4
+    );
+    const slug = territorioEtiqueta.toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    doc.save(`plan_admision_${anio}_${slug}.pdf`);
+    return;
+  }
+
+  // Agrupar y ordenar por departamento
+  const grouped = new Map<string, PlanGestionPdfRow[]>();
+  for (const r of rows) {
+    const dep = r.departamento || territorioEtiqueta;
+    const list = grouped.get(dep) ?? [];
+    list.push(r);
+    grouped.set(dep, list);
+  }
+  const sortedDeptos = Array.from(grouped.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es'));
+
+  for (const [deptoName, deptoRows] of sortedDeptos) {
+    deptoRows.sort((a, b) => a.especialidad.localeCompare(b.especialidad, 'es'));
+
+    if (y + 26 > pageHeight - 14) {
+      doc.addPage();
+      y = 14;
     }
 
-    r.esfms.forEach((ef, efIdx) => {
-      bodyRows.push([
-        efIdx === 0 ? String(idx + 1) : '',
-        efIdx === 0 ? r.especialidad : '',
-        efIdx === 0 ? fmt(r.necesidadNeta2031) : '',
-        efIdx === 0 ? fmt(r.plazasAnio) : '',
-        ef.esfmName,
-        ef.puntaje,
-        ef.detalleCriterios,
-      ]);
-    });
-  });
+    const deptoPlazas = deptoRows.reduce((s, r) => s + r.plazasAnio, 0);
+    const deptoEsfms = deptoRows.reduce((s, r) => s + r.esfms.length, 0);
 
-  autoTable(doc, {
-    startY: 38,
-    margin: { top: 14, bottom: 14, left: marginX, right: marginX },
-    tableWidth: contentWidth,
-    theme: 'grid',
-    styles: {
-      fontSize: 7.3,
-      cellPadding: 1.8,
-      valign: 'middle',
-      overflow: 'linebreak',
-      textColor: [15, 23, 42],
-      lineColor: [203, 213, 225],
-    },
-    headStyles: {
-      fillColor: [15, 41, 66],
-      textColor: [255, 255, 255],
-      fontStyle: 'bold',
-      fontSize: 7.2,
-      halign: 'center',
-    },
-    columnStyles: {
-      0: { cellWidth: 9, halign: 'center' },
-      1: { cellWidth: 54, halign: 'left', fontStyle: 'bold' },
-      2: { cellWidth: 18, halign: 'center' },
-      3: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
-      4: { cellWidth: 46, halign: 'left', fontStyle: 'bold' },
-      5: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
-      6: { cellWidth: contentWidth - 161, halign: 'left' },
-    },
-    head: [[
-      'N°',
-      'ESPECIALIDAD OFICIAL (SEP)',
-      'NEC. 2031',
-      `PLAZAS ${anio}`,
-      'ESFM A ASIGNAR',
-      'PUNTAJE',
-      'CRITERIOS DE ASIGNACION (1-5)',
-    ]],
-    body: bodyRows,
-    foot: [[
-      '',
-      `TOTAL ${territorioEtiqueta} (${anio})`,
-      '',
-      fmt(totalPlazasAnio),
-      `${fmt(totalEsfmsAsignadas)} ESFM(s)`,
-      '',
-      '',
-    ]],
-    footStyles: {
-      fillColor: [241, 245, 249],
-      textColor: [15, 41, 66],
-      fontStyle: 'bold',
-      fontSize: 7.5,
-      halign: 'center',
-    },
-  });
+    // Banda separadora de departamento
+    doc.setFillColor(241, 245, 249);
+    doc.setDrawColor(203, 213, 225);
+    doc.rect(marginX, y, contentWidth, 6.5, 'FD');
+    doc.setTextColor(15, 41, 66);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text(`DEPARTAMENTO: ${deptoName}`, marginX + 3, y + 4.4);
+    doc.setFontSize(7.8);
+    doc.text(
+      `Esp.: ${fmt(deptoRows.length)}  |  Plazas ${anio}: ${fmt(deptoPlazas)}  |  ESFM: ${fmt(deptoEsfms)}`,
+      marginX + contentWidth - 3,
+      y + 4.4,
+      { align: 'right' }
+    );
+    y += 7.5;
+
+    const bodyRows: Array<Array<string>> = [];
+    deptoRows.forEach((r, idx) => {
+      if (r.esfms.length === 0) {
+        bodyRows.push([
+          String(idx + 1),
+          r.especialidad,
+          fmt(r.necesidadNeta2031),
+          fmt(r.plazasAnio),
+          'Sin ESFM asignada',
+          '-',
+          'Sin evaluacion de criterios',
+        ]);
+        return;
+      }
+
+      r.esfms.forEach((ef, efIdx) => {
+        bodyRows.push([
+          efIdx === 0 ? String(idx + 1) : '',
+          efIdx === 0 ? r.especialidad : '',
+          efIdx === 0 ? fmt(r.necesidadNeta2031) : '',
+          efIdx === 0 ? fmt(r.plazasAnio) : '',
+          ef.esfmName,
+          ef.puntaje,
+          ef.detalleCriterios,
+        ]);
+      });
+    });
+
+    autoTable(doc, {
+      startY: y,
+      margin: { top: 14, bottom: 14, left: marginX, right: marginX },
+      tableWidth: contentWidth,
+      theme: 'grid',
+      styles: {
+        fontSize: 7.2,
+        cellPadding: 1.7,
+        valign: 'middle',
+        overflow: 'linebreak',
+        textColor: [15, 23, 42],
+        lineColor: [203, 213, 225],
+      },
+      headStyles: {
+        fillColor: [15, 41, 66],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.1,
+        halign: 'center',
+      },
+      columnStyles: {
+        0: { cellWidth: 9, halign: 'center' },
+        1: { cellWidth: 54, halign: 'left', fontStyle: 'bold' },
+        2: { cellWidth: 18, halign: 'center' },
+        3: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
+        4: { cellWidth: 46, halign: 'left', fontStyle: 'bold' },
+        5: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
+        6: { cellWidth: contentWidth - 161, halign: 'left' },
+      },
+      head: [[
+        'N°',
+        'ESPECIALIDAD OFICIAL (SEP)',
+        'NEC. 2031',
+        `PLAZAS ${anio}`,
+        'ESFM A ASIGNAR',
+        'PUNTAJE',
+        'CRITERIOS DE ASIGNACION (1-5)',
+      ]],
+      body: bodyRows,
+      foot: [[
+        '',
+        `SUBTOTAL ${deptoName}`,
+        '',
+        fmt(deptoPlazas),
+        `${fmt(deptoEsfms)} ESFM(s)`,
+        '',
+        '',
+      ]],
+      footStyles: {
+        fillColor: [241, 245, 249],
+        textColor: [15, 41, 66],
+        fontStyle: 'bold',
+        fontSize: 7.4,
+        halign: 'center',
+      },
+    });
+
+    const lastY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY;
+    y = (lastY ?? y + 20) + 5;
+  }
 
   const slug = territorioEtiqueta.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   doc.save(`plan_admision_${anio}_${slug}.pdf`);

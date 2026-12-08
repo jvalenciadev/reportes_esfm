@@ -1396,47 +1396,67 @@ export function ProyeccionBalanceDashboard({
                 {(() => {
                   const buildPlanExportRows = () => {
                     const isNac = activeDepto === 'TODOS' || activeDepto === 'NACIONAL';
-                    const rowsAll = filteredEspecialidades.map((esp) => {
-                      const alloc = getEspPlazaRow(esp.especialidadId);
-                      const deptosToScan = isNac
-                        ? (payload?.departamentos.map((d) => d.departamento) ?? [])
-                        : [activeDepto];
-                      const esfmEntries: Array<{
+                    const q = searchQuery.trim().toLowerCase();
+                    const deptList = isNac
+                      ? [...(payload?.departamentos ?? [])].sort((a, b) =>
+                          a.departamento.localeCompare(b.departamento, 'es')
+                        )
+                      : payload?.departamentos.filter((d) => d.departamento === activeDepto) ?? [];
+
+                    const out: Array<{
+                      departamento: string;
+                      especialidad: string;
+                      necesidadNeta2031: number;
+                      plazasAnio: number;
+                      esfms: Array<{
                         esfmName: string;
                         puntaje: string;
                         detalleCriterios: string;
                         criteriosValores: [string, string, string, string, string];
-                      }> = [];
-                      for (const dep of deptosToScan) {
-                        const meta = espMetaMap[`${dep}__${esp.especialidadId}`];
-                        if (!meta) continue;
-                        const list: string[] = Array.isArray(meta.esfms)
+                      }>;
+                    }> = [];
+
+                    for (const dept of deptList) {
+                      const sortedEsps = [...dept.especialidades]
+                        .filter((esp) => {
+                          if (activeNivel !== 'TODOS' && esp.nivelCodigo !== activeNivel) return false;
+                          if (q && !esp.nombre.toLowerCase().includes(q)) return false;
+                          return true;
+                        })
+                        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+                      for (const esp of sortedEsps) {
+                        const plazasAnio =
+                          planPlazas[dept.departamento]?.[String(esp.especialidadId)]?.[exportYear] ?? 0;
+                        if (plazasAnio <= 0) continue;
+
+                        const meta = espMetaMap[`${dept.departamento}__${esp.especialidadId}`];
+                        const list: string[] = Array.isArray(meta?.esfms)
                           ? meta.esfms
-                          : meta.esfm
+                          : meta?.esfm
                             ? [meta.esfm]
                             : [];
-                        for (const esfmName of list) {
-                          const fmtCrit = formatCriteriosDetallePdf(meta.evaluaciones?.[esfmName]);
-                          esfmEntries.push({
-                            esfmName: isNac ? `${dep} · ${esfmName}` : esfmName,
+                        const esfmEntries = list.map((esfmName) => {
+                          const fmtCrit = formatCriteriosDetallePdf(meta?.evaluaciones?.[esfmName]);
+                          return {
+                            esfmName,
                             puntaje: fmtCrit.puntaje,
                             detalleCriterios: fmtCrit.detalle,
                             criteriosValores: fmtCrit.criteriosValores,
-                          });
-                        }
+                          };
+                        });
+
+                        out.push({
+                          departamento: dept.etiqueta || dept.departamento,
+                          especialidad: esp.nombre,
+                          necesidadNeta2031: esp.porAnio[2031].necesidadNeta,
+                          plazasAnio,
+                          esfms: esfmEntries,
+                        });
                       }
-                      return {
-                        departamento: activeTerritorySeries?.etiqueta ?? activeDepto,
-                        especialidad: esp.nombre,
-                        necesidadNeta2031: esp.porAnio[2031].necesidadNeta,
-                        plazasAnio: alloc[exportYear] ?? 0,
-                        esfms: esfmEntries,
-                      };
-                    });
-                    const rowsActivos = rowsAll.filter(
-                      (r) => r.plazasAnio > 0 || r.esfms.length > 0
-                    );
-                    return rowsActivos.length > 0 ? rowsActivos : rowsAll;
+                    }
+
+                    return out;
                   };
 
                   return (
