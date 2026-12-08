@@ -1459,6 +1459,50 @@ export function ProyeccionBalanceDashboard({
                     return out;
                   };
 
+                  const buildCentralizadorData = () => {
+                    const isNac = activeDepto === 'TODOS' || activeDepto === 'NACIONAL';
+                    const q = searchQuery.trim().toLowerCase();
+                    const deptList = isNac
+                      ? [...(payload?.departamentos ?? [])].sort((a, b) =>
+                          a.departamento.localeCompare(b.departamento, 'es')
+                        )
+                      : payload?.departamentos.filter((d) => d.departamento === activeDepto) ?? [];
+
+                    const departamentos = deptList.map((d) => ({
+                      key: d.departamento,
+                      label: d.etiqueta || d.departamento,
+                    }));
+
+                    const baseEsps = [...(activeTerritorySeries?.especialidades ?? [])]
+                      .filter((esp) => {
+                        if (activeNivel !== 'TODOS' && esp.nivelCodigo !== activeNivel) return false;
+                        if (q && !esp.nombre.toLowerCase().includes(q)) return false;
+                        return true;
+                      });
+
+                    const rows = baseEsps.map((esp) => {
+                      const porDepto: Record<string, number> = {};
+                      let totalAsignado = 0;
+                      for (const d of deptList) {
+                        const val =
+                          planPlazas[d.departamento]?.[String(esp.especialidadId)]?.[exportYear] ?? 0;
+                        porDepto[d.departamento] = val;
+                        totalAsignado += val;
+                      }
+                      const necesidadNeta2031 = esp.porAnio[2031].necesidadNeta;
+                      const saldo = necesidadNeta2031 > 0 ? necesidadNeta2031 - totalAsignado : 0;
+                      return {
+                        especialidad: esp.nombre,
+                        necesidadNeta2031,
+                        porDepto,
+                        totalAsignado,
+                        saldo,
+                      };
+                    });
+
+                    return { departamentos, rows };
+                  };
+
                   return (
                     <div className="inline-flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
                       <select
@@ -1497,10 +1541,11 @@ export function ProyeccionBalanceDashboard({
                             territorioEtiqueta: activeTerritorySeries?.etiqueta ?? activeDepto,
                             cupoPorPlaza: config.cupoPorPlaza,
                             rows: buildPlanExportRows(),
+                            centralizador: buildCentralizadorData(),
                           })
                         }
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white transition-all cursor-pointer"
-                        title={`Descargar Excel (CSV) de Admisión ${exportYear}`}
+                        title={`Descargar Excel Centralizador + Criterios de Admisión ${exportYear}`}
                       >
                         <FileSpreadsheet className="w-3.5 h-3.5" />
                         <span>Excel {exportYear}</span>

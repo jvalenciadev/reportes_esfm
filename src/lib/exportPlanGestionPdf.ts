@@ -15,11 +15,25 @@ export interface PlanGestionPdfRow {
   }>;
 }
 
+export interface CentralizadorRow {
+  especialidad: string;
+  necesidadNeta2031: number;
+  porDepto: Record<string, number>;
+  totalAsignado: number;
+  saldo: number;
+}
+
+export interface CentralizadorData {
+  departamentos: Array<{ key: string; label: string }>;
+  rows: CentralizadorRow[];
+}
+
 export interface ExportPlanGestionParams {
   anio: PlanAnioKey;
   territorioEtiqueta: string;
   cupoPorPlaza: number;
   rows: PlanGestionPdfRow[];
+  centralizador?: CentralizadorData;
 }
 
 const CRITERIOS_LABELS: ReadonlyArray<{ key: string; short: string }> = [
@@ -266,19 +280,100 @@ export function exportPlanGestionPdf(params: ExportPlanGestionParams): void {
   doc.save(`plan_admision_${anio}_${slug}.pdf`);
 }
 
-function escapeCsvCell(value: string | number): string {
-  const str = String(value ?? '');
-  if (str.includes(';') || str.includes('"') || str.includes('\n')) {
-    return `"${str.replace(/"/g, '""')}"`;
-  }
-  return str;
+function escapeXml(value: string | number): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function xmlCell(value: string | number, styleId = 'Default', type?: 'String' | 'Number'): string {
+  const inferredType = type ?? (typeof value === 'number' && Number.isFinite(value) ? 'Number' : 'String');
+  return `<Cell ss:StyleID="${styleId}"><Data ss:Type="${inferredType}">${escapeXml(value)}</Data></Cell>`;
 }
 
 export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
-  const { anio, territorioEtiqueta, rows } = params;
-  const headers = [
+  const { anio, territorioEtiqueta, rows, centralizador } = params;
+
+  // ── Hoja 1: CENTRALIZADOR ────────────────────────────────────────────────
+  let centralizadorSheetXml = '';
+  if (centralizador && centralizador.departamentos.length > 0) {
+    const deptos = centralizador.departamentos;
+    const totNeed = centralizador.rows.reduce((s, r) => s + r.necesidadNeta2031, 0);
+    const totPorDepto: Record<string, number> = {};
+    for (const d of deptos) totPorDepto[d.key] = 0;
+    let totAsig = 0;
+    let totSaldo = 0;
+
+    const dataRowsXml = centralizador.rows
+      .map((r, idx) => {
+        for (const d of deptos) {
+          totPorDepto[d.key] += r.porDepto[d.key] ?? 0;
+        }
+        totAsig += r.totalAsignado;
+        totSaldo += r.saldo;
+
+        const saldoLabel =
+          r.necesidadNeta2031 <= 0
+            ? 'Cubierto'
+            : r.saldo <= 0
+              ? `Cubierto (${Math.abs(r.saldo)} ext.)`
+              : `Faltan ${r.saldo}`;
+
+        return `<Row>${[
+          xmlCell(idx + 1, 'Center', 'Number'),
+          xmlCell(r.especialidad, 'BoldLeft', 'String'),
+          xmlCell(r.necesidadNeta2031, 'Num', 'Number'),
+          ...deptos.map((d) => xmlCell(r.porDepto[d.key] ?? 0, 'Num', 'Number')),
+          xmlCell(r.totalAsignado, 'BoldNum', 'Number'),
+          xmlCell(saldoLabel, r.saldo > 0 ? 'WarnCenter' : 'OkCenter', 'String'),
+        ].join('')}</Row>`;
+      })
+      .join('');
+
+    const headerCells = [
+      xmlCell('N°', 'Header', 'String'),
+      xmlCell('ESPECIALIDAD OFICIAL (SEP)', 'Header', 'String'),
+      xmlCell('NECESIDAD NETA 2031', 'Header', 'String'),
+      ...deptos.map((d) => xmlCell(d.label, 'Header', 'String')),
+      xmlCell(`TOTAL ASIGNADO (${anio})`, 'Header', 'String'),
+      xmlCell('SALDO', 'Header', 'String'),
+    ].join('');
+
+    const totalRowCells = [
+      xmlCell('', 'TotalRow', 'String'),
+      xmlCell(`TOTAL FINAL APERTURA ${anio}`, 'TotalRow', 'String'),
+      xmlCell(totNeed, 'TotalNum', 'Number'),
+      ...deptos.map((d) => xmlCell(totPorDepto[d.key] ?? 0, 'TotalNum', 'Number')),
+      xmlCell(totAsig, 'TotalNum', 'Number'),
+      xmlCell(totSaldo === 0 ? 'Cubierto' : `Faltan ${totSaldo}`, 'TotalRow', 'String'),
+    ].join('');
+
+    centralizadorSheetXml = `
+    <Worksheet ss:Name="CENTRALIZADOR">
+      <Table>
+        <Column ss:Width="34"/>
+        <Column ss:Width="240"/>
+        <Column ss:Width="95"/>
+        ${deptos.map(() => '<Column ss:Width="76"/>').join('')}
+        <Column ss:Width="100"/>
+        <Column ss:Width="95"/>
+        <Row ss:Height="24">
+          <Cell ss:MergeAcross="${deptos.length + 4}" ss:StyleID="Title"><Data ss:Type="String">CENTRALIZADOR NACIONAL - APERTURA DE PLAZAS ${anio} (${territorioEtiqueta})</Data></Cell>
+        </Row>
+        <Row ss:Height="24">${headerCells}</Row>
+        ${dataRowsXml}
+        <Row ss:Height="22">${totalRowCells}</Row>
+      </Table>
+    </Worksheet>`;
+  }
+
+  // ── Hoja 2: DETALLE ESFM Y CRITERIOS ─────────────────────────────────────
+  const detalleHeaders = [
     'N°',
-    'Territorio',
+    'Departamento',
     'Especialidad Oficial (SEP)',
     'Necesidad Neta 2031',
     `Plazas ${anio}`,
@@ -291,61 +386,105 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
     '5. Techo de planillas y disponibilidad de ítems',
   ];
 
-  const lines: string[] = [headers.map(escapeCsvCell).join(';')];
-  rows.forEach((r, idx) => {
-    const depLabel = r.departamento || territorioEtiqueta;
-    if (r.esfms.length === 0) {
-      lines.push(
-        [
-          idx + 1,
-          depLabel,
-          r.especialidad,
-          r.necesidadNeta2031,
-          r.plazasAnio,
-          'Sin ESFM asignada',
-          '-',
-          'Sin eval.',
-          'Sin eval.',
-          'Sin eval.',
-          'Sin eval.',
-          'Sin eval.',
-        ]
-          .map(escapeCsvCell)
-          .join(';')
-      );
-      return;
-    }
-
-    r.esfms.forEach((ef, efIdx) => {
-      const vals = ef.criteriosValores ?? ['Sin eval.', 'Sin eval.', 'Sin eval.', 'Sin eval.', 'Sin eval.'];
-      lines.push(
-        [
-          efIdx === 0 ? idx + 1 : '',
-          depLabel,
-          r.especialidad,
-          efIdx === 0 ? r.necesidadNeta2031 : '',
-          efIdx === 0 ? r.plazasAnio : '',
-          ef.esfmName,
-          ef.puntaje,
-          vals[0],
-          vals[1],
-          vals[2],
-          vals[3],
-          vals[4],
-        ]
-          .map(escapeCsvCell)
-          .join(';')
-      );
-    });
+  const sortedRows = [...rows].sort((a, b) => {
+    const depCmp = (a.departamento || '').localeCompare(b.departamento || '', 'es');
+    return depCmp !== 0 ? depCmp : a.especialidad.localeCompare(b.especialidad, 'es');
   });
 
-  const csvContent = `\uFEFF${lines.join('\r\n')}`;
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const detalleBodyXml = sortedRows
+    .map((r, idx) => {
+      const depLabel = r.departamento || territorioEtiqueta;
+      if (r.esfms.length === 0) {
+        return `<Row>${[
+          xmlCell(idx + 1, 'Center', 'Number'),
+          xmlCell(depLabel, 'BoldLeft', 'String'),
+          xmlCell(r.especialidad, 'Default', 'String'),
+          xmlCell(r.necesidadNeta2031, 'Num', 'Number'),
+          xmlCell(r.plazasAnio, 'BoldNum', 'Number'),
+          xmlCell('Sin ESFM asignada', 'Default', 'String'),
+          xmlCell('-', 'Center', 'String'),
+          xmlCell('Sin eval.', 'Center', 'String'),
+          xmlCell('Sin eval.', 'Center', 'String'),
+          xmlCell('Sin eval.', 'Center', 'String'),
+          xmlCell('Sin eval.', 'Center', 'String'),
+          xmlCell('Sin eval.', 'Center', 'String'),
+        ].join('')}</Row>`;
+      }
+
+      return r.esfms
+        .map((ef, efIdx) => {
+          const vals = ef.criteriosValores ?? ['Sin eval.', 'Sin eval.', 'Sin eval.', 'Sin eval.', 'Sin eval.'];
+          return `<Row>${[
+            xmlCell(efIdx === 0 ? idx + 1 : '', 'Center', efIdx === 0 ? 'Number' : 'String'),
+            xmlCell(depLabel, 'BoldLeft', 'String'),
+            xmlCell(r.especialidad, 'Default', 'String'),
+            xmlCell(efIdx === 0 ? r.necesidadNeta2031 : '', 'Num', efIdx === 0 ? 'Number' : 'String'),
+            xmlCell(efIdx === 0 ? r.plazasAnio : '', 'BoldNum', efIdx === 0 ? 'Number' : 'String'),
+            xmlCell(ef.esfmName, 'BoldLeft', 'String'),
+            xmlCell(ef.puntaje, 'Center', 'String'),
+            xmlCell(vals[0], 'Center', 'String'),
+            xmlCell(vals[1], 'Center', 'String'),
+            xmlCell(vals[2], 'Center', 'String'),
+            xmlCell(vals[3], 'Center', 'String'),
+            xmlCell(vals[4], 'Center', 'String'),
+          ].join('')}</Row>`;
+        })
+        .join('');
+    })
+    .join('');
+
+  const detalleSheetXml = `
+  <Worksheet ss:Name="DETALLE_ESFM_CRITERIOS">
+    <Table>
+      <Column ss:Width="34"/>
+      <Column ss:Width="105"/>
+      <Column ss:Width="220"/>
+      <Column ss:Width="90"/>
+      <Column ss:Width="80"/>
+      <Column ss:Width="175"/>
+      <Column ss:Width="65"/>
+      <Column ss:Width="115"/>
+      <Column ss:Width="105"/>
+      <Column ss:Width="110"/>
+      <Column ss:Width="110"/>
+      <Column ss:Width="125"/>
+      <Row ss:Height="24">
+        <Cell ss:MergeAcross="11" ss:StyleID="Title"><Data ss:Type="String">DETALLE DE ASIGNACION POR ESFM Y CRITERIOS - GESTION ${anio}</Data></Cell>
+      </Row>
+      <Row ss:Height="24">${detalleHeaders.map((h) => xmlCell(h, 'Header', 'String')).join('')}</Row>
+      ${detalleBodyXml}
+    </Table>
+  </Worksheet>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+  xmlns:o="urn:schemas-microsoft-com:office:office"
+  xmlns:x="urn:schemas-microsoft-com:office:excel"
+  xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+  <Styles>
+    <Style ss:ID="Default"><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Size="10"/></Style>
+    <Style ss:ID="Title"><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Font ss:Bold="1" ss:Size="12" ss:Color="#FFFFFF"/><Interior ss:Color="#0F2942" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="Header"><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#94A3B8"/></Borders><Font ss:Bold="1" ss:Size="10" ss:Color="#FFFFFF"/><Interior ss:Color="#163A5C" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="Center"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Size="10"/></Style>
+    <Style ss:ID="BoldLeft"><Alignment ss:Horizontal="Left" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Bold="1" ss:Size="10"/></Style>
+    <Style ss:ID="Num"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Size="10"/><NumberFormat ss:Format="#,##0"/></Style>
+    <Style ss:ID="BoldNum"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Bold="1" ss:Size="10" ss:Color="#0F2942"/><Interior ss:Color="#EEF2FF" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0"/></Style>
+    <Style ss:ID="OkCenter"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Bold="1" ss:Size="10" ss:Color="#065F46"/><Interior ss:Color="#D1FAE5" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="WarnCenter"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#CBD5E1"/></Borders><Font ss:Bold="1" ss:Size="10" ss:Color="#9A3412"/><Interior ss:Color="#FFEDD5" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="TotalRow"><Alignment ss:Horizontal="Center" ss:Vertical="Center"/><Font ss:Bold="1" ss:Size="10" ss:Color="#F1D07C"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/></Style>
+    <Style ss:ID="TotalNum"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Font ss:Bold="1" ss:Size="10" ss:Color="#FFFFFF"/><Interior ss:Color="#0F172A" ss:Pattern="Solid"/><NumberFormat ss:Format="#,##0"/></Style>
+  </Styles>
+  ${centralizadorSheetXml}
+  ${detalleSheetXml}
+</Workbook>`;
+
+  const blob = new Blob([workbookXml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   const slug = territorioEtiqueta.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   a.href = url;
-  a.download = `plan_admision_${anio}_${slug}.csv`;
+  a.download = `plan_admision_${anio}_${slug}.xls`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
