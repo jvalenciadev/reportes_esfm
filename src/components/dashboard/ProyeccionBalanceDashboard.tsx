@@ -1398,30 +1398,30 @@ export function ProyeccionBalanceDashboard({
                     <tr>
                       <th
                         rowSpan={2}
-                        className="py-2.5 px-3 text-left font-black text-white bg-[#0f2942] dark:bg-slate-900 border border-slate-700 min-w-[250px] sticky left-0 z-10"
+                        className="py-2.5 px-3 text-left font-black text-slate-900 dark:text-white bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 min-w-[250px] sticky left-0 z-10"
                       >
                         ESPECIALIDAD OFICIAL (SEP)
                       </th>
                       <th
                         rowSpan={2}
-                        className="py-2.5 px-2.5 text-left font-black text-white bg-[#0f2942] dark:bg-slate-900 border border-slate-700 min-w-[235px]"
+                        className="py-2.5 px-2.5 text-left font-black text-slate-900 dark:text-white bg-slate-200 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 min-w-[235px]"
                       >
                         ESFM A ASIGNAR
                       </th>
-                      <th className="py-2 px-2 text-center font-black uppercase text-[10px] bg-[#163a5c] dark:bg-slate-800 text-[#f1d07c] border border-slate-700">
+                      <th className="py-2 px-2 text-center font-black uppercase text-[10px] bg-amber-100 dark:bg-slate-800 text-slate-900 dark:text-[#f1d07c] border border-slate-300 dark:border-slate-700">
                         {activeTerritorySeries?.etiqueta} · APERTURA PLAZAS
                       </th>
                       {PLAN_YEARS.map((yr) => (
                         <th
                           key={yr}
-                          className="py-2 px-2 text-center font-black text-xs bg-[#0f2942] dark:bg-slate-800 text-[#f1d07c] border border-slate-700"
+                          className="py-2 px-2 text-center font-black text-xs bg-amber-100 dark:bg-slate-800 text-slate-900 dark:text-[#f1d07c] border border-slate-300 dark:border-slate-700"
                         >
                           {yr}
                         </th>
                       ))}
                       <th
                         colSpan={2}
-                        className="py-2 px-2 text-center font-black uppercase text-[10px] bg-[#163a5c] dark:bg-slate-800 text-white border border-slate-700"
+                        className="py-2 px-2 text-center font-black uppercase text-[10px] bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700"
                       >
                         BALANCE COBERTURA 2031
                       </th>
