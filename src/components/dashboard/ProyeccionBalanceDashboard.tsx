@@ -15,6 +15,8 @@ import {
   Sparkles,
   TrendingDown,
   TrendingUp,
+  ClipboardCheck,
+  X,
 } from 'lucide-react';
 import { AnioCorteEsfm, BalanceSimConfig } from '@/lib/balanceConfig';
 import {
@@ -26,6 +28,8 @@ import {
 } from '@/lib/balanceNecesidadSeries';
 import type {
   AsignacionPlazasAnual,
+  CriterioEstado,
+  EsfmCriteriosEval,
   NecesidadSnapshotRow,
   PlanAnioKey,
   PlanPlazasMap,
@@ -42,6 +46,67 @@ interface EspMetaEntry {
   esfm?: string;
   esfms?: string[];
   color?: RowColorKey;
+  evaluaciones?: Record<string, EsfmCriteriosEval>;
+}
+
+const CRITERIOS_ASIGNACION: ReadonlyArray<{ key: string; label: string }> = [
+  { key: '1', label: 'Continuidad de la oferta formativa' },
+  { key: '2', label: 'Naturaleza institucional' },
+  { key: '3', label: 'Equipamiento especializado' },
+  { key: '4', label: 'Capacidad de infraestructura' },
+  { key: '5', label: 'Techo de planillas y disponibilidad de ítems' },
+];
+
+const DEFAULT_CRITERIOS_EVAL: EsfmCriteriosEval = {
+  '1': 'cumple',
+  '2': 'cumple',
+  '3': 'cumple',
+  '4': 'cumple',
+  '5': 'cumple',
+};
+
+function summarizeEval(ev?: EsfmCriteriosEval): {
+  hasEval: boolean;
+  cumple: number;
+  aplicables: number;
+  label: string;
+  tooltip: string;
+} {
+  if (!ev) {
+    return {
+      hasEval: false,
+      cumple: 0,
+      aplicables: 5,
+      label: 'Sin eval.',
+      tooltip: 'Haz clic para evaluar los 5 criterios',
+    };
+  }
+  let cumple = 0;
+  let aplicables = 0;
+  const parts: string[] = [];
+  for (const c of CRITERIOS_ASIGNACION) {
+    const st = ev[c.key] ?? 'no_aplica';
+    if (st !== 'no_aplica') aplicables += 1;
+    if (st === 'cumple') cumple += 1;
+    const txt = st === 'cumple' ? 'Cumple' : st === 'no_cumple' ? 'No cumple' : 'No aplica';
+    parts.push(`${c.key}. ${c.label}: ${txt}`);
+  }
+  return {
+    hasEval: true,
+    cumple,
+    aplicables,
+    label: aplicables > 0 ? `${cumple}/${aplicables}` : 'N/A',
+    tooltip: parts.join('\n'),
+  };
+}
+
+interface EvalModalState {
+  depto: string;
+  especialidadId: number;
+  especialidadNombre: string;
+  esfmName: string;
+  isNew: boolean;
+  criterios: EsfmCriteriosEval;
 }
 
 const ROW_COLOR_OPTIONS: ReadonlyArray<{
@@ -195,6 +260,7 @@ export function ProyeccionBalanceDashboard({
   }>({ status: 'idle' });
   const [necesidadesSavedAt, setNecesidadesSavedAt] = useState<string | null>(null);
   const [espMetaMap, setEspMetaMap] = useState<Record<string, EspMetaEntry>>({});
+  const [evalModal, setEvalModal] = useState<EvalModalState | null>(null);
   const saveTimerRef = useRef<number | null>(null);
   const planPlazasRef = useRef<PlanPlazasMap>({});
 
@@ -1332,50 +1398,50 @@ export function ProyeccionBalanceDashboard({
                     <tr>
                       <th
                         rowSpan={2}
-                        className="py-2.5 px-3 text-left font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 min-w-[260px] sticky left-0 z-10"
+                        className="py-2.5 px-3 text-left font-black text-white bg-[#0f2942] dark:bg-slate-900 border border-slate-700 min-w-[250px] sticky left-0 z-10"
                       >
                         ESPECIALIDAD OFICIAL (SEP)
                       </th>
                       <th
                         rowSpan={2}
-                        className="py-2.5 px-2.5 text-left font-black text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 min-w-[215px]"
+                        className="py-2.5 px-2.5 text-left font-black text-white bg-[#0f2942] dark:bg-slate-900 border border-slate-700 min-w-[235px]"
                       >
                         ESFM A ASIGNAR
                       </th>
-                      <th className="py-2 px-2 text-center font-black uppercase text-[10px] bg-amber-100/90 dark:bg-slate-800 text-slate-900 dark:text-[#f1d07c] border border-slate-300 dark:border-slate-700">
+                      <th className="py-2 px-2 text-center font-black uppercase text-[10px] bg-[#163a5c] dark:bg-slate-800 text-[#f1d07c] border border-slate-700">
                         {activeTerritorySeries?.etiqueta} · APERTURA PLAZAS
                       </th>
                       {PLAN_YEARS.map((yr) => (
                         <th
                           key={yr}
-                          className="py-2 px-2 text-center font-black text-xs bg-amber-100/90 dark:bg-slate-800 text-slate-900 dark:text-[#f1d07c] border border-slate-300 dark:border-slate-700"
+                          className="py-2 px-2 text-center font-black text-xs bg-[#0f2942] dark:bg-slate-800 text-[#f1d07c] border border-slate-700"
                         >
                           {yr}
                         </th>
                       ))}
                       <th
                         colSpan={2}
-                        className="py-2 px-2 text-center font-black uppercase text-[10px] bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700"
+                        className="py-2 px-2 text-center font-black uppercase text-[10px] bg-[#163a5c] dark:bg-slate-800 text-white border border-slate-700"
                       >
                         BALANCE COBERTURA 2031
                       </th>
                     </tr>
                     <tr className="text-[9.5px] font-black uppercase">
-                      <th className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-amber-50 dark:bg-amber-950/50 text-amber-950 dark:text-amber-200 min-w-[96px]">
+                      <th className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-amber-100 dark:bg-amber-950/70 text-amber-950 dark:text-amber-200 min-w-[96px]">
                         NECESIDAD NETA
                       </th>
                       {PLAN_YEARS.map((yr) => (
                         <th
                           key={yr}
-                          className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-pink-100 dark:bg-pink-950/60 text-pink-950 dark:text-pink-200 min-w-[92px]"
+                          className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 min-w-[88px]"
                         >
                           ASIGNACIÓN PLAZAS
                         </th>
                       ))}
-                      <th className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-indigo-100 dark:bg-indigo-950/60 text-indigo-950 dark:text-indigo-200 min-w-[88px]">
+                      <th className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-indigo-100 dark:bg-indigo-950/70 text-indigo-950 dark:text-indigo-200 min-w-[88px]">
                         TOTAL ASIGNADO
                       </th>
-                      <th className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 min-w-[96px]">
+                      <th className="py-1.5 px-2 text-center border border-slate-300 dark:border-slate-700 bg-emerald-100 dark:bg-emerald-950/70 text-emerald-950 dark:text-emerald-200 min-w-[96px]">
                         SALDO PENDIENTE
                       </th>
                     </tr>
@@ -1429,33 +1495,64 @@ export function ProyeccionBalanceDashboard({
                               </div>
                             </div>
                           </td>
-                          <td className={`p-1.5 border border-slate-200 dark:border-slate-700 align-top min-w-[225px] ${rowBgClass}`}>
+                          <td className={`p-1.5 border border-slate-200 dark:border-slate-700 align-top min-w-[235px] ${rowBgClass}`}>
                             <div className="flex flex-col gap-1">
                               {selectedEsfms.length > 0 && (
                                 <div className="flex flex-wrap gap-1">
-                                  {selectedEsfms.map((esfmName) => (
-                                    <span
-                                      key={esfmName}
-                                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-600 text-[10px] font-bold text-slate-800 dark:text-slate-100 max-w-[210px]"
-                                      title={esfmName}
-                                    >
-                                      <span className="truncate">{esfmName}</span>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          updateEspMeta(activeDepto, esp.especialidadId, {
-                                            esfms: selectedEsfms.filter((x) => x !== esfmName),
-                                            esfm: undefined,
-                                          })
-                                        }
-                                        className="text-rose-600 dark:text-rose-400 hover:text-rose-800 font-black cursor-pointer shrink-0 leading-none"
-                                        aria-label={`Quitar ${esfmName}`}
-                                        title="Quitar ESFM"
+                                  {selectedEsfms.map((esfmName) => {
+                                    const evalObj = meta.evaluaciones?.[esfmName];
+                                    const summary = summarizeEval(evalObj);
+                                    const ratio = summary.aplicables > 0 ? summary.cumple / summary.aplicables : 1;
+                                    const scoreClass = !summary.hasEval
+                                      ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+                                      : ratio >= 0.8
+                                        ? 'bg-emerald-600 text-white'
+                                        : ratio >= 0.5
+                                          ? 'bg-amber-500 text-slate-950'
+                                          : 'bg-rose-600 text-white';
+                                    return (
+                                      <span
+                                        key={esfmName}
+                                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-600 text-[10px] font-bold text-slate-800 dark:text-slate-100 max-w-[230px]"
                                       >
-                                        ×
-                                      </button>
-                                    </span>
-                                  ))}
+                                        <span className="truncate" title={esfmName}>{esfmName}</span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setEvalModal({
+                                              depto: activeDepto,
+                                              especialidadId: esp.especialidadId,
+                                              especialidadNombre: esp.nombre,
+                                              esfmName,
+                                              isNew: false,
+                                              criterios: evalObj ? { ...evalObj } : { ...DEFAULT_CRITERIOS_EVAL },
+                                            })
+                                          }
+                                          className={`px-1.5 py-0.2 rounded text-[9.5px] font-black cursor-pointer shrink-0 hover:opacity-90 ${scoreClass}`}
+                                          title={`${summary.tooltip}\n(Clic para ver detalle / editar)`}
+                                        >
+                                          {summary.label}
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const nextEvals = { ...(meta.evaluaciones ?? {}) };
+                                            delete nextEvals[esfmName];
+                                            updateEspMeta(activeDepto, esp.especialidadId, {
+                                              esfms: selectedEsfms.filter((x) => x !== esfmName),
+                                              esfm: undefined,
+                                              evaluaciones: nextEvals,
+                                            });
+                                          }}
+                                          className="text-rose-600 dark:text-rose-400 hover:text-rose-800 font-black cursor-pointer shrink-0 leading-none"
+                                          aria-label={`Quitar ${esfmName}`}
+                                          title="Quitar ESFM"
+                                        >
+                                          ×
+                                        </button>
+                                      </span>
+                                    );
+                                  })}
                                 </div>
                               )}
                               <select
@@ -1463,16 +1560,20 @@ export function ProyeccionBalanceDashboard({
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   if (!val || selectedEsfms.includes(val)) return;
-                                  updateEspMeta(activeDepto, esp.especialidadId, {
-                                    esfms: [...selectedEsfms, val],
-                                    esfm: undefined,
+                                  setEvalModal({
+                                    depto: activeDepto,
+                                    especialidadId: esp.especialidadId,
+                                    especialidadNombre: esp.nombre,
+                                    esfmName: val,
+                                    isNew: true,
+                                    criterios: { ...DEFAULT_CRITERIOS_EVAL },
                                   });
                                 }}
-                                className="w-full max-w-[215px] text-[11px] font-semibold py-1 px-2 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#c9a751] cursor-pointer"
-                                aria-label={`Agregar ESFM que dicta ${esp.nombre}`}
+                                className="w-full max-w-[225px] text-[11px] font-semibold py-1 px-2 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#c9a751] cursor-pointer"
+                                aria-label={`Agregar ESFM a asignar para ${esp.nombre}`}
                               >
                                 <option value="">
-                                  {selectedEsfms.length > 0 ? '+ Agregar otra ESFM...' : '— Seleccionar ESFM —'}
+                                  {selectedEsfms.length > 0 ? '+ Agregar otra ESFM...' : '— Asignar ESFM (evaluar)...'}
                                 </option>
                                 {availableEsfms.map((esfmName) => (
                                   <option key={esfmName} value={esfmName}>
@@ -1486,8 +1587,8 @@ export function ProyeccionBalanceDashboard({
                             className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${rowColor !== 'default'
                               ? `${rowBgClass} text-slate-900 dark:text-white`
                               : need2031 > 0
-                                ? 'bg-amber-50 dark:bg-amber-950/30 text-slate-900 dark:text-amber-100'
-                                : 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300'
+                                ? 'bg-amber-50 dark:bg-amber-950/80 text-slate-900 dark:text-amber-100'
+                                : 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-100'
                               }`}
                           >
                             {fmt(need2031)}
@@ -1496,7 +1597,7 @@ export function ProyeccionBalanceDashboard({
                           {PLAN_YEARS.map((yr) => (
                             <td
                               key={yr}
-                              className={`p-1 text-center border border-slate-200 dark:border-slate-700 ${rowColor !== 'default' ? rowBgClass : 'bg-pink-50/80 dark:bg-pink-950/20'
+                              className={`p-1 text-center border border-slate-200 dark:border-slate-700 ${rowColor !== 'default' ? rowBgClass : 'bg-white dark:bg-slate-900'
                                 }`}
                             >
                               {esEditable ? (
@@ -1514,11 +1615,11 @@ export function ProyeccionBalanceDashboard({
                                       e.target.value
                                     )
                                   }
-                                  className="w-full text-center font-bold tabular-nums text-xs py-1 px-1.5 rounded-md bg-white/90 dark:bg-slate-900/90 border border-pink-200 dark:border-pink-800/60 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c9a751]"
+                                  className="w-full text-center font-bold tabular-nums text-xs py-1 px-1.5 rounded-md bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#c9a751]"
                                   aria-label={`${esp.nombre} ${yr}`}
                                 />
                               ) : (
-                                <span className="font-bold tabular-nums text-slate-900 dark:text-pink-100">
+                                <span className="font-bold tabular-nums text-slate-900 dark:text-white">
                                   {fmt(alloc[yr])}
                                 </span>
                               )}
@@ -1528,17 +1629,17 @@ export function ProyeccionBalanceDashboard({
                           <td
                             className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${rowColor !== 'default'
                               ? `${rowBgClass} text-slate-900 dark:text-white`
-                              : 'bg-indigo-50/80 dark:bg-indigo-950/30 text-indigo-950 dark:text-indigo-200'
+                              : 'bg-indigo-50/90 dark:bg-indigo-950/80 text-indigo-950 dark:text-white'
                               }`}
                           >
                             {fmt(totalAsignado)}
                           </td>
                           <td
                             className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${rowColor !== 'default'
-                              ? `${rowBgClass} ${need2031 <= 0 || saldo <= 0 ? 'text-emerald-950 dark:text-emerald-200' : 'text-[#9a3412] dark:text-orange-200'}`
+                              ? `${rowBgClass} ${need2031 <= 0 || saldo <= 0 ? 'text-emerald-950 dark:text-white' : 'text-[#9a3412] dark:text-amber-100'}`
                               : need2031 <= 0 || saldo <= 0
-                                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
-                                : 'bg-orange-100 text-[#c55a11] dark:bg-orange-950/60 dark:text-orange-300'
+                                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/80 dark:text-emerald-100'
+                                : 'bg-orange-100 text-[#c55a11] dark:bg-orange-950/80 dark:text-orange-200'
                               }`}
                           >
                             {need2031 <= 0
@@ -1607,6 +1708,163 @@ export function ProyeccionBalanceDashboard({
           </div>
         )}
       </div>
+
+      {evalModal && (() => {
+        const modalSummary = summarizeEval(evalModal.criterios);
+        const modalKey = `${evalModal.depto}__${evalModal.especialidadId}`;
+        const existingMeta = espMetaMap[modalKey] ?? {};
+        const existingEsfms: string[] = Array.isArray(existingMeta.esfms)
+          ? existingMeta.esfms
+          : existingMeta.esfm
+            ? [existingMeta.esfm]
+            : [];
+
+        const handleConfirmEval = () => {
+          const nextEsfms = existingEsfms.includes(evalModal.esfmName)
+            ? existingEsfms
+            : [...existingEsfms, evalModal.esfmName];
+          const nextEvals = {
+            ...(existingMeta.evaluaciones ?? {}),
+            [evalModal.esfmName]: evalModal.criterios,
+          };
+          updateEspMeta(evalModal.depto, evalModal.especialidadId, {
+            esfms: nextEsfms,
+            esfm: undefined,
+            evaluaciones: nextEvals,
+          });
+          setEvalModal(null);
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="eval-modal-title"
+          >
+            <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden">
+              <div className="px-4 py-2.5 bg-[#0f2942] text-white flex items-start justify-between gap-2 border-b-2 border-[#c9a751]">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-wider text-[#f1d07c]">
+                    <ClipboardCheck className="w-3 h-3 shrink-0" />
+                    <span>Evaluación · {evalModal.depto}</span>
+                  </div>
+                  <h3 id="eval-modal-title" className="text-xs font-black truncate mt-0.5">
+                    {evalModal.esfmName}
+                  </h3>
+                  <p className="text-[10px] text-slate-300 truncate">{evalModal.especialidadNombre}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEvalModal(null)}
+                  className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+                  aria-label="Cerrar evaluación"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3.5 space-y-2">
+                <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px]">
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
+                    Cumplimiento:
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10.5px] font-black ${
+                      modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.8
+                        ? 'bg-emerald-600 text-white'
+                        : modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.5
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-rose-600 text-white'
+                    }`}
+                  >
+                    {modalSummary.label} cumplen
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  {CRITERIOS_ASIGNACION.map((crit) => {
+                    const currentState = evalModal.criterios[crit.key] ?? 'no_aplica';
+                    const opts: Array<{ val: CriterioEstado; label: string; activeCls: string }> = [
+                      {
+                        val: 'cumple',
+                        label: 'Cumple',
+                        activeCls: 'bg-emerald-600 text-white border-emerald-700 shadow-xs',
+                      },
+                      {
+                        val: 'no_cumple',
+                        label: 'No cumple',
+                        activeCls: 'bg-rose-600 text-white border-rose-700 shadow-xs',
+                      },
+                      {
+                        val: 'no_aplica',
+                        label: 'No aplica',
+                        activeCls: 'bg-slate-800 text-white border-slate-950 dark:bg-slate-200 dark:text-slate-950 dark:border-white shadow-xs',
+                      },
+                    ];
+
+                    return (
+                      <div
+                        key={crit.key}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40"
+                      >
+                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                          {crit.key}. {crit.label}
+                        </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {opts.map((o) => {
+                            const active = currentState === o.val;
+                            return (
+                              <button
+                                key={o.val}
+                                type="button"
+                                onClick={() =>
+                                  setEvalModal((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          criterios: { ...prev.criterios, [crit.key]: o.val },
+                                        }
+                                      : null
+                                  )
+                                }
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
+                                  active
+                                    ? o.activeCls
+                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {o.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEvalModal(null)}
+                  className="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmEval}
+                  className="px-3.5 py-1.5 rounded-lg text-[11px] font-black bg-[#0f2942] hover:bg-[#173b5e] text-white cursor-pointer shadow-xs"
+                >
+                  {evalModal.isNew ? 'Confirmar' : 'Guardar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 }

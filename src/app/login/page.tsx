@@ -52,8 +52,7 @@ function LoginForm() {
       }
 
       const target = sanitizeNextPath(searchParams.get('next'));
-      router.replace(target);
-      router.refresh();
+      window.location.assign(target);
     } catch {
       setErrorMsg('No se pudo conectar con el servicio de autenticación.');
       setLoading(false);

@@ -14,10 +14,14 @@ export type AsignacionPlazasAnual = Record<PlanAnioKey, number>;
 // [departamento][especialidadId] -> { 2027..2031 }
 export type PlanPlazasMap = Record<string, Record<string, AsignacionPlazasAnual>>;
 
+export type CriterioEstado = 'cumple' | 'no_cumple' | 'no_aplica';
+export type EsfmCriteriosEval = Record<string, CriterioEstado>;
+
 export interface EspMetaEntry {
   esfm?: string;
   esfms?: string[];
   color?: string;
+  evaluaciones?: Record<string, EsfmCriteriosEval>;
 }
 
 // [`${departamento}__${especialidadId}`] -> { esfms, color }
@@ -95,6 +99,26 @@ function sanitizePlanMap(raw: unknown): PlanPlazasMap {
 }
 
 const VALID_COLORS = new Set(['default', 'emerald', 'amber', 'sky', 'purple', 'rose']);
+const VALID_CRITERIO_ESTADOS = new Set<CriterioEstado>(['cumple', 'no_cumple', 'no_aplica']);
+const VALID_CRITERIO_KEYS = new Set(['1', '2', '3', '4', '5']);
+
+function sanitizeEvaluaciones(raw: unknown): Record<string, EsfmCriteriosEval> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: Record<string, EsfmCriteriosEval> = {};
+  for (const [esfmName, evalObj] of Object.entries(raw as Record<string, unknown>)) {
+    if (!esfmName.trim() || !evalObj || typeof evalObj !== 'object') continue;
+    const cleanEval: EsfmCriteriosEval = {};
+    for (const [ck, cv] of Object.entries(evalObj as Record<string, unknown>)) {
+      if (VALID_CRITERIO_KEYS.has(ck) && typeof cv === 'string' && VALID_CRITERIO_ESTADOS.has(cv as CriterioEstado)) {
+        cleanEval[ck] = cv as CriterioEstado;
+      }
+    }
+    if (Object.keys(cleanEval).length > 0) {
+      out[esfmName] = cleanEval;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 function sanitizeEspMetaMap(raw: unknown): EspMetaMap {
   if (!raw || typeof raw !== 'object') return {};
@@ -115,10 +139,12 @@ function sanitizeEspMetaMap(raw: unknown): EspMetaMap {
       typeof entry.color === 'string' && VALID_COLORS.has(entry.color)
         ? entry.color
         : 'default';
-    if (esfms.length > 0 || color !== 'default') {
+    const evaluaciones = sanitizeEvaluaciones(entry.evaluaciones);
+    if (esfms.length > 0 || color !== 'default' || evaluaciones) {
       clean[key] = {
         ...(esfms.length > 0 ? { esfms } : {}),
         ...(color !== 'default' ? { color } : {}),
+        ...(evaluaciones ? { evaluaciones } : {}),
       };
     }
   }
