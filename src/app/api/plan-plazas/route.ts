@@ -14,7 +14,7 @@ export type AsignacionPlazasAnual = Record<PlanAnioKey, number>;
 // [departamento][especialidadId] -> { 2027..2031 }
 export type PlanPlazasMap = Record<string, Record<string, AsignacionPlazasAnual>>;
 
-export type CriterioEstado = 'cumple' | 'no_cumple' | 'no_aplica';
+export type CriterioEstado = 'cumple' | 'no_cumple' | 'no_aplica' | 'pendiente';
 export type EsfmCriteriosEval = Record<string, CriterioEstado>;
 
 export interface EspMetaEntry {
@@ -99,7 +99,7 @@ function sanitizePlanMap(raw: unknown): PlanPlazasMap {
 }
 
 const VALID_COLORS = new Set(['default', 'emerald', 'amber', 'sky', 'purple', 'rose']);
-const VALID_CRITERIO_ESTADOS = new Set<CriterioEstado>(['cumple', 'no_cumple', 'no_aplica']);
+const VALID_CRITERIO_ESTADOS = new Set<CriterioEstado>(['cumple', 'no_cumple', 'no_aplica', 'pendiente']);
 const VALID_CRITERIO_KEYS = new Set(['1', '2', '3', '4', '5']);
 
 function sanitizeEvaluaciones(raw: unknown): Record<string, EsfmCriteriosEval> | undefined {

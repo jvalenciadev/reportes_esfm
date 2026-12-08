@@ -88,7 +88,14 @@ function summarizeEval(ev?: EsfmCriteriosEval): {
     const st = ev[c.key] ?? 'no_aplica';
     if (st !== 'no_aplica') aplicables += 1;
     if (st === 'cumple') cumple += 1;
-    const txt = st === 'cumple' ? 'Cumple' : st === 'no_cumple' ? 'No cumple' : 'No aplica';
+    const txt =
+      st === 'cumple'
+        ? 'Cumple'
+        : st === 'no_cumple'
+          ? 'No cumple'
+          : st === 'pendiente'
+            ? 'Pendiente'
+            : 'No aplica';
     parts.push(`${c.key}. ${c.label}: ${txt}`);
   }
   return {
@@ -1770,13 +1777,12 @@ export function ProyeccionBalanceDashboard({
                     Cumplimiento:
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10.5px] font-black ${
-                      modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.8
+                    className={`px-2 py-0.5 rounded-full text-[10.5px] font-black ${modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.8
                         ? 'bg-emerald-600 text-white'
                         : modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.5
                           ? 'bg-amber-500 text-slate-950'
                           : 'bg-rose-600 text-white'
-                    }`}
+                      }`}
                   >
                     {modalSummary.label} cumplen
                   </span>
@@ -1795,6 +1801,11 @@ export function ProyeccionBalanceDashboard({
                         val: 'no_cumple',
                         label: 'No cumple',
                         activeCls: 'bg-rose-600 text-white border-rose-700 shadow-xs',
+                      },
+                      {
+                        val: 'pendiente',
+                        label: 'Pendiente',
+                        activeCls: 'bg-amber-500 text-slate-950 border-amber-600 shadow-xs',
                       },
                       {
                         val: 'no_aplica',
@@ -1822,17 +1833,16 @@ export function ProyeccionBalanceDashboard({
                                   setEvalModal((prev) =>
                                     prev
                                       ? {
-                                          ...prev,
-                                          criterios: { ...prev.criterios, [crit.key]: o.val },
-                                        }
+                                        ...prev,
+                                        criterios: { ...prev.criterios, [crit.key]: o.val },
+                                      }
                                       : null
                                   )
                                 }
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${
-                                  active
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${active
                                     ? o.activeCls
                                     : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                }`}
+                                  }`}
                               >
                                 {o.label}
                               </button>
