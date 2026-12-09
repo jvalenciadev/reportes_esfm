@@ -241,7 +241,9 @@ function sumDeptYears(
       const r = esp.porAnio[anio];
       result[anio].necesidadBrutaArima += r.necesidadBrutaArima;
       result[anio].egresados += r.egresados;
-      result[anio].necesidadNeta += r.necesidadNeta;
+      if (r.necesidadNeta > 0) {
+        result[anio].necesidadNeta += r.necesidadNeta;
+      }
     }
   }
   return result;
@@ -1034,7 +1036,7 @@ export function ProyeccionBalanceDashboard({
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded font-black ${y31.necesidadNeta > 0
-                            ? 'bg-[#c55a11] text-white'
+                            ? 'bg-orange-100 text-orange-950 dark:bg-orange-700 dark:text-white'
                             : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                             }`}
                         >
@@ -1147,7 +1149,7 @@ export function ProyeccionBalanceDashboard({
                               <td
                                 className={`py-2 px-2 text-right tabular-nums font-black border border-slate-200 dark:border-slate-700 ${yr === 2031
                                   ? c.necesidadNeta > 0
-                                    ? 'bg-[#c55a11] text-white'
+                                    ? 'bg-orange-100 text-orange-950 dark:bg-orange-700 dark:text-white'
                                     : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200'
                                   : c.necesidadNeta > 0
                                     ? 'bg-pink-50/80 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200'
@@ -1218,7 +1220,7 @@ export function ProyeccionBalanceDashboard({
                       </div>
                       <span
                         className={`px-2 py-1 rounded-lg text-xs font-black tabular-nums shrink-0 ${y31.necesidadNeta > 0
-                          ? 'bg-[#c55a11] text-white'
+                          ? 'bg-orange-100 text-orange-950 dark:bg-orange-700 dark:text-white'
                           : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
                           }`}
                       >
@@ -1288,7 +1290,7 @@ export function ProyeccionBalanceDashboard({
                               <td
                                 className={`py-1.5 px-2 text-center tabular-nums font-black border border-slate-200 dark:border-slate-700 ${yr === 2031
                                   ? cell.necesidadNeta > 0
-                                    ? 'bg-[#c55a11] text-white'
+                                    ? 'bg-orange-100 text-orange-950 dark:bg-orange-700 dark:text-white'
                                     : 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200'
                                   : cell.necesidadNeta > 0
                                     ? 'bg-pink-50 dark:bg-pink-950/25 text-pink-900 dark:text-pink-200'
@@ -1856,7 +1858,7 @@ export function ProyeccionBalanceDashboard({
                             TOTAL {activeTerritorySeries?.etiqueta}
                           </td>
                           <td className="py-2.5 px-2 text-center tabular-nums border border-slate-700 text-amber-200">
-                            {fmt(totNeed)}
+                            {fmt(totNeedPos)}
                           </td>
                           {PLAN_YEARS.map((yr) => (
                             <td

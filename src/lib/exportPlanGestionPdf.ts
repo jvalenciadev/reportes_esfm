@@ -301,7 +301,7 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
   let centralizadorSheetXml = '';
   if (centralizador && centralizador.departamentos.length > 0) {
     const deptos = centralizador.departamentos;
-    const totNeed = centralizador.rows.reduce((s, r) => s + r.necesidadNeta2031, 0);
+    const totNeed = centralizador.rows.reduce((s, r) => s + Math.max(0, r.necesidadNeta2031), 0);
     const totPorDepto: Record<string, number> = {};
     for (const d of deptos) totPorDepto[d.key] = 0;
     let totAsig = 0;
