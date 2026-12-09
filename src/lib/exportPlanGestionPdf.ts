@@ -17,6 +17,8 @@ export interface PlanGestionPdfRow {
 
 export interface CentralizadorRow {
   especialidad: string;
+  demandaBruta2031: number;
+  egresados2031: number;
   necesidadNeta2031: number;
   porDepto: Record<string, number>;
   totalAsignado: number;
@@ -25,6 +27,7 @@ export interface CentralizadorRow {
 
 export interface CentralizadorData {
   departamentos: Array<{ key: string; label: string }>;
+  egresadosLabel?: string;
   rows: CentralizadorRow[];
 }
 
@@ -301,6 +304,9 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
   let centralizadorSheetXml = '';
   if (centralizador && centralizador.departamentos.length > 0) {
     const deptos = centralizador.departamentos;
+    const egrHeader = centralizador.egresadosLabel || '1. EJERCICIO DOCENTE (RETORNO A DEPTO)';
+    const totBruta = centralizador.rows.reduce((s, r) => s + r.demandaBruta2031, 0);
+    const totEgr = centralizador.rows.reduce((s, r) => s + r.egresados2031, 0);
     const totNeed = centralizador.rows.reduce((s, r) => s + Math.max(0, r.necesidadNeta2031), 0);
     const totPorDepto: Record<string, number> = {};
     for (const d of deptos) totPorDepto[d.key] = 0;
@@ -325,6 +331,8 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
         return `<Row>${[
           xmlCell(idx + 1, 'Center', 'Number'),
           xmlCell(r.especialidad, 'BoldLeft', 'String'),
+          xmlCell(r.demandaBruta2031, 'Num', 'Number'),
+          xmlCell(r.egresados2031, 'Num', 'Number'),
           xmlCell(r.necesidadNeta2031, 'Num', 'Number'),
           ...deptos.map((d) => xmlCell(r.porDepto[d.key] ?? 0, 'Num', 'Number')),
           xmlCell(r.totalAsignado, 'BoldNum', 'Number'),
@@ -336,6 +344,8 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
     const headerCells = [
       xmlCell('N°', 'Header', 'String'),
       xmlCell('ESPECIALIDAD OFICIAL (SEP)', 'Header', 'String'),
+      xmlCell('DEMANDA BRUTA (TOTAL NECESIDAD)', 'Header', 'String'),
+      xmlCell(egrHeader, 'Header', 'String'),
       xmlCell('NECESIDAD NETA 2031', 'Header', 'String'),
       ...deptos.map((d) => xmlCell(d.label, 'Header', 'String')),
       xmlCell(`TOTAL ASIGNADO (${anio})`, 'Header', 'String'),
@@ -345,6 +355,8 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
     const totalRowCells = [
       xmlCell('', 'TotalRow', 'String'),
       xmlCell(`TOTAL FINAL APERTURA ${anio}`, 'TotalRow', 'String'),
+      xmlCell(totBruta, 'TotalNum', 'Number'),
+      xmlCell(totEgr, 'TotalNum', 'Number'),
       xmlCell(totNeed, 'TotalNum', 'Number'),
       ...deptos.map((d) => xmlCell(totPorDepto[d.key] ?? 0, 'TotalNum', 'Number')),
       xmlCell(totAsig, 'TotalNum', 'Number'),
@@ -356,14 +368,16 @@ export function exportPlanGestionExcel(params: ExportPlanGestionParams): void {
       <Table>
         <Column ss:Width="34"/>
         <Column ss:Width="240"/>
+        <Column ss:Width="115"/>
+        <Column ss:Width="125"/>
         <Column ss:Width="95"/>
         ${deptos.map(() => '<Column ss:Width="76"/>').join('')}
         <Column ss:Width="100"/>
         <Column ss:Width="95"/>
         <Row ss:Height="24">
-          <Cell ss:MergeAcross="${deptos.length + 4}" ss:StyleID="Title"><Data ss:Type="String">CENTRALIZADOR NACIONAL - APERTURA DE PLAZAS ${anio} (${territorioEtiqueta})</Data></Cell>
+          <Cell ss:MergeAcross="${deptos.length + 6}" ss:StyleID="Title"><Data ss:Type="String">CENTRALIZADOR NACIONAL - APERTURA DE PLAZAS ${anio} (${territorioEtiqueta})</Data></Cell>
         </Row>
-        <Row ss:Height="24">${headerCells}</Row>
+        <Row ss:Height="28">${headerCells}</Row>
         ${dataRowsXml}
         <Row ss:Height="22">${totalRowCells}</Row>
       </Table>

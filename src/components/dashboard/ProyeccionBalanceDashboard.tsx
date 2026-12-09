@@ -1491,10 +1491,14 @@ export function ProyeccionBalanceDashboard({
                         porDepto[d.departamento] = val;
                         totalAsignado += val;
                       }
+                      const demandaBruta2031 = esp.porAnio[2031].necesidadBrutaArima;
+                      const egresados2031 = esp.porAnio[2031].egresados;
                       const necesidadNeta2031 = esp.porAnio[2031].necesidadNeta;
                       const saldo = necesidadNeta2031 > 0 ? necesidadNeta2031 - totalAsignado : 0;
                       return {
                         especialidad: esp.nombre,
+                        demandaBruta2031,
+                        egresados2031,
                         necesidadNeta2031,
                         porDepto,
                         totalAsignado,
@@ -1502,7 +1506,12 @@ export function ProyeccionBalanceDashboard({
                       };
                     });
 
-                    return { departamentos, rows };
+                    const egresadosLabel =
+                      config.tipoAsignacionEgresados === 'local'
+                        ? '2. LUGAR DE EGRESO (SEDE FÍSICA)'
+                        : '1. EJERCICIO DOCENTE (RETORNO A DEPTO)';
+
+                    return { departamentos, egresadosLabel, rows };
                   };
 
                   return (
