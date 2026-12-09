@@ -188,6 +188,34 @@ const ESFMS_POR_DEPTO: Record<string, string[]> = (() => {
   return map;
 })();
 
+interface TechoEsfmInfo {
+  techo: number;
+  cubierta: number;
+  libre: number;
+}
+
+const TECHO_POR_ESFM_MAP: Record<string, TechoEsfmInfo> = (() => {
+  const out: Record<string, TechoEsfmInfo> = {};
+  const raw = (techoEsfmData as { por_esfm_key?: Record<string, TechoEsfmInfo> }).por_esfm_key ?? {};
+  for (const [k, v] of Object.entries(raw)) {
+    const [dep, esfm] = k.split('__');
+    if (!dep || !esfm) continue;
+    const depNorm = dep === 'POTOSÍ' ? 'POTOSI' : dep;
+    out[`${depNorm}__${esfm}`] = v;
+  }
+  return out;
+})();
+
+function normalizeDeptoTechoKey(depto: string, esfmName: string): string {
+  if (esfmName.includes(' · ')) {
+    const [dPart, ...rest] = esfmName.split(' · ');
+    const dNorm = dPart === 'POTOSÍ' ? 'POTOSI' : dPart;
+    return `${dNorm}__${rest.join(' · ')}`;
+  }
+  const dNorm = depto === 'POTOSÍ' ? 'POTOSI' : depto;
+  return `${dNorm}__${esfmName}`;
+}
+
 interface ProyeccionBalanceDashboardProps {
   especialidadesRaw: EspecialidadBalanceCompleta[];
   departamentosList: string[];
@@ -278,6 +306,42 @@ export function ProyeccionBalanceDashboard({
   const [evalModal, setEvalModal] = useState<EvalModalState | null>(null);
   const [exportYear, setExportYear] = useState<PlanAnioKey>('2027');
   const saveTimerRef = useRef<number | null>(null);
+
+  const usosTechoPorEsfm = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const [metaKey, meta] of Object.entries(espMetaMap)) {
+      const depto = metaKey.split('__')[0] ?? '';
+      const list: string[] = Array.isArray(meta.esfms)
+        ? meta.esfms
+        : meta.esfm
+          ? [meta.esfm]
+          : [];
+      for (const esfmName of list) {
+        if (meta.evaluaciones?.[esfmName]?.['5'] === 'cumple') {
+          const tKey = normalizeDeptoTechoKey(depto, esfmName);
+          counts[tKey] = (counts[tKey] ?? 0) + 1;
+        }
+      }
+    }
+    return counts;
+  }, [espMetaMap]);
+
+  const getEsfmTechoInfo = useCallback(
+    (depto: string, esfmName: string) => {
+      const tKey = normalizeDeptoTechoKey(depto, esfmName);
+      const base = TECHO_POR_ESFM_MAP[tKey];
+      if (!base) return null;
+      const usados = usosTechoPorEsfm[tKey] ?? 0;
+      return {
+        techo: base.techo,
+        cubierta: base.cubierta,
+        libreBase: base.libre,
+        usados,
+        libreRestante: base.libre - usados,
+      };
+    },
+    [usosTechoPorEsfm]
+  );
   const planPlazasRef = useRef<PlanPlazasMap>({});
 
   useEffect(() => {
@@ -1760,11 +1824,14 @@ export function ProyeccionBalanceDashboard({
                                 <option value="">
                                   {selectedEsfms.length > 0 ? '+ Agregar otra ESFM...' : '— Asignar ESFM (evaluar)...'}
                                 </option>
-                                {availableEsfms.map((esfmName) => (
-                                  <option key={esfmName} value={esfmName}>
-                                    {esfmName}
-                                  </option>
-                                ))}
+                                {availableEsfms.map((esfmName) => {
+                                  const tInfo = getEsfmTechoInfo(activeDepto, esfmName);
+                                  return (
+                                    <option key={esfmName} value={esfmName}>
+                                      {tInfo ? `${esfmName} (Libre: ${tInfo.libreRestante})` : esfmName}
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </div>
                           </td>
@@ -1995,38 +2062,67 @@ export function ProyeccionBalanceDashboard({
                     return (
                       <div
                         key={crit.key}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40"
+                        className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 space-y-1.5"
                       >
-                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight">
-                          {crit.key}. {crit.label}
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          {opts.map((o) => {
-                            const active = currentState === o.val;
-                            return (
-                              <button
-                                key={o.val}
-                                type="button"
-                                onClick={() =>
-                                  setEvalModal((prev) =>
-                                    prev
-                                      ? {
-                                        ...prev,
-                                        criterios: { ...prev.criterios, [crit.key]: o.val },
-                                      }
-                                      : null
-                                  )
-                                }
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${active
-                                    ? o.activeCls
-                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
-                                  }`}
-                              >
-                                {o.label}
-                              </button>
-                            );
-                          })}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                            {crit.key}. {crit.label}
+                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            {opts.map((o) => {
+                              const active = currentState === o.val;
+                              return (
+                                <button
+                                  key={o.val}
+                                  type="button"
+                                  onClick={() =>
+                                    setEvalModal((prev) =>
+                                      prev
+                                        ? {
+                                          ...prev,
+                                          criterios: { ...prev.criterios, [crit.key]: o.val },
+                                        }
+                                        : null
+                                    )
+                                  }
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${active
+                                      ? o.activeCls
+                                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    }`}
+                                >
+                                  {o.label}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
+                        {crit.key === '5' && (() => {
+                          const tInfo = getEsfmTechoInfo(evalModal.depto, evalModal.esfmName);
+                          if (!tInfo) return null;
+                          const prevWasCumple =
+                            !evalModal.isNew &&
+                            existingMeta.evaluaciones?.[evalModal.esfmName]?.['5'] === 'cumple';
+                          const usadosSinActual = Math.max(0, tInfo.usados - (prevWasCumple ? 1 : 0));
+                          const descActual = currentState === 'cumple' ? 1 : 0;
+                          const libreDespues = tInfo.libreBase - usadosSinActual - descActual;
+                          return (
+                            <div
+                              className={`flex flex-wrap items-center justify-between gap-1 px-2 py-1 rounded text-[10px] font-bold border ${
+                                libreDespues <= 0
+                                  ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                              }`}
+                            >
+                              <span>
+                                Techo: {tInfo.techo} · Ocup.: {tInfo.cubierta} · Libre base: {tInfo.libreBase}
+                                {usadosSinActual > 0 ? ` (-${usadosSinActual} asig.)` : ''}
+                              </span>
+                              <span className="font-black">
+                                Libre restante: {libreDespues} {descActual === 1 ? '(-1)' : '(sin desc.)'}
+                              </span>
+                            </div>
+                          );
+                        })()}
                       </div>
                     );
                   })}
