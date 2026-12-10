@@ -1640,11 +1640,11 @@ export default function MapaUeView() {
                 </div>
                 <div className="bg-white p-1 rounded-md border border-slate-200">
                   <span className="text-amber-700 block font-black">{selectedUe.nb}</span>
-                  <span className="text-slate-400">Baja</span>
+                  <span className="text-slate-400">SPC</span>
                 </div>
                 <div className="bg-white p-1 rounded-md border border-slate-200">
                   <span className="text-slate-700 block font-black">{selectedUe.sin}</span>
-                  <span className="text-slate-400">Sin Pert.</span>
+                  <span className="text-slate-400">SFM</span>
                 </div>
               </div>
             </div>
