@@ -55,17 +55,33 @@ export const createClient = (request: NextRequest) => {
   return { supabase, response: supabaseResponse };
 };
 
+const PUBLIC_READ_API_PREFIXES = [
+  "/api/inscritos-esfm",
+  "/api/pertinencia",
+  "/api/sie-deficit-global",
+  "/api/egresados-proyeccion",
+  "/api/especialidad-deficit",
+  "/api/materia-deficit",
+  "/api/balance-demanda",
+];
+
 export const updateSession = async (request: NextRequest) => {
   const { pathname } = request.nextUrl;
   const isApiRoute = pathname.startsWith("/api/");
   const isLoginRoute = pathname === "/login";
+  const isPublicHome = pathname === "/";
+  const isPublicReadApi =
+    request.method === "GET" &&
+    PUBLIC_READ_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   const hasAuthCookie = request.cookies
     .getAll()
     .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
 
   if (!hasAuthCookie) {
-    if (isLoginRoute) return NextResponse.next();
+    if (isLoginRoute || isPublicHome || isPublicReadApi) {
+      return NextResponse.next();
+    }
     if (isApiRoute) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }
@@ -83,7 +99,9 @@ export const updateSession = async (request: NextRequest) => {
   } = await supabase.auth.getSession();
 
   if (!session?.user) {
-    if (isLoginRoute) return response;
+    if (isLoginRoute || isPublicHome || isPublicReadApi) {
+      return response;
+    }
     if (isApiRoute) {
       return NextResponse.json({ error: "No autenticado" }, { status: 401 });
     }

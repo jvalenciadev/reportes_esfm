@@ -1,11 +1,11 @@
 import { Suspense } from 'react';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { getDashboardData } from '@/services/statsService';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 import { AlertTriangleIcon } from '@/components/ui/Icons';
 import { createClient } from '@/utils/supabase/server';
 import { loadUserProfile } from '@/lib/auth/getUserProfile';
+import { PUBLIC_USER_PROFILE } from '@/lib/auth/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,11 +16,7 @@ async function DashboardLoader() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect('/login');
-  }
-
-  const userProfile = await loadUserProfile(supabase, user);
+  const userProfile = user ? await loadUserProfile(supabase, user) : PUBLIC_USER_PROFILE;
   if (!userProfile.activo) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-slate-800">

@@ -12,7 +12,7 @@ import { ResumenDepartamentalView } from './views/ResumenDepartamentalView';
 import { ConvocatoriasEsfmView } from './views/ConvocatoriasEsfmView';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ShieldCheck, Menu, Sun, Moon, LogOut } from 'lucide-react';
+import { ShieldCheck, Menu, Sun, Moon, LogOut, LogIn } from 'lucide-react';
 import { ExecutiveDashboardView } from './views/ExecutiveDashboardView';
 import { useTheme } from '@/context/ThemeContext';
 import { createClient } from '@/utils/supabase/client';
@@ -44,6 +44,7 @@ export function DashboardShell({ initialData, userProfile }: DashboardShellProps
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { theme, toggleTheme } = useTheme();
   const isAdmin = userProfile.rol === 'administrador';
+  const isPublic = userProfile.rol === 'publico';
 
   const handleSelectTab = useCallback(
     (tab: SourceTab) => {
@@ -69,6 +70,7 @@ export function DashboardShell({ initialData, userProfile }: DashboardShellProps
   useEffect(() => {
     setBalanceConfig(loadBalanceConfig());
     setConfigHydrated(true);
+    if (isPublic) return;
 
     fetchRemoteConfig().then((res) => {
       if (!res.ok) {
@@ -224,21 +226,27 @@ export function DashboardShell({ initialData, userProfile }: DashboardShellProps
             </div>
           </div>
 
-          {/* Lado derecho: Rol de usuario + Switch Tema + Cerrar sesión */}
+          {/* Lado derecho: Rol de usuario + Switch Tema + Sesión */}
           <div className="flex items-center gap-2 shrink-0">
             <div
               className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold ${
-                isAdmin
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
-                  : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                isPublic
+                  ? 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-sky-800 dark:text-sky-300'
+                  : isAdmin
+                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
+                    : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
               }`}
-              title={userProfile.email}
+              title={userProfile.email || 'Consulta pública de estadísticas'}
             >
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span>{isAdmin ? 'Administrador' : 'Veedor · Lectura'}</span>
-              <span className="hidden xl:inline text-[10px] opacity-75 font-normal truncate max-w-[140px]">
-                ({userProfile.email})
+              <span>
+                {isPublic ? 'Vista Pública' : isAdmin ? 'Administrador' : 'Veedor · Lectura'}
               </span>
+              {!isPublic && userProfile.email && (
+                <span className="hidden xl:inline text-[10px] opacity-75 font-normal truncate max-w-[140px]">
+                  ({userProfile.email})
+                </span>
+              )}
             </div>
 
             {/* Botón Switch Modo Oscuro / Modo Claro */}
@@ -262,16 +270,29 @@ export function DashboardShell({ initialData, userProfile }: DashboardShellProps
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
-              title="Cerrar sesión"
-              aria-label="Cerrar sesión"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden sm:inline text-xs font-bold">Salir</span>
-            </button>
+            {isPublic ? (
+              <button
+                type="button"
+                onClick={() => router.push('/login')}
+                className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-[#0f2942] bg-[#0f2942] hover:bg-[#173b5e] text-white transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                title="Iniciar sesión con cuenta institucional"
+                aria-label="Iniciar sesión"
+              >
+                <LogIn className="w-4 h-4 text-[#c9a751]" />
+                <span className="hidden sm:inline text-xs font-bold">Ingresar</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 transition-all cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+              >
+                <LogOut className="w-4 h-4" />
+                <span className="hidden sm:inline text-xs font-bold">Salir</span>
+              </button>
+            )}
           </div>
         </header>
 

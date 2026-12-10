@@ -1,6 +1,12 @@
 import { SourceTab } from '@/types/stats';
 
-export type UserRole = 'administrador' | 'veedor';
+export type UserRole = 'administrador' | 'veedor' | 'publico';
+
+export const PUBLIC_TABS: readonly SourceTab[] = [
+  'dashboard',
+  'inscritos',
+  'mapa',
+] as const;
 
 export const DASHBOARD_TABS_7: readonly SourceTab[] = [
   'dashboard',
@@ -36,6 +42,9 @@ export function sanitizeAllowedTabs(
   tabs: unknown,
   rol: UserRole
 ): SourceTab[] {
+  if (rol === 'publico') {
+    return [...PUBLIC_TABS];
+  }
   if (rol === 'administrador') {
     return [...ALL_VALID_TABS];
   }
@@ -53,3 +62,12 @@ export function canAccessTab(profile: UserProfile, tab: SourceTab): boolean {
   if (profile.rol === 'administrador') return true;
   return profile.modulosPermitidos.includes(tab);
 }
+
+export const PUBLIC_USER_PROFILE: UserProfile = {
+  id: 'public',
+  email: '',
+  nombreCompleto: 'Acceso Público',
+  rol: 'publico',
+  modulosPermitidos: [...PUBLIC_TABS],
+  activo: true,
+};
