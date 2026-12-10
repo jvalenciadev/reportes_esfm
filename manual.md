@@ -60,7 +60,7 @@ Antes de alimentar los tableros y simuladores, las bases oficiales pasan por reg
 ### 4.2 Bloque del Padrón Docente, Pertinencia y Déficit en Aula (SEP / SICH / UIE)
 | Documento fuente | Contenido, periodo y uso específico en el sistema |
 | :--- | :--- |
-| **`pertinencia.xlsx` / `Pertinencia_oficial - copia.xlsx`** | Padrón oficial consolidado de **`168.758` maestras y maestros** activos del SEP. Registra edad (para proyectar **jubilación `60+` años** y **prejubilados `2026–2031`**), título/especialidad y carga dictada, clasificando la pertinencia en **Alta**, **Media**, **Baja** y **Sin Pertinencia**. |
+| **`pertinencia.xlsx` / `Pertinencia_oficial - copia.xlsx`** | Padrón oficial consolidado de **`168.758` maestras y maestros** activos del SEP. Registra edad (para proyectar **jubilación `60+` años** y **prejubilados `2026–2031`**), título/especialidad y carga dictada, clasificando la pertinencia en **Rango V (Alta Pertinencia)**, **Rango A (Media Pertinencia · Afín PROFE)**, **Rango SPC (Sin Pertinencia al Cargo)** y **Rango SFM (Sin Formación de Maestro)**. |
 | **`- UIE UNIDAD EDUCATIVA DEFICIT.xlsx`** | Relevamiento de **`16.273` Unidades Educativas** comparando horas trabajadas en aula frente a horas pagadas en planilla fiscal para determinar el déficit real de ítems. |
 | **`-UIEhistorial2024-2026.xlsx`** | Seguimiento trianual (`2024–2026`) del déficit por establecimiento educativo. |
 | **`Reporte_Deficit_Por_Materia_Oct2026.xlsx`** | Déficit horario desagregado por materia y especialidad (`11.569` UEs afectadas, `1.643.716` horas de carga horaria frente a `825.191` horas pagadas = `818.525` horas descubiertas, equivalentes a **`7.912` ítems**). Aísla las **`88.063` horas genéricas BTH**. |

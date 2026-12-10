@@ -133,38 +133,38 @@ export function RenderLevelIcon({ name, className = 'w-3.5 h-3.5' }: { name: Lev
 export const FILTER_LEVELS: FilterLevel[] = [
   {
     id: 'v_alta',
-    name: 'Alta Pertinencia (≥75%)',
-    shortLabel: 'Alta (≥75%)',
+    name: 'Rango V · Alta Pertinencia (≥75%)',
+    shortLabel: 'Rango V (≥75%)',
     group: 'pertinencia',
     colorHex: '#10b981',
     dotBg: 'bg-emerald-500',
     badgeActive: 'bg-emerald-600 text-white border-emerald-500 shadow-sm shadow-emerald-500/30',
     iconName: 'check-circle',
-    desc: 'Planteles con ≥75% de alta pertinencia y sin docentes activos no pertinentes',
+    desc: 'Planteles con ≥75% en Rango V (Alta Pertinencia) y sin docentes activos sin pertinencia',
     match: (u) => u.pct >= 75 && u.np === 0,
   },
   {
     id: 'v_media',
-    name: 'Pertinencia Moderada (50%−74%)',
-    shortLabel: 'Moderada (50-74%)',
+    name: 'Rango A · Media Pertinencia (50%−74%)',
+    shortLabel: 'Rango A (50-74%)',
     group: 'pertinencia',
     colorHex: '#2563eb',
     dotBg: 'bg-blue-600',
     badgeActive: 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-500/30',
     iconName: 'compass',
-    desc: 'Planteles en rango regular de 50% a 74% de pertinencia alta o con docentes de formación afín (Media)',
+    desc: 'Planteles entre 50% y 74% de Rango V o con docentes en Rango A (Afín PROFE)',
     match: (u) => ((u.pct >= 50 && u.pct < 75) || (u.a > 0 && u.nb === 0 && u.sin === 0) || (((u.v + u.a) / (u.tot || 1) >= 0.5) && u.nb === 0 && u.sin === 0)) && u.np === 0,
   },
   {
     id: 'v_baja',
-    name: 'Baja / Prioritaria (<50%)',
-    shortLabel: 'Baja (<50%)',
+    name: 'Rango SPC / SFM · Prioritaria (<50%)',
+    shortLabel: 'SPC / SFM (<50%)',
     group: 'pertinencia',
     colorHex: '#f59e0b',
     dotBg: 'bg-amber-500',
     badgeActive: 'bg-amber-500 text-white border-amber-400 shadow-sm shadow-amber-500/30',
     iconName: 'alert-circle',
-    desc: 'Menor al 50% de docentes en su especialidad (con docentes en baja/sin pertinencia)',
+    desc: 'Menor al 50% en su especialidad (con docentes en Rango SPC Sin Pertinencia al Cargo o Rango SFM Sin Formación de Maestro)',
     match: (u) => u.pct < 50 && !(u.a > 0 && u.nb === 0 && u.sin === 0) && u.np === 0,
   },
   {
@@ -850,7 +850,7 @@ export default function MapaUeView() {
               <span><strong>Alta Pertinencia:</strong></span>
               <span style="font-weight: 900; color: ${u.pct >= 75 ? '#059669' : (u.pct >= 50 || (u.a > 0 && u.nb === 0 && u.sin === 0)) ? '#2563eb' : '#d97706'};">${u.pct}%</span>
             </div>
-            <div style="font-size: 11px; color: #475569;">Plantel: <strong>${u.tot} docentes</strong> (${u.v} alta${u.a > 0 ? `, ${u.a} media` : ''}${u.nb + u.sin > 0 ? `, ${u.nb + u.sin} no pert.` : ''})</div>
+            <div style="font-size: 11px; color: #475569;">Plantel: <strong>${u.tot} docentes</strong> (${u.v} Rango V Alta${u.a > 0 ? `, ${u.a} Rango A Media` : ''}${u.nb > 0 ? `, ${u.nb} Rango SPC` : ''}${u.sin > 0 ? `, ${u.sin} Rango SFM` : ''})</div>
             ${(u.pj > 0 || (u.jub || 0) > 0) ? `
               <div style="margin-top: 4px; display: flex; gap: 4px; font-size: 10px; font-weight: 800;">
                 ${u.pj > 0 ? `<span style="background: #ffedd5; color: #9a3412; padding: 1px 5px; border-radius: 4px;">Prejub: ${u.pj}</span>` : ''}
@@ -1496,7 +1496,7 @@ export default function MapaUeView() {
                 <div>
                   <span className="font-black text-orange-900 dark:text-orange-300">Naranja / Ámbar:</span>
                   <span className="text-orange-700 dark:text-orange-400 ml-1">
-                    Docentes en edad de prejubilación (2026–2031) o Baja Pertinencia residual (&lt;50%).
+                    Docentes en edad de prejubilación (2026–2031) o Rango SPC / SFM (&lt;50% en su especialidad).
                   </span>
                 </div>
               </div>
@@ -1508,7 +1508,7 @@ export default function MapaUeView() {
                 <div>
                   <span className="font-black text-blue-900 dark:text-blue-300">Azul Cobalto:</span>
                   <span className="text-blue-700 dark:text-blue-400 ml-1">
-                    Pertinencia Media / Moderada (50% a 74%, ej. 1 alta + 1 media, o docentes en especialidad afín Media sin impertinencias como SIE 81960106).
+                    Rango A · Media Pertinencia (50% a 74%, o docentes en especialidad afín PROFE sin Rango SPC/SFM).
                   </span>
                 </div>
               </div>
@@ -1520,7 +1520,7 @@ export default function MapaUeView() {
                 <div>
                   <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Icono de Bien (✓):</span>
                   <span className="text-emerald-700 dark:text-emerald-400 ml-1">
-                    Alta Pertinencia (≥75%). La gran mayoría del plantel docente (75% a 99%) enseña con título oficial en su especialidad.
+                    Rango V · Alta Pertinencia (≥75%). Coincidencia exacta de título normalista con la materia impartida.
                   </span>
                 </div>
               </div>
