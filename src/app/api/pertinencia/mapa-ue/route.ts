@@ -46,7 +46,16 @@ export async function GET() {
           nb: u.docentes_baja_n || 0,
           sin: u.docentes_sin_pertinencia || 0,
           pct: u.pct_alta_pertinencia || 0,
-          np: u.no_prejubilados_no_pertinentes || 0,
+          np:
+            typeof u.no_prejubilados_no_pertinentes === 'number'
+              ? u.no_prejubilados_no_pertinentes
+              : Math.max(
+                  0,
+                  (u.docentes_baja_n || 0) +
+                    (u.docentes_sin_pertinencia || 0) -
+                    (u.prejub_spc || 0) -
+                    (u.prejub_sfm || 0)
+                ),
           pj: u.prejubilados || 0,
           jub: (typeof u.a_jubilar === 'number' ? u.a_jubilar : (typeof u.jubilacion === 'number' ? u.jubilacion : 0)),
           est: u.estudiantes || 0,
