@@ -431,7 +431,81 @@ export default function PertinenciaView() {
   const [selectedRango, setSelectedRango] = useState<Rango | null>(null);
 
   // Pestaña principal
-  const [activeTab, setActiveTab] = useState<'preguntas' | 'rural_urbano' | 'territorial' | 'especialidad' | 'niveles'>('rural_urbano');
+  const [activeTab, setActiveTab] = useState<'preguntas' | 'rural_urbano' | 'territorial' | 'especialidad' | 'distrito' | 'niveles'>('rural_urbano');
+
+  // Datos por Distrito (cargados bajo demanda desde /api/pertinencia/mapa-ue)
+  interface DistritoRow {
+    departamento: string;
+    distrito: string;
+    ues: number;
+    estudiantes: number;
+    total: number;
+    v: number;
+    a: number;
+    nb: number;
+    sin: number;
+    pctAlta: number;
+    prejubilados: number;
+    jubilacion: number;
+  }
+  const [distritosRaw, setDistritosRaw] = useState<DistritoRow[] | null>(null);
+  const [distritosLoading, setDistritosLoading] = useState(false);
+  const [distritoDeptoFilter, setDistritoDeptoFilter] = useState<string>('TODOS');
+  const [distritoSearch, setDistritoSearch] = useState<string>('');
+  const [distritoSort, setDistritoSort] = useState<'total' | 'pct_alta_asc' | 'pct_alta_desc' | 'no_pert' | 'alfa'>('no_pert');
+
+  useEffect(() => {
+    if (activeTab !== 'distrito' || distritosRaw !== null || distritosLoading) return;
+    setDistritosLoading(true);
+    fetch('/api/pertinencia/mapa-ue')
+      .then((r) => r.json())
+      .then((ues: Array<{ d: string; dt: string; tot: number; v: number; a: number; nb: number; sin: number; pj: number; jub: number; est: number }>) => {
+        if (!Array.isArray(ues)) {
+          setDistritosRaw([]);
+          return;
+        }
+        const map = new Map<string, DistritoRow>();
+        for (const u of ues) {
+          const dep = (u.d || 'SIN DEPTO').trim();
+          const dist = (u.dt || 'SIN DISTRITO').trim();
+          const key = `${dep}__${dist}`;
+          let row = map.get(key);
+          if (!row) {
+            row = {
+              departamento: dep,
+              distrito: dist,
+              ues: 0,
+              estudiantes: 0,
+              total: 0,
+              v: 0,
+              a: 0,
+              nb: 0,
+              sin: 0,
+              pctAlta: 0,
+              prejubilados: 0,
+              jubilacion: 0,
+            };
+            map.set(key, row);
+          }
+          row.ues += 1;
+          row.estudiantes += u.est || 0;
+          row.total += u.tot || 0;
+          row.v += u.v || 0;
+          row.a += u.a || 0;
+          row.nb += u.nb || 0;
+          row.sin += u.sin || 0;
+          row.prejubilados += u.pj || 0;
+          row.jubilacion += u.jub || 0;
+        }
+        const list = Array.from(map.values()).map((r) => ({
+          ...r,
+          pctAlta: r.total > 0 ? Number(((r.v / r.total) * 100).toFixed(1)) : 0,
+        }));
+        setDistritosRaw(list);
+      })
+      .catch(() => setDistritosRaw([]))
+      .finally(() => setDistritosLoading(false));
+  }, [activeTab, distritosRaw, distritosLoading]);
 
   // Estados interactivos para Área Rural vs Urbana
   const [modoGraficoArea, setModoGraficoArea] = useState<'porcentaje' | 'docentes'>('porcentaje');
@@ -789,6 +863,18 @@ export default function PertinenciaView() {
           >
             <BookOpen className="w-4 h-4 text-emerald-500" />
             <span>Pertinencia por Especialidad</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('distrito')}
+            className={`px-3.5 py-2 rounded-xl transition-all flex items-center gap-2 border ${activeTab === 'distrito'
+              ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+              }`}
+          >
+            <MapPin className="w-4 h-4 text-emerald-500" />
+            <span>Por Distrito</span>
           </button>
         </div>
 
@@ -2151,6 +2237,182 @@ export default function PertinenciaView() {
           </div>
         </div>
       )}
+
+      {activeTab === 'distrito' && (() => {
+        const list = distritosRaw ?? [];
+        const deptosOpts = Array.from(new Set(list.map((r) => r.departamento))).sort((a, b) =>
+          a.localeCompare(b, 'es')
+        );
+        const q = distritoSearch.trim().toLowerCase();
+        const filtered = list
+          .filter((r) => {
+            if (distritoDeptoFilter !== 'TODOS' && r.departamento !== distritoDeptoFilter) return false;
+            if (q && !r.distrito.toLowerCase().includes(q) && !r.departamento.toLowerCase().includes(q)) {
+              return false;
+            }
+            return true;
+          })
+          .sort((a, b) => {
+            if (distritoSort === 'total') return b.total - a.total;
+            if (distritoSort === 'pct_alta_asc') return a.pctAlta - b.pctAlta;
+            if (distritoSort === 'pct_alta_desc') return b.pctAlta - a.pctAlta;
+            if (distritoSort === 'no_pert') return (b.nb + b.sin) - (a.nb + a.sin);
+            return a.distrito.localeCompare(b.distrito, 'es');
+          });
+
+        const totUes = filtered.reduce((s, r) => s + r.ues, 0);
+        const totDoc = filtered.reduce((s, r) => s + r.total, 0);
+        const totV = filtered.reduce((s, r) => s + r.v, 0);
+        const totA = filtered.reduce((s, r) => s + r.a, 0);
+        const totSpc = filtered.reduce((s, r) => s + r.nb, 0);
+        const totSfm = filtered.reduce((s, r) => s + r.sin, 0);
+
+        return (
+          <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5 animate-in fade-in duration-300">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-lg font-black text-slate-900">
+                  Diagnóstico de Pertinencia por Distrito Educativo
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Desglose de docentes por Rango V (Alta), Rango A (Media), Rango SPC (Sin Pert. al Cargo) y Rango SFM (Sin Form. de Maestro)
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={distritoDeptoFilter}
+                  onChange={(e) => setDistritoDeptoFilter(e.target.value)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
+                  aria-label="Filtrar por departamento"
+                >
+                  <option value="TODOS">Todos los departamentos</option>
+                  {deptosOpts.map((dep) => (
+                    <option key={dep} value={dep}>
+                      {dep}
+                    </option>
+                  ))}
+                </select>
+
+                <input
+                  type="text"
+                  value={distritoSearch}
+                  onChange={(e) => setDistritoSearch(e.target.value)}
+                  placeholder="Buscar distrito..."
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                />
+
+                <select
+                  value={distritoSort}
+                  onChange={(e) => setDistritoSort(e.target.value as typeof distritoSort)}
+                  className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
+                  aria-label="Ordenar distritos"
+                >
+                  <option value="no_pert">Mayor Rango SPC + SFM</option>
+                  <option value="total">Mayor Total Docentes</option>
+                  <option value="pct_alta_desc">Mayor % Rango V</option>
+                  <option value="pct_alta_asc">Menor % Rango V</option>
+                  <option value="alfa">Orden alfabético</option>
+                </select>
+              </div>
+            </div>
+
+            {distritosLoading ? (
+              <div className="py-12 text-center text-xs font-bold text-slate-500">
+                Cargando consolidado por distrito...
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block">Distritos</span>
+                    <strong className="text-lg font-black text-slate-900">{fmt(filtered.length)}</strong>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                    <span className="text-[10px] font-bold text-slate-500 uppercase block">Unidades Educ.</span>
+                    <strong className="text-lg font-black text-slate-900">{fmt(totUes)}</strong>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                    <span className="text-[10px] font-bold text-emerald-700 uppercase block">Rango V (Alta)</span>
+                    <strong className="text-lg font-black text-emerald-900">{fmt(totV)}</strong>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200">
+                    <span className="text-[10px] font-bold text-blue-700 uppercase block">Rango A (Media)</span>
+                    <strong className="text-lg font-black text-blue-900">{fmt(totA)}</strong>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                    <span className="text-[10px] font-bold text-amber-800 uppercase block">Rango SPC</span>
+                    <strong className="text-lg font-black text-amber-950">{fmt(totSpc)}</strong>
+                  </div>
+                  <div className="p-3 rounded-2xl bg-slate-100 border border-slate-300">
+                    <span className="text-[10px] font-bold text-slate-600 uppercase block">Rango SFM</span>
+                    <strong className="text-lg font-black text-slate-900">{fmt(totSfm)}</strong>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-2xl border border-slate-200">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-[10px] font-black uppercase">
+                        <th className="py-2.5 px-3 text-left">Departamento</th>
+                        <th className="py-2.5 px-3 text-left">Distrito Educativo</th>
+                        <th className="py-2.5 px-2 text-center">UEs</th>
+                        <th className="py-2.5 px-2 text-right">Total Doc.</th>
+                        <th className="py-2.5 px-2 text-right text-emerald-300">Rango V</th>
+                        <th className="py-2.5 px-2 text-right text-blue-300">Rango A</th>
+                        <th className="py-2.5 px-2 text-right text-amber-300">Rango SPC</th>
+                        <th className="py-2.5 px-2 text-right text-slate-300">Rango SFM</th>
+                        <th className="py-2.5 px-2 text-center">% Rango V</th>
+                        <th className="py-2.5 px-2 text-center">Prejub.</th>
+                        <th className="py-2.5 px-2 text-center">Jubil.</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filtered.map((r) => (
+                        <tr key={`${r.departamento}__${r.distrito}`} className="hover:bg-slate-50 transition-colors">
+                          <td className="py-2 px-3 font-bold text-slate-600">{r.departamento}</td>
+                          <td className="py-2 px-3 font-black text-slate-900">{r.distrito}</td>
+                          <td className="py-2 px-2 text-center tabular-nums text-slate-700">{fmt(r.ues)}</td>
+                          <td className="py-2 px-2 text-right tabular-nums font-black text-slate-900">{fmt(r.total)}</td>
+                          <td className="py-2 px-2 text-right tabular-nums font-bold text-emerald-700">{fmt(r.v)}</td>
+                          <td className="py-2 px-2 text-right tabular-nums font-bold text-blue-700">{fmt(r.a)}</td>
+                          <td className="py-2 px-2 text-right tabular-nums font-bold text-amber-700">{fmt(r.nb)}</td>
+                          <td className="py-2 px-2 text-right tabular-nums font-semibold text-slate-600">{fmt(r.sin)}</td>
+                          <td className="py-2 px-2 text-center tabular-nums">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                                r.pctAlta >= 75
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : r.pctAlta >= 50
+                                    ? 'bg-blue-100 text-blue-800'
+                                    : 'bg-amber-100 text-amber-900'
+                              }`}
+                            >
+                              {r.pctAlta.toFixed(1)}%
+                            </span>
+                          </td>
+                          <td className="py-2 px-2 text-center tabular-nums text-orange-700 font-bold">{fmt(r.prejubilados)}</td>
+                          <td className="py-2 px-2 text-center tabular-nums text-purple-700 font-bold">{fmt(r.jubilacion)}</td>
+                        </tr>
+                      ))}
+                      {filtered.length === 0 && (
+                        <tr>
+                          <td colSpan={11} className="py-8 text-center text-slate-500 font-semibold">
+                            No se encontraron distritos con los filtros actuales.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="text-[11px] text-slate-500 text-right">
+                  Total docentes filtrados: <strong>{fmt(totDoc)}</strong>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ═══════════════════════════════════════════════════════════════════
           PESTAÑA 4: DISTRIBUCIÓN POR NIVELES

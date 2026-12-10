@@ -140,7 +140,7 @@ export function Sidebar({
         {
           id: 'mapa' as SourceTab,
           number: '07',
-          label: 'Cartografía Oficial',
+          label: 'Cartografía',
           sublabel: '',
           badge: '',
           badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
@@ -314,7 +314,7 @@ export function Sidebar({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-300">
               <ShieldCheck className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
-              <span>Padrón Oficial Verificado</span>
+              <span>Padrón Oficial</span>
             </div>
             <span className="text-slate-600 dark:text-slate-400 font-mono text-[9px] font-bold bg-white dark:bg-slate-900 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-800 shadow-2xs">
               v2.6 PRO
@@ -323,7 +323,7 @@ export function Sidebar({
 
           <div className="grid grid-cols-2 gap-1.5 pt-1 text-[9px] text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-900">
             <div className="bg-white dark:bg-slate-900/60 p-1.5 rounded-lg border border-slate-200 dark:border-slate-800/60 shadow-2xs">
-              <span className="block text-slate-400 dark:text-slate-500 font-medium">Establecimientos:</span>
+              <span className="block text-slate-400 dark:text-slate-500 font-medium">Unidades Educativas:</span>
               <strong className="text-slate-800 dark:text-white font-mono font-bold">16.204 UEs</strong>
             </div>
             <div className="bg-white dark:bg-slate-900/60 p-1.5 rounded-lg border border-slate-200 dark:border-slate-800/60 shadow-2xs">
@@ -333,7 +333,7 @@ export function Sidebar({
           </div>
 
           <p className="text-[9px] text-slate-400 dark:text-slate-500 text-center pt-1 font-medium leading-tight">
-            Dirección General de Formación de Maestros · Bolivia
+            Dirección General de Formación de Maestros · DGFM
           </p>
         </div>
       </aside>
