@@ -353,20 +353,27 @@ export function BalancePredictivoView({
         // 6. Necesidad Bruta:
         // (Déficit SIE ajustado con BTH + Jubilados + Prejubilados 26-31 + Docentes No Pertinentes) × ARIMA
         const subtotalNecesidad = deficitAjustado + jubEfectiva + prejubEfectiva + noPertinentesAjustados;
-        const demandaCalculada = Math.round(subtotalNecesidad * (1 + tasaArima / 100.0));
-        let brechaCalculada = demandaCalculada - egresadosAjustados;
+        let demandaCalculada = Math.round(subtotalNecesidad * (1 + tasaArima / 100.0));
+        let egresadosFinal = egresadosAjustados;
+        let brechaCalculada = demandaCalculada - egresadosFinal;
 
         if (filtroDepto === 'TODOS' && balancePorDeptoMap && data?.departamentos) {
+          let sumaDemandaDeptos = 0;
+          let sumaEgresadosDeptos = 0;
           let sumaDeficitDeptos = 0;
           for (const dep of data.departamentos) {
             const item = balancePorDeptoMap[`${dep}__${esp.nombre}`];
-            if (item && item.brechaNeta > 0) {
+            if (!item) continue;
+            sumaDemandaDeptos += item.demandaTotal;
+            sumaEgresadosDeptos += item.egresados;
+            if (item.brechaNeta > 0) {
               sumaDeficitDeptos += item.brechaNeta;
             }
           }
-          if (sumaDeficitDeptos > 0) {
-            brechaCalculada = sumaDeficitDeptos;
-          }
+          demandaCalculada = sumaDemandaDeptos;
+          egresadosFinal = sumaEgresadosDeptos;
+          brechaCalculada =
+            sumaDeficitDeptos > 0 ? sumaDeficitDeptos : demandaCalculada - egresadosFinal;
         }
 
         return {
@@ -378,7 +385,7 @@ export function BalancePredictivoView({
             jubilacion_calculada: jubEfectiva,
             prejubilacion_calculada: prejubEfectiva,
             reemplazo_nopert: noPertinentesAjustados,
-            egresados_2027_2031: egresadosAjustados,
+            egresados_2027_2031: egresadosFinal,
             egresados_radicacion_calc: egrRadicacionAjustado,
             egresados_local_calc: egrLocalAjustado,
             demanda_total: demandaCalculada,

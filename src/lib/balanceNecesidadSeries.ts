@@ -24,6 +24,7 @@ export interface NecesidadAnualRow {
   necesidadBrutaArima: number;
   egresados: number;
   necesidadNeta: number;
+  excedenteDeptosCubiertos?: number;
 }
 
 export interface EspecialidadNecesidadSeries {
@@ -132,22 +133,27 @@ export function buildBalanceNecesidadExcelPayload(
     const nivel = getNivelEspecialidad(esp.especialidad_id, esp.nombre);
     const porAnio = {} as Record<AnioCorteEsfm, NecesidadAnualRow>;
     for (const anio of BALANCE_SERIES_ANIOS) {
-      const baseNac = calcNacionalEspAnio(
-        esp,
-        config,
-        anio,
-        distribucionesPorAnio[anio].nacionalPorEspecialidad
-      );
+      let sumaDemandaDeptos = 0;
+      let sumaEgresadosDeptos = 0;
       let sumaDeficitDeptos = 0;
+      let sumaExcedentesDeptos = 0;
       for (const depto of departamentosList) {
         const item = porAnioDepto[anio][`${depto}__${esp.nombre}`];
-        if (item && item.brechaNeta > 0) {
+        if (!item) continue;
+        sumaDemandaDeptos += item.demandaTotal;
+        sumaEgresadosDeptos += item.egresados;
+        if (item.brechaNeta > 0) {
           sumaDeficitDeptos += item.brechaNeta;
+        } else if (item.brechaNeta < 0) {
+          sumaExcedentesDeptos += Math.abs(item.brechaNeta);
         }
       }
       porAnio[anio] = {
-        ...baseNac,
-        necesidadNeta: sumaDeficitDeptos > 0 ? sumaDeficitDeptos : baseNac.necesidadNeta,
+        anio,
+        necesidadBrutaArima: sumaDemandaDeptos,
+        egresados: sumaEgresadosDeptos,
+        necesidadNeta: sumaDeficitDeptos,
+        excedenteDeptosCubiertos: sumaExcedentesDeptos,
       };
     }
     return {

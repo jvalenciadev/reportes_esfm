@@ -1293,12 +1293,14 @@ export function ProyeccionBalanceDashboard({
                       }
                       const demandaBruta2031 = esp.porAnio[2031].necesidadBrutaArima;
                       const egresados2031 = esp.porAnio[2031].egresados;
+                      const excedenteDeptos2031 = esp.porAnio[2031].excedenteDeptosCubiertos ?? 0;
                       const necesidadNeta2031 = esp.porAnio[2031].necesidadNeta;
                       const saldo = necesidadNeta2031 > 0 ? necesidadNeta2031 - totalAsignado : 0;
                       return {
                         especialidad: esp.nombre,
                         demandaBruta2031,
                         egresados2031,
+                        excedenteDeptos2031,
                         necesidadNeta2031,
                         porDepto,
                         totalAsignado,
