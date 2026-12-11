@@ -132,12 +132,23 @@ export function buildBalanceNecesidadExcelPayload(
     const nivel = getNivelEspecialidad(esp.especialidad_id, esp.nombre);
     const porAnio = {} as Record<AnioCorteEsfm, NecesidadAnualRow>;
     for (const anio of BALANCE_SERIES_ANIOS) {
-      porAnio[anio] = calcNacionalEspAnio(
+      const baseNac = calcNacionalEspAnio(
         esp,
         config,
         anio,
         distribucionesPorAnio[anio].nacionalPorEspecialidad
       );
+      let sumaDeficitDeptos = 0;
+      for (const depto of departamentosList) {
+        const item = porAnioDepto[anio][`${depto}__${esp.nombre}`];
+        if (item && item.brechaNeta > 0) {
+          sumaDeficitDeptos += item.brechaNeta;
+        }
+      }
+      porAnio[anio] = {
+        ...baseNac,
+        necesidadNeta: sumaDeficitDeptos > 0 ? sumaDeficitDeptos : baseNac.necesidadNeta,
+      };
     }
     return {
       especialidadId: esp.especialidad_id,

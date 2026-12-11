@@ -43,6 +43,7 @@ import {
   AnioCorteEsfm,
   BalanceSimConfig,
   calcPlazasAbrir,
+  calcularBalanceDeptoEspecialidad,
   DEFAULT_BALANCE_CONFIG,
   MIN_ESTUDIANTES_PARALELO,
 } from '@/lib/balanceConfig';
@@ -274,6 +275,11 @@ export function BalancePredictivoView({
     return computeDistribucionExactaEgresados(factorTit, data.especialidades, anioCorte);
   }, [data, factorTit, anioCorte]);
 
+  const balancePorDeptoMap = useMemo(() => {
+    if (filtroDepto !== 'TODOS' || !data?.especialidades || !data?.departamentos) return null;
+    return calcularBalanceDeptoEspecialidad(data.especialidades, data.departamentos, cfg, distribucionExacta);
+  }, [filtroDepto, data, cfg, distribucionExacta]);
+
   const rangoAniosLabel = anioCorte === 2027 ? '2027' : `2027–${anioCorte}`;
 
   // Tasa Consenso Híbrido (INE + ARIMA) unificada por departamento, nivel y año de corte (2027..2031)
@@ -348,7 +354,20 @@ export function BalancePredictivoView({
         // (Déficit SIE ajustado con BTH + Jubilados + Prejubilados 26-31 + Docentes No Pertinentes) × ARIMA
         const subtotalNecesidad = deficitAjustado + jubEfectiva + prejubEfectiva + noPertinentesAjustados;
         const demandaCalculada = Math.round(subtotalNecesidad * (1 + tasaArima / 100.0));
-        const brechaCalculada = demandaCalculada - egresadosAjustados;
+        let brechaCalculada = demandaCalculada - egresadosAjustados;
+
+        if (filtroDepto === 'TODOS' && balancePorDeptoMap && data?.departamentos) {
+          let sumaDeficitDeptos = 0;
+          for (const dep of data.departamentos) {
+            const item = balancePorDeptoMap[`${dep}__${esp.nombre}`];
+            if (item && item.brechaNeta > 0) {
+              sumaDeficitDeptos += item.brechaNeta;
+            }
+          }
+          if (sumaDeficitDeptos > 0) {
+            brechaCalculada = sumaDeficitDeptos;
+          }
+        }
 
         return {
           ...esp,
@@ -384,7 +403,8 @@ export function BalancePredictivoView({
     tipoAsignacionEgresados,
     aplicarArima,
     tasaArimaDinamica,
-    distribucionExacta
+    distribucionExacta,
+    balancePorDeptoMap
   ]);
 
   // Agrupamiento por Nivel Educativo

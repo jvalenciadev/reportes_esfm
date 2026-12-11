@@ -863,271 +863,7 @@ export function ProyeccionBalanceDashboard({
 
       {/* KPIs Resumen de Trayectoria 2027 -> 2031 */}
       <div className="p-5 sm:p-6 space-y-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl p-4 bg-sky-50/80 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-700">
-            <span className="text-[10px] font-black uppercase tracking-wider text-sky-900 dark:text-sky-200">
-              Necesidad Bruta ARIMA (2027 → 2031)
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-sky-950 dark:text-white tabular-nums">
-                {fmt(activeTerritoryTotals[2031].necesidadBrutaArima)}
-              </span>
-              <span className="text-[11px] font-bold text-sky-800 dark:text-sky-300 tabular-nums">
-                (2027: {fmt(activeTerritoryTotals[2027].necesidadBrutaArima)})
-              </span>
-            </div>
-            <p className="text-[10px] text-sky-800 dark:text-sky-200/90 mt-1">
-              Demanda proyectada ajustada con consenso demográfico ARIMA
-            </p>
-          </div>
 
-          <div className="rounded-2xl p-4 bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60">
-            <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              Egresados Acumulados ESFM (2027–2031)
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-amber-950 dark:text-amber-100 tabular-nums">
-                {fmt(activeTerritoryTotals[2031].egresados)}
-              </span>
-              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400 tabular-nums">
-                (2027: {fmt(activeTerritoryTotals[2027].egresados)})
-              </span>
-            </div>
-            <p className="text-[10px] text-amber-800 dark:text-amber-300/80 mt-1">
-              Titulación {config.factorTit}% ·{' '}
-              {config.tipoAsignacionEgresados === 'radicacion' ? 'Radicación Real' : 'Sede Física'}
-            </p>
-          </div>
-
-          <div
-            className={`rounded-2xl p-4 border ${net2031 > 0
-              ? 'bg-orange-50/90 dark:bg-orange-950/30 border-orange-300 dark:border-orange-800/70'
-              : 'bg-emerald-50/90 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/70'
-              }`}
-          >
-            <span
-              className={`text-[10px] font-black uppercase tracking-wider ${net2031 > 0 ? 'text-orange-900 dark:text-orange-300' : 'text-emerald-900 dark:text-emerald-300'
-                }`}
-            >
-              Necesidad Neta Proyectada 2031
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span
-                className={`text-xl font-black tabular-nums ${net2031 > 0 ? 'text-[#c55a11] dark:text-orange-300' : 'text-emerald-800 dark:text-emerald-200'
-                  }`}
-              >
-                {net2031 > 0 ? `+${fmt(net2031)}` : fmt(net2031)}
-              </span>
-              <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 tabular-nums">
-                (2027: {net2027 > 0 ? `+${fmt(net2027)}` : fmt(net2027)})
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-600 dark:text-slate-400 mt-1 inline-flex items-center gap-1">
-              {deltaNet <= 0 ? (
-                <>
-                  <TrendingDown className="w-3 h-3 text-emerald-600" />
-                  <span>Brecha se reduce en {fmt(Math.abs(deltaNet))} hacia 2031</span>
-                </>
-              ) : (
-                <>
-                  <TrendingUp className="w-3 h-3 text-rose-600" />
-                  <span>Brecha aumenta en +{fmt(deltaNet)} hacia 2031</span>
-                </>
-              )}
-            </p>
-          </div>
-
-          <div className="rounded-2xl p-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
-              Cobertura por Egresados al 2031
-            </span>
-            <div className="flex items-baseline gap-2 mt-1">
-              <span className="text-xl font-black text-slate-900 dark:text-white tabular-nums">
-                {cobertura2031Pct.toFixed(1)}%
-              </span>
-              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                de la demanda bruta
-              </span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 mt-2 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-600 transition-all duration-500"
-                style={{ width: `${Math.min(100, Math.max(0, cobertura2031Pct))}%` }}
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Gráficos Visuales de Proyección 2027-2031 y Comparativa por Departamento */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-          {/* Gráfico 1: Evolución Anual 2027-2031 */}
-          <div className="xl:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-sky-600" />
-                  <span>Trayectoria Anual 2027–2031 · {activeTerritorySeries?.etiqueta}</span>
-                </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Comparativa año por año: Necesidad Bruta ARIMA vs Oferta Egresados vs Necesidad Neta
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold">
-                <span className="inline-flex items-center gap-1 text-sky-800 dark:text-sky-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-sky-500" /> Bruta ARIMA
-                </span>
-                <span className="inline-flex items-center gap-1 text-amber-800 dark:text-amber-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" /> Egresados
-                </span>
-                <span className="inline-flex items-center gap-1 text-[#c55a11] dark:text-orange-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#c55a11]" /> Neta
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-5 gap-2.5 sm:gap-4 items-end h-56 pt-6 pb-2 border-b border-slate-200 dark:border-slate-800">
-              {BALANCE_SERIES_ANIOS.map((yr) => {
-                const row = activeTerritoryTotals[yr];
-                const hBruta = Math.max(4, Math.round((row.necesidadBrutaArima / maxChartVal) * 100));
-                const hEgr = Math.max(4, Math.round((row.egresados / maxChartVal) * 100));
-                const hNeta = Math.max(4, Math.round((Math.abs(row.necesidadNeta) / maxChartVal) * 100));
-                const isHovered = hoveredYear === yr;
-
-                return (
-                  <div
-                    key={yr}
-                    onMouseEnter={() => setHoveredYear(yr)}
-                    onMouseLeave={() => setHoveredYear(null)}
-                    className={`flex flex-col items-center h-full justify-end rounded-xl px-1 transition-colors ${isHovered ? 'bg-slate-200/50 dark:bg-slate-800/50' : ''
-                      }`}
-                  >
-                    <div className="flex items-end justify-center gap-1 sm:gap-1.5 w-full h-44">
-                      {/* Barra Bruta */}
-                      <div className="flex flex-col items-center justify-end h-full flex-1 max-w-[26px]">
-                        <span className="text-[9px] font-bold text-sky-800 dark:text-sky-300 tabular-nums mb-0.5">
-                          {fmt(row.necesidadBrutaArima)}
-                        </span>
-                        <div
-                          className="w-full rounded-t-md bg-sky-500 dark:bg-sky-500/90 transition-all duration-300"
-                          style={{ height: `${hBruta}%` }}
-                          title={`Necesidad Bruta ARIMA ${yr}: ${fmt(row.necesidadBrutaArima)}`}
-                        />
-                      </div>
-
-                      {/* Barra Egresados */}
-                      <div className="flex flex-col items-center justify-end h-full flex-1 max-w-[26px]">
-                        <span className="text-[9px] font-bold text-amber-800 dark:text-amber-300 tabular-nums mb-0.5">
-                          {fmt(row.egresados)}
-                        </span>
-                        <div
-                          className="w-full rounded-t-md bg-amber-400 dark:bg-amber-400/90 transition-all duration-300"
-                          style={{ height: `${hEgr}%` }}
-                          title={`Egresados acumulados ${yr}: ${fmt(row.egresados)}`}
-                        />
-                      </div>
-
-                      {/* Barra Neta */}
-                      <div className="flex flex-col items-center justify-end h-full flex-1 max-w-[26px]">
-                        <span
-                          className={`text-[9px] font-black tabular-nums mb-0.5 ${row.necesidadNeta > 0
-                            ? 'text-[#c55a11] dark:text-orange-300'
-                            : 'text-emerald-700 dark:text-emerald-300'
-                            }`}
-                        >
-                          {fmt(row.necesidadNeta)}
-                        </span>
-                        <div
-                          className={`w-full rounded-t-md transition-all duration-300 ${row.necesidadNeta > 0
-                            ? 'bg-[#c55a11] dark:bg-orange-500'
-                            : 'bg-emerald-500 dark:bg-emerald-400'
-                            }`}
-                          style={{ height: `${hNeta}%` }}
-                          title={`Necesidad Neta ${yr}: ${fmt(row.necesidadNeta)}`}
-                        />
-                      </div>
-                    </div>
-                    <span className="mt-2 text-xs font-black text-slate-800 dark:text-slate-200 tabular-nums">
-                      {yr}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Gráfico 2: Ranking Departamental Horizonte 2031 */}
-          <div className="xl:col-span-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-[#b58f2e]" />
-                  <span>Proyección General por Departamento · Horizonte 2031</span>
-                </h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Clic en cualquier departamento para ver su desglose de especialidades 2027–2031
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              {deptSummaries.map((d) => {
-                const y31 = d.totales[2031];
-                const wBruta = Math.max(2, (y31.necesidadBrutaArima / maxDeptAbs) * 100);
-                const wEgr = Math.max(2, (y31.egresados / maxDeptAbs) * 100);
-                const isSelected = activeDepto === d.departamento;
-
-                return (
-                  <button
-                    key={d.departamento}
-                    type="button"
-                    onClick={() => {
-                      setActiveDepto(d.departamento);
-                      setViewMode('especialidades');
-                    }}
-                    className={`w-full text-left p-2 rounded-xl border transition-all cursor-pointer ${isSelected
-                      ? 'bg-amber-50/90 dark:bg-amber-950/30 border-[#c9a751] ring-1 ring-[#c9a751]/50'
-                      : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between text-[11px] mb-1">
-                      <span className="font-black text-slate-900 dark:text-white">{d.etiqueta}</span>
-                      <div className="flex items-center gap-2.5 tabular-nums">
-                        <span className="text-sky-700 dark:text-sky-300 font-semibold">
-                          Bruta: <strong>{fmt(y31.necesidadBrutaArima)}</strong>
-                        </span>
-                        <span className="text-amber-700 dark:text-amber-300 font-semibold">
-                          Egr.: <strong>{fmt(y31.egresados)}</strong>
-                        </span>
-                        <span
-                          className={`px-1.5 py-0.5 rounded font-black ${y31.necesidadNeta > 0
-                            ? 'bg-orange-100 text-orange-950 dark:bg-orange-700 dark:text-white'
-                            : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            }`}
-                        >
-                          Neta: {y31.necesidadNeta > 0 ? `+${fmt(y31.necesidadNeta)}` : fmt(y31.necesidadNeta)}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-sky-500"
-                          style={{ width: `${wBruta}%` }}
-                        />
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-amber-400"
-                          style={{ width: `${wEgr}%` }}
-                        />
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
 
         {/* Vista 1: Tabla General por Departamento (2027-2031) */}
         {viewMode === 'departamentos' && (
@@ -1465,8 +1201,8 @@ export function ProyeccionBalanceDashboard({
                     const q = searchQuery.trim().toLowerCase();
                     const deptList = isNac
                       ? [...(payload?.departamentos ?? [])].sort((a, b) =>
-                          a.departamento.localeCompare(b.departamento, 'es')
-                        )
+                        a.departamento.localeCompare(b.departamento, 'es')
+                      )
                       : payload?.departamentos.filter((d) => d.departamento === activeDepto) ?? [];
 
                     const out: Array<{
@@ -1530,8 +1266,8 @@ export function ProyeccionBalanceDashboard({
                     const q = searchQuery.trim().toLowerCase();
                     const deptList = isNac
                       ? [...(payload?.departamentos ?? [])].sort((a, b) =>
-                          a.departamento.localeCompare(b.departamento, 'es')
-                        )
+                        a.departamento.localeCompare(b.departamento, 'es')
+                      )
                       : payload?.departamentos.filter((d) => d.departamento === activeDepto) ?? [];
 
                     const departamentos = deptList.map((d) => ({
@@ -2023,10 +1759,10 @@ export function ProyeccionBalanceDashboard({
                   </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10.5px] font-black ${modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.8
-                        ? 'bg-emerald-600 text-white'
-                        : modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.5
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-rose-600 text-white'
+                      ? 'bg-emerald-600 text-white'
+                      : modalSummary.aplicables > 0 && modalSummary.cumple / modalSummary.aplicables >= 0.5
+                        ? 'bg-amber-500 text-slate-950'
+                        : 'bg-rose-600 text-white'
                       }`}
                   >
                     {modalSummary.label} cumplen
@@ -2086,8 +1822,8 @@ export function ProyeccionBalanceDashboard({
                                     )
                                   }
                                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all cursor-pointer ${active
-                                      ? o.activeCls
-                                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                    ? o.activeCls
+                                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
                                     }`}
                                 >
                                   {o.label}
@@ -2107,11 +1843,10 @@ export function ProyeccionBalanceDashboard({
                           const libreDespues = tInfo.libreBase - usadosSinActual - descActual;
                           return (
                             <div
-                              className={`flex flex-wrap items-center justify-between gap-1 px-2 py-1 rounded text-[10px] font-bold border ${
-                                libreDespues <= 0
-                                  ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
-                                  : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
-                              }`}
+                              className={`flex flex-wrap items-center justify-between gap-1 px-2 py-1 rounded text-[10px] font-bold border ${libreDespues <= 0
+                                ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200'
+                                : 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+                                }`}
                             >
                               <span>
                                 Techo: {tInfo.techo} · Ocup.: {tInfo.cubierta} · Libre base: {tInfo.libreBase}
