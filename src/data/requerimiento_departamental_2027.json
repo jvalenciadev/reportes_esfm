@@ -208,6 +208,7 @@
     "LA PAZ": {
       "AGROPECUARIA": 2,
       "ARTES PLÁSTICAS Y VISUALES": 8,
+      "CARPINTERÍA INDUSTRIAL EN MADERA Y METAL": 4,
       "CIENCIAS NATURALES: BIOLOGÍA - GEOGRAFÍA": 5,
       "CIENCIAS NATURALES: FÍSICA - QUÍMICA": 7,
       "CIENCIAS SOCIALES": 46,
@@ -383,10 +384,6 @@
       }
     ],
     "LA PAZ": [
-      {
-        "especialidad": "CARPINTERÍA EN MADERA Y METAL",
-        "total": 4
-      },
       {
         "especialidad": "SISTEMAS INFORMATICOS",
         "total": 11
