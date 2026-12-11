@@ -246,16 +246,15 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
 
 ## 7. LINEAMIENTOS DE DISEÑO VISUAL Y EDITORIAL
 
-- **Formato:** `16:9` panorámico, fondo limpio Blanco (`#FFFFFF`) o Gris Perla (`#D9DEDA`) con portadas/separadores en Verde Bosque (`#1F5A43`).
-- **Paleta cromática oficial de la presentación:**
-  - **Primario institucional:** Verde Bosque `#1F5A43`
-  - **Secundario:** Azul Oscuro `#0F2942`
-  - **Acento suave / fondos de tarjetas:** Verde Claro `#AFC5B7` y Arena `#C9BFAE`
-  - **Alerta / Déficit / Brecha crítica:** Terracota `#A96F5B`
-  - **Texto principal:** Gris Carbón `#303734`
-  - **Superficies neutras:** `#D9DEDA` y `#FFFFFF`
-  - *(Nota: En capturas incrustadas del sistema web `report-esfm.vercel.app`, respetar la UI original `#0f2942` / `#c9a751` enmarcada en bordes `#D9DEDA`).*
-- **Tipografía:** Sans-serif limpia y legible (Calibri / Segoe UI / Inter), jerarquía estricta: Título de hallazgo `24–28 pt` Bold, Subtítulo `14–16 pt`, Cuerpo/Tablas `11–13 pt`, KPIs `32–40 pt`.
+- **Formato:** `16:9` panorámico, fondo limpio Blanco (`#FFFFFF`) o Gris Suave (`#F8FAFC`) con portadas/separadores en **Azul Institucional (`#0F2942`)** y filetes en **Dorado Institucional (`#C9A751`)**.
+- **Paleta cromática oficial de la presentación (identidad del Ministerio de Educación / DGFM):**
+  - **Primario institucional:** Azul Marino Institucional `#0F2942`
+  - **Secundario / Acento institucional:** Dorado Institucional `#C9A751` (y acento claro `#F1D07C` / `#FAF5E8`)
+  - **Indicador Positivo / Oferta Cubierta:** Verde Esmeralda `#059669` (o `#1F5A43`)
+  - **Alerta / Déficit / Brecha crítica:** Naranja Terracota `#C55A11` / Rojo `#E11D48`
+  - **Texto principal:** Pizarra Oscuro `#0F172A` / `#334155`
+  - **Superficies neutras:** `#F8FAFC`, `#E2E8F0` y `#FFFFFF`
+- **Tipografía:** Sans-serif limpia y legible (Public Sans / Segoe UI / Inter), jerarquía estricta: Título de hallazgo `24–28 pt` Bold, Subtítulo `14–16 pt`, Cuerpo/Tablas `11–13 pt`, KPIs `32–40 pt`.
 - **Regla de densidad:** Máximo `40–50` palabras de texto corrido por lámina; priorizar tablas resumidas, gráficos vectoriales editables y notas de orador detalladas debajo de cada diapositiva.
 
 ---
@@ -263,6 +262,6 @@ Estructura sugerida en **15 láminas** con títulos orientados a hallazgos (no g
 ## 8. INSTRUCCIÓN DE ENTREGA Y CONTROL DE CALIDAD
 
 Al generar el contenido final o el archivo `.pptx`:
-1. Incluye **notas del orador** en las 15 diapositivas con el guion ejecutivo sugerido para exponer ante la Viceministra.
-2. Verifica que cada suma departamental (`4.899` oficiales + `452` otros, `88.063` hrs BTH, `168.758` docentes SICH, `17.597` inscritos ESFM y `35.474` radicados) coincida exactamente con los valores documentados en Dashboard Ejecutivo, Balance Predictivo, Admisiones ESFM y Resumen Departamental.
+1. Incluye **notas del orador** en las 15 diapositivas con el guion ejecutivo sugerido para exponer ante la Viceministra (ver [presentacion.md](file:///c:/Users/PROFE-JP/Desktop/PROYECTO/esfm_admision_reporte/presentacion.md)).
+2. Verifica que cada suma departamental (`4.903` oficiales + `448` otros, `88.063` hrs BTH, `168.758` docentes SICH, `17.597` inscritos ESFM, `35.474` radicados y `824` techo / `318` libre) coincida exactamente con los valores documentados en Dashboard Ejecutivo, Balance Predictivo, Admisiones ESFM y Resumen Departamental.
 3. Señala claramente qué cifras son **datos históricos/censales fijos** y cuáles son **escenarios parametrizables del simulador**, evitando presentar supuestos como hechos inmutables.
