@@ -182,6 +182,7 @@ export function ConvocatoriasEsfmView({
   const skipNextRemoteConvSaveRef = useRef<boolean>(false);
   const [draggingMissing, setDraggingMissing] = useState<{ departamento: string; especialidad: string } | null>(null);
   const [dragOverEsfmKey, setDragOverEsfmKey] = useState<string | null>(null);
+  const [showReqModal, setShowReqModal] = useState<boolean>(false);
 
   const cfg = propConfig ?? localConfig;
 
@@ -1086,6 +1087,15 @@ export function ConvocatoriasEsfmView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0 self-start lg:self-center">
+            <button
+              type="button"
+              onClick={() => setShowReqModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-400/50 font-black text-xs shadow-md transition-all cursor-pointer"
+              title="Ver tabla de Requerimiento Departamental Solicitado (Excel 2027)"
+            >
+              <Table2 className="w-4 h-4 text-indigo-100" />
+              <span>REQUERIMIENTO DEPARTAMENTO SOLICITADO</span>
+            </button>
             <button
               type="button"
               onClick={() => handleExportActaPdf()}
@@ -2372,6 +2382,182 @@ export function ConvocatoriasEsfmView({
           })}
         </div>
       )}
+
+      {showReqModal && (() => {
+        const deptCols = ['BENI', 'CHUQUISACA', 'COCHABAMBA', 'LA PAZ', 'ORURO', 'PANDO', 'POTOSI', 'SANTA CRUZ', 'TARIJA'];
+        const allEspSet = new Set<string>();
+        for (const dep of deptCols) {
+          const m = REQ_POR_DEPTO_ESP[dep] ?? {};
+          Object.keys(m).forEach((sp) => allEspSet.add(sp));
+        }
+        const sortedEsps = Array.from(allEspSet).sort((a, b) => a.localeCompare(b, 'es'));
+        const totPorDepto: Record<string, number> = {};
+        deptCols.forEach((d) => {
+          totPorDepto[d] = sortedEsps.reduce((s, sp) => s + (REQ_POR_DEPTO_ESP[d]?.[sp] ?? 0), 0);
+        });
+        const totalNacionalReq = deptCols.reduce((s, d) => s + totPorDepto[d], 0);
+
+        const handleDownloadReqCsv = () => {
+          const headers = ['ESPECIALIDAD', ...deptCols, 'TOTAL'];
+          const lines = [headers.join(';')];
+          for (const sp of sortedEsps) {
+            const vals = deptCols.map((d) => REQ_POR_DEPTO_ESP[d]?.[sp] ?? 0);
+            const rowSum = vals.reduce((a, b) => a + b, 0);
+            lines.push([`"${sp}"`, ...vals, rowSum].join(';'));
+          }
+          lines.push(['"TOTAL SOLICITADO"', ...deptCols.map((d) => totPorDepto[d]), totalNacionalReq].join(';'));
+          const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'requerimiento_departamental_solicitado_2027.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="req-modal-title"
+          >
+            <div className="w-full max-w-6xl max-h-[90vh] bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl flex flex-col overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0f2942] text-white flex items-center justify-between gap-3 border-b-2 border-[#c9a751] shrink-0">
+                <div>
+                  <h2 id="req-modal-title" className="text-sm sm:text-base font-black tracking-tight">
+                    REQUERIMIENTO DEPARTAMENTAL SOLICITADO (EXCEL 2027)
+                  </h2>
+                  <p className="text-[11px] text-slate-300">
+                    Cantidad de plazas solicitadas por departamento y especialidad · Total Nacional: {fmt(totalNacionalReq)} pl.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleDownloadReqCsv}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Excel (CSV)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowReqModal(false)}
+                    className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+                    aria-label="Cerrar"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4 overflow-y-auto space-y-4">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <table className="w-full text-[11px] border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-[10px] font-black uppercase">
+                        <th className="py-2.5 px-3 text-left sticky left-0 z-10 bg-slate-900 min-w-[240px]">
+                          Especialidad Oficial (SEP)
+                        </th>
+                        {deptCols.map((d) => (
+                          <th key={d} className="py-2.5 px-2 text-center min-w-[74px]">
+                            {d === 'POTOSI' ? 'POTOSÍ' : d}
+                          </th>
+                        ))}
+                        <th className="py-2.5 px-3 text-center bg-indigo-900 text-indigo-100 min-w-[78px]">
+                          TOTAL
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {sortedEsps.map((sp) => {
+                        const rowTotal = deptCols.reduce((s, d) => s + (REQ_POR_DEPTO_ESP[d]?.[sp] ?? 0), 0);
+                        return (
+                          <tr key={sp} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                            <td className="py-1.5 px-3 font-bold text-slate-900 dark:text-slate-100 sticky left-0 z-10 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700">
+                              {sp}
+                            </td>
+                            {deptCols.map((d) => {
+                              const val = REQ_POR_DEPTO_ESP[d]?.[sp] ?? 0;
+                              return (
+                                <td
+                                  key={d}
+                                  className={`py-1.5 px-2 text-center tabular-nums ${
+                                    val > 0
+                                      ? 'font-bold text-slate-900 dark:text-white'
+                                      : 'text-slate-300 dark:text-slate-600'
+                                  }`}
+                                >
+                                  {val > 0 ? fmt(val) : '0'}
+                                </td>
+                              );
+                            })}
+                            <td className="py-1.5 px-3 text-center tabular-nums font-black bg-indigo-50 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200">
+                              {fmt(rowTotal)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-[#0f2942] text-white font-black text-xs">
+                        <td className="py-2.5 px-3 sticky left-0 z-10 bg-[#0f2942]">
+                          TOTAL SOLICITADO
+                        </td>
+                        {deptCols.map((d) => (
+                          <td key={d} className="py-2.5 px-2 text-center tabular-nums text-[#f1d07c]">
+                            {fmt(totPorDepto[d])}
+                          </td>
+                        ))}
+                        <td className="py-2.5 px-3 text-center tabular-nums bg-indigo-900 text-white">
+                          {fmt(totalNacionalReq)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                {Object.keys(REQ_OTROS_POR_DEPTO).length > 0 && (
+                  <div className="bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/60 rounded-xl p-3 text-xs space-y-2">
+                    <div className="font-black text-indigo-950 dark:text-indigo-200">
+                      Otros requerimientos solicitados en Excel (fuera de las 22 especialidades ESFM regulares):
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                      {deptCols.map((dep) => {
+                        const list = REQ_OTROS_POR_DEPTO[dep] ?? [];
+                        if (list.length === 0) return null;
+                        const totO = list.reduce((s, o) => s + o.total, 0);
+                        return (
+                          <div
+                            key={dep}
+                            className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 space-y-1"
+                          >
+                            <div className="font-black text-[#0f2942] dark:text-indigo-200 flex justify-between">
+                              <span>{dep === 'POTOSI' ? 'POTOSÍ' : dep}</span>
+                              <span>{fmt(totO)} pl.</span>
+                            </div>
+                            <div className="text-[10.5px] text-slate-600 dark:text-slate-300 space-y-0.5">
+                              {list.map((o, i) => (
+                                <div key={`${o.especialidad}-${i}`} className="flex justify-between gap-2">
+                                  <span className="truncate">{o.especialidad}</span>
+                                  <strong className="shrink-0">{fmt(o.total)}</strong>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
