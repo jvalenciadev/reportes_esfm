@@ -69,7 +69,7 @@ export const updateSession = async (request: NextRequest) => {
   const { pathname } = request.nextUrl;
   const isApiRoute = pathname.startsWith("/api/");
   const isLoginRoute = pathname === "/login";
-  const isPublicHome = pathname === "/";
+  const isPublicHome = pathname === "/" || pathname.startsWith("/geo/");
   const isPublicReadApi =
     request.method === "GET" &&
     PUBLIC_READ_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
