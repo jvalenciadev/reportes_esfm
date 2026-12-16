@@ -1369,9 +1369,9 @@ export default function MapaUeView() {
                 return !prev;
               });
             }}
-            className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${isFilterPanelOpen || selectedLevels.length > 0
-              ? 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-400'
-              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${isFilterPanelOpen || selectedLevels.length > 0
+              ? 'bg-blue-600 text-white border-blue-500 shadow-xs ring-2 ring-blue-400'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
               }`}
             title="Abrir desglose estratégico por niveles y prejubilación"
           >
@@ -1393,9 +1393,9 @@ export default function MapaUeView() {
                 return !prev;
               });
             }}
-            className={`px-2.5 py-1.5 text-xs rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${isLegendOpen
-              ? 'bg-indigo-600 text-white shadow-xs ring-2 ring-indigo-400'
-              : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            className={`px-2.5 py-1.5 text-xs rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer border ${isLegendOpen
+              ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs ring-2 ring-indigo-400'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
               }`}
             title="Ver guía y resumen de colores, números y racimos de IEs"
           >
@@ -1434,7 +1434,7 @@ export default function MapaUeView() {
           {/* Exportar Excel */}
           <a
             href="/api/pertinencia/exportar-ue"
-            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-colors"
             title="Descargar Excel completo con coordenadas"
           >
             <Download className="w-4 h-4" />
@@ -1454,789 +1454,789 @@ export default function MapaUeView() {
 
         {/* ── Panel Resumen del Municipio Seleccionado (Arriba Derecha del Mapa) ── */}
         {selectedMunicipio && !selectedUe && (() => {
-        const totM = onlyThreeYears ? selectedMunicipio.t3 : selectedMunicipio.doc;
-        const paM = onlyThreeYears ? (selectedMunicipio.t3_pa ?? 0) : selectedMunicipio.pa;
-        const fM = onlyThreeYears ? (selectedMunicipio.t3_f ?? 0) : selectedMunicipio.f;
-        const deM = onlyThreeYears ? (selectedMunicipio.t3_de ?? 0) : selectedMunicipio.de;
-        const dopM = onlyThreeYears ? (selectedMunicipio.t3_dop ?? 0) : selectedMunicipio.dop;
-        const pctM = onlyThreeYears
-          ? (selectedMunicipio.pct_t3_pa ?? 0)
-          : selectedMunicipio.pct_pa;
+          const totM = onlyThreeYears ? selectedMunicipio.t3 : selectedMunicipio.doc;
+          const paM = onlyThreeYears ? (selectedMunicipio.t3_pa ?? 0) : selectedMunicipio.pa;
+          const fM = onlyThreeYears ? (selectedMunicipio.t3_f ?? 0) : selectedMunicipio.f;
+          const deM = onlyThreeYears ? (selectedMunicipio.t3_de ?? 0) : selectedMunicipio.de;
+          const dopM = onlyThreeYears ? (selectedMunicipio.t3_dop ?? 0) : selectedMunicipio.dop;
+          const pctM = onlyThreeYears
+            ? (selectedMunicipio.pct_t3_pa ?? 0)
+            : selectedMunicipio.pct_pa;
 
-        return (
-        <div className="pointer-events-auto absolute top-3 right-3 max-h-[calc(100%-1.5rem)] overflow-y-auto z-30 w-80 sm:w-96 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-[#e5d4a4] dark:border-slate-700 text-xs">
-          <div className="sticky top-0 z-10 px-4 py-2.5 bg-[#0f2942] text-white border-b-2 border-[#c9a751] flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-[#c9a751] text-[#0f172a]">
-                  MUNICIPIO
-                </span>
-                <span className="text-[10px] text-slate-300 font-mono">Cód. {selectedMunicipio.c_ut}</span>
-                {onlyThreeYears && (
-                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-indigo-500 text-white">
-                    ≥3 AÑOS
-                  </span>
-                )}
-              </div>
-              <h4 className="text-sm font-black truncate mt-0.5">{selectedMunicipio.municipio}</h4>
-              <p className="text-[10px] text-slate-300 truncate">
-                Prov. {selectedMunicipio.provincia} · {selectedMunicipio.depto_lbl}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedMunicipio(null)}
-              className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer shrink-0"
-              title="Cerrar resumen municipal"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="p-3.5 space-y-3 text-slate-800 dark:text-slate-200">
-            {/* Identidad Territorial y Lengua */}
-            <div className="p-2.5 rounded-xl bg-[#faf5e8] dark:bg-slate-800/80 border border-[#e5d4a4] dark:border-slate-700 space-y-1 text-[11px]">
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400 font-semibold">Identidad Territorial:</span>
-                <span className="font-black text-[#0f2942] dark:text-[#f1d07c] text-right">{selectedMunicipio.identidad}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400 font-semibold">Lengua Enseñanza:</span>
-                <span className="font-bold text-right">{selectedMunicipio.lengua}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 dark:text-slate-400 font-semibold">Distrito(s):</span>
-                <span className="font-bold text-right truncate max-w-[190px]" title={selectedMunicipio.distritos.join(', ')}>
-                  {selectedMunicipio.distritos.join(', ') || 'Sin distrito'}
-                </span>
-              </div>
-            </div>
-
-            {/* Pertinencia PA / F / DE / DOP */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {onlyThreeYears ? `Pert. ≥3 Años (${totM.toLocaleString('es-BO')} doc.)` : `Pertinencia (${totM.toLocaleString('es-BO')} doc.)`}
-                </span>
-                <span className="font-black text-emerald-700 dark:text-emerald-400">
-                  {pctM.toFixed(1)}% PA
-                </span>
-              </div>
-              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
-                <div style={{ width: `${totM > 0 ? (paM / totM) * 100 : 0}%` }} className="bg-emerald-600 h-full" />
-                <div style={{ width: `${totM > 0 ? (fM / totM) * 100 : 0}%` }} className="bg-blue-600 h-full" />
-                <div style={{ width: `${totM > 0 ? (deM / totM) * 100 : 0}%` }} className="bg-amber-500 h-full" />
-                <div style={{ width: `${totM > 0 ? (dopM / totM) * 100 : 0}%` }} className="bg-slate-500 h-full" />
-              </div>
-              <div className="grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
-                <div className="p-1 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
-                  <span className="block font-black text-emerald-700 dark:text-emerald-300">{paM.toLocaleString('es-BO')}</span>
-                  <span className="text-[9px] text-slate-500">PA</span>
+          return (
+            <div className="pointer-events-auto absolute top-3 right-3 max-h-[calc(100%-1.5rem)] overflow-y-auto z-30 w-80 sm:w-96 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-[#e5d4a4] dark:border-slate-700 text-xs">
+              <div className="sticky top-0 z-10 px-4 py-2.5 bg-[#0f2942] text-white border-b-2 border-[#c9a751] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-[#c9a751] text-[#0f172a]">
+                      MUNICIPIO
+                    </span>
+                    <span className="text-[10px] text-slate-300 font-mono">Cód. {selectedMunicipio.c_ut}</span>
+                    {onlyThreeYears && (
+                      <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-indigo-500 text-white">
+                        ≥3 AÑOS
+                      </span>
+                    )}
+                  </div>
+                  <h4 className="text-sm font-black truncate mt-0.5">{selectedMunicipio.municipio}</h4>
+                  <p className="text-[10px] text-slate-300 truncate">
+                    Prov. {selectedMunicipio.provincia} · {selectedMunicipio.depto_lbl}
+                  </p>
                 </div>
-                <div className="p-1 rounded bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800">
-                  <span className="block font-black text-blue-700 dark:text-blue-300">{fM.toLocaleString('es-BO')}</span>
-                  <span className="text-[9px] text-slate-500">F</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMunicipio(null)}
+                  className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer shrink-0"
+                  title="Cerrar resumen municipal"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3.5 space-y-3 text-slate-800 dark:text-slate-200">
+                {/* Identidad Territorial y Lengua */}
+                <div className="p-2.5 rounded-xl bg-[#faf5e8] dark:bg-slate-800/80 border border-[#e5d4a4] dark:border-slate-700 space-y-1 text-[11px]">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold">Identidad Territorial:</span>
+                    <span className="font-black text-[#0f2942] dark:text-[#f1d07c] text-right">{selectedMunicipio.identidad}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold">Lengua Enseñanza:</span>
+                    <span className="font-bold text-right">{selectedMunicipio.lengua}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500 dark:text-slate-400 font-semibold">Distrito(s):</span>
+                    <span className="font-bold text-right truncate max-w-[190px]" title={selectedMunicipio.distritos.join(', ')}>
+                      {selectedMunicipio.distritos.join(', ') || 'Sin distrito'}
+                    </span>
+                  </div>
                 </div>
-                <div className="p-1 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
-                  <span className="block font-black text-amber-700 dark:text-amber-300">{deM.toLocaleString('es-BO')}</span>
-                  <span className="text-[9px] text-slate-500">DE</span>
+
+                {/* Pertinencia PA / F / DE / DOP */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {onlyThreeYears ? `Pert. ≥3 Años (${totM.toLocaleString('es-BO')} doc.)` : `Pertinencia (${totM.toLocaleString('es-BO')} doc.)`}
+                    </span>
+                    <span className="font-black text-emerald-700 dark:text-emerald-400">
+                      {pctM.toFixed(1)}% PA
+                    </span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+                    <div style={{ width: `${totM > 0 ? (paM / totM) * 100 : 0}%` }} className="bg-emerald-600 h-full" />
+                    <div style={{ width: `${totM > 0 ? (fM / totM) * 100 : 0}%` }} className="bg-blue-600 h-full" />
+                    <div style={{ width: `${totM > 0 ? (deM / totM) * 100 : 0}%` }} className="bg-amber-500 h-full" />
+                    <div style={{ width: `${totM > 0 ? (dopM / totM) * 100 : 0}%` }} className="bg-slate-500 h-full" />
+                  </div>
+                  <div className="grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
+                    <div className="p-1 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
+                      <span className="block font-black text-emerald-700 dark:text-emerald-300">{paM.toLocaleString('es-BO')}</span>
+                      <span className="text-[9px] text-slate-500">PA</span>
+                    </div>
+                    <div className="p-1 rounded bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800">
+                      <span className="block font-black text-blue-700 dark:text-blue-300">{fM.toLocaleString('es-BO')}</span>
+                      <span className="text-[9px] text-slate-500">F</span>
+                    </div>
+                    <div className="p-1 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
+                      <span className="block font-black text-amber-700 dark:text-amber-300">{deM.toLocaleString('es-BO')}</span>
+                      <span className="text-[9px] text-slate-500">DE</span>
+                    </div>
+                    <div className="p-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                      <span className="block font-black text-slate-700 dark:text-slate-300">{dopM.toLocaleString('es-BO')}</span>
+                      <span className="text-[9px] text-slate-500">DOP</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                  <span className="block font-black text-slate-700 dark:text-slate-300">{dopM.toLocaleString('es-BO')}</span>
-                  <span className="text-[9px] text-slate-500">DOP</span>
+
+                {/* Jubilación, Prejubilación y Resumen */}
+                <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] pt-1 border-t border-slate-200 dark:border-slate-800">
+                  <div className="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800">
+                    <span className="text-[9px] font-bold text-orange-700 dark:text-orange-300 uppercase block">Prejubilación</span>
+                    <span className="text-sm font-black text-orange-900 dark:text-orange-200">{selectedMunicipio.prejub.toLocaleString('es-BO')}</span>
+                  </div>
+                  <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
+                    <span className="text-[9px] font-bold text-purple-700 dark:text-purple-300 uppercase block">Jubilación</span>
+                    <span className="text-sm font-black text-purple-900 dark:text-purple-200">{selectedMunicipio.jub.toLocaleString('es-BO')}</span>
+                  </div>
+                  <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <span className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase block">≥3 Años / IEs</span>
+                    <span className="text-xs font-black text-slate-900 dark:text-white">
+                      {selectedMunicipio.t3.toLocaleString('es-BO')} / {selectedMunicipio.ues.toLocaleString('es-BO')}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
+          );
+        })()}
 
-            {/* Jubilación, Prejubilación y Resumen */}
-            <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] pt-1 border-t border-slate-200 dark:border-slate-800">
-              <div className="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800">
-                <span className="text-[9px] font-bold text-orange-700 dark:text-orange-300 uppercase block">Prejubilación</span>
-                <span className="text-sm font-black text-orange-900 dark:text-orange-200">{selectedMunicipio.prejub.toLocaleString('es-BO')}</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
-                <span className="text-[9px] font-bold text-purple-700 dark:text-purple-300 uppercase block">Jubilación</span>
-                <span className="text-sm font-black text-purple-900 dark:text-purple-200">{selectedMunicipio.jub.toLocaleString('es-BO')}</span>
-              </div>
-              <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                <span className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase block">≥3 Años / IEs</span>
-                <span className="text-xs font-black text-slate-900 dark:text-white">
-                  {selectedMunicipio.t3.toLocaleString('es-BO')} / {selectedMunicipio.ues.toLocaleString('es-BO')}
-                </span>
-              </div>
+        {/* ── Leyenda Coroplética de Municipios (Inferior Izquierda, junto al Zoom) ── */}
+        {showMunicipios && !isFilterPanelOpen && (
+          <div className="pointer-events-auto absolute bottom-3 left-14 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11px] text-slate-800 dark:text-slate-200 max-w-[calc(100vw-25rem)]">
+            <div className="font-black text-[10px] uppercase tracking-wider text-[#0f2942] dark:text-[#f1d07c] mb-1.5">
+              {onlyThreeYears ? 'Municipios · % PA (≥3 Años en el Cargo)' : 'Municipios · % PA (Pert. Académica)'}
             </div>
-          </div>
-        </div>
-        );
-      })()}
-
-      {/* ── Leyenda Coroplética de Municipios (Inferior Izquierda, junto al Zoom) ── */}
-      {showMunicipios && !isFilterPanelOpen && (
-        <div className="pointer-events-auto absolute bottom-3 left-14 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11px] text-slate-800 dark:text-slate-200 max-w-[calc(100vw-25rem)]">
-          <div className="font-black text-[10px] uppercase tracking-wider text-[#0f2942] dark:text-[#f1d07c] mb-1.5">
-            {onlyThreeYears ? 'Municipios · % PA (≥3 Años en el Cargo)' : 'Municipios · % PA (Pert. Académica)'}
-          </div>
-          <div className="flex flex-wrap items-center gap-3 font-semibold">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-emerald-500/40 border-2 border-emerald-700" />
-              ≥75% PA
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-blue-500/40 border-2 border-blue-700" />
-              50–74% PA
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-xs bg-amber-500/40 border-2 border-amber-700" />
-              &lt;50% PA
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-              <span className="w-3 h-3 rounded-xs bg-slate-400/20 border border-dashed border-slate-500" />
-              Sin IEs
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* ── Panel Flotante Desplegable de Niveles (Arriba Izquierda del Mapa) ─────────── */}
-      {isFilterPanelOpen && (
-        <div className="absolute top-3 left-3 z-30 w-[440px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100%-4.5rem)] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-          {/* Cabecera del Panel Flotante */}
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-            <div>
-              <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                Desglose Estratégico por Niveles
-              </h3>
-              <p className="text-[10px] text-slate-500 font-medium">
-                Selecciona uno o más niveles para aislar en el mapa
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsFilterPanelOpen(false)}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Atajos Rápidos */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <button
-              type="button"
-              onClick={handleSelectAllLevels}
-              className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors cursor-pointer"
-            >
-              Todos
-            </button>
-            <button
-              type="button"
-              onClick={handleSelectCriticalFocus}
-              className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold transition-colors cursor-pointer"
-            >
-              Foco Crítico
-            </button>
-            <button
-              type="button"
-              onClick={handleSelectOptimal}
-              className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold transition-colors cursor-pointer"
-            >
-              Pert. Académica
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedLevels(['pj_baja', 'pj_media', 'pj_alta'])}
-              className="px-2 py-0.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200 font-bold transition-colors cursor-pointer"
-            >
-              Prejubilación
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedLevels(['jub_baja', 'jub_media', 'jub_alta'])}
-              className="px-2 py-0.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold transition-colors cursor-pointer"
-            >
-              Jubilación
-            </button>
-            {(selectedLevels.length > 0 || onlyCritical) && (
-              <button
-                type="button"
-                onClick={handleClearLevels}
-                className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold transition-colors cursor-pointer flex items-center gap-1"
-              >
-                <RefreshCw className="w-3 h-3" />
-                <span>Restablecer</span>
-              </button>
-            )}
-          </div>
-
-          {/* ── Panel A: Pertinencia Docente ───────────────────────── */}
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-3 rounded-full bg-blue-600" />
-              <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
-                Pertinencia Docente
+            <div className="flex flex-wrap items-center gap-3 font-semibold">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs bg-emerald-500/40 border-2 border-emerald-700" />
+                ≥75% PA
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs bg-blue-500/40 border-2 border-blue-700" />
+                50–74% PA
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-xs bg-amber-500/40 border-2 border-amber-700" />
+                &lt;50% PA
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                <span className="w-3 h-3 rounded-xs bg-slate-400/20 border border-dashed border-slate-500" />
+                Sin IEs
               </span>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-              {FILTER_LEVELS.filter(l => l.group === 'pertinencia' || l.group === 'estructura').map((lvl) => {
-                const isSelected = selectedLevels.includes(lvl.id);
-                const count = levelCounts[lvl.id] || 0;
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    onClick={() => handleToggleLevel(lvl.id)}
-                    title={lvl.desc}
-                    className={`flex flex-col p-1.5 rounded-xl text-left border transition-all cursor-pointer ${isSelected
-                      ? lvl.badgeActive
-                      : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200/90 text-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center justify-between gap-1 w-full">
-                      <div className="flex items-center gap-1 min-w-0">
+          </div>
+        )}
+
+        {/* ── Panel Flotante Desplegable de Niveles (Arriba Izquierda del Mapa) ─────────── */}
+        {isFilterPanelOpen && (
+          <div className="absolute top-3 left-3 z-30 w-[440px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100%-4.5rem)] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+            {/* Cabecera del Panel Flotante */}
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <div>
+                <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                  Desglose Estratégico por Niveles
+                </h3>
+                <p className="text-[10px] text-slate-500 font-medium">
+                  Selecciona uno o más niveles para aislar en el mapa
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFilterPanelOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Atajos Rápidos */}
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={handleSelectAllLevels}
+                className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition-colors cursor-pointer"
+              >
+                Todos
+              </button>
+              <button
+                type="button"
+                onClick={handleSelectCriticalFocus}
+                className="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold transition-colors cursor-pointer"
+              >
+                Foco Crítico
+              </button>
+              <button
+                type="button"
+                onClick={handleSelectOptimal}
+                className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold transition-colors cursor-pointer"
+              >
+                Pert. Académica
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedLevels(['pj_baja', 'pj_media', 'pj_alta'])}
+                className="px-2 py-0.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-900 border border-orange-200 font-bold transition-colors cursor-pointer"
+              >
+                Prejubilación
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedLevels(['jub_baja', 'jub_media', 'jub_alta'])}
+                className="px-2 py-0.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 font-bold transition-colors cursor-pointer"
+              >
+                Jubilación
+              </button>
+              {(selectedLevels.length > 0 || onlyCritical) && (
+                <button
+                  type="button"
+                  onClick={handleClearLevels}
+                  className="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold transition-colors cursor-pointer flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  <span>Restablecer</span>
+                </button>
+              )}
+            </div>
+
+            {/* ── Panel A: Pertinencia Docente ───────────────────────── */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <div className="w-1 h-3 rounded-full bg-blue-600" />
+                <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
+                  Pertinencia Docente
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                {FILTER_LEVELS.filter(l => l.group === 'pertinencia' || l.group === 'estructura').map((lvl) => {
+                  const isSelected = selectedLevels.includes(lvl.id);
+                  const count = levelCounts[lvl.id] || 0;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => handleToggleLevel(lvl.id)}
+                      title={lvl.desc}
+                      className={`flex flex-col p-1.5 rounded-xl text-left border transition-all cursor-pointer ${isSelected
+                        ? lvl.badgeActive
+                        : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200/90 text-slate-700'
+                        }`}
+                    >
+                      <div className="flex items-center justify-between gap-1 w-full">
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${lvl.dotBg}`}
+                            style={{ backgroundColor: isSelected ? undefined : lvl.colorHex }}
+                          />
+                          <RenderLevelIcon
+                            name={lvl.iconName}
+                            className={`w-3 h-3 shrink-0 ${isSelected ? 'text-white' : 'text-slate-600'}`}
+                          />
+                        </div>
+                        <span
+                          className={`text-[10px] font-black px-1 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white text-slate-800 border border-slate-200'
+                            }`}
+                        >
+                          {count.toLocaleString('es-BO')}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold mt-0.5 truncate leading-tight" title={lvl.name}>
+                        {lvl.shortLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Panel B: Prejubilación (Trámite Activo) ─────────────────── */}
+            <div className="space-y-1.5 pt-1 border-t border-slate-100">
+              <div className="flex items-center gap-1.5">
+                <div className="w-1 h-3 rounded-full bg-orange-600" />
+                <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
+                  Prejubilación (Columna Oficial PreJubilacion)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                {FILTER_LEVELS.filter(l => l.group === 'prejubilacion').map((lvl) => {
+                  const isSelected = selectedLevels.includes(lvl.id);
+                  const count = levelCounts[lvl.id] || 0;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => handleToggleLevel(lvl.id)}
+                      title={lvl.desc}
+                      className={`flex items-center justify-between p-2 rounded-xl text-left border transition-all cursor-pointer gap-1.5 ${isSelected
+                        ? lvl.badgeActive
+                        : 'bg-orange-50/50 hover:bg-orange-50 border-orange-200/80 text-slate-700'
+                        }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
                         <span
                           className={`w-2 h-2 rounded-full shrink-0 ${lvl.dotBg}`}
                           style={{ backgroundColor: isSelected ? undefined : lvl.colorHex }}
                         />
                         <RenderLevelIcon
                           name={lvl.iconName}
-                          className={`w-3 h-3 shrink-0 ${isSelected ? 'text-white' : 'text-slate-600'}`}
+                          className={`w-3 h-3 shrink-0 ${isSelected ? 'text-white' : 'text-orange-700'}`}
                         />
+                        <span className="text-[10px] font-bold truncate" title={lvl.name}>
+                          {lvl.shortLabel}
+                        </span>
                       </div>
                       <span
-                        className={`text-[10px] font-black px-1 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white text-slate-800 border border-slate-200'
+                        className={`text-[10px] font-black shrink-0 px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white text-orange-900 border border-orange-200'
                           }`}
                       >
                         {count.toLocaleString('es-BO')}
                       </span>
-                    </div>
-                    <span className="text-[10px] font-bold mt-0.5 truncate leading-tight" title={lvl.name}>
-                      {lvl.shortLabel}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── Panel B: Prejubilación (Trámite Activo) ─────────────────── */}
-          <div className="space-y-1.5 pt-1 border-t border-slate-100">
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-3 rounded-full bg-orange-600" />
-              <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
-                Prejubilación (Columna Oficial PreJubilacion)
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-              {FILTER_LEVELS.filter(l => l.group === 'prejubilacion').map((lvl) => {
-                const isSelected = selectedLevels.includes(lvl.id);
-                const count = levelCounts[lvl.id] || 0;
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    onClick={() => handleToggleLevel(lvl.id)}
-                    title={lvl.desc}
-                    className={`flex items-center justify-between p-2 rounded-xl text-left border transition-all cursor-pointer gap-1.5 ${isSelected
-                      ? lvl.badgeActive
-                      : 'bg-orange-50/50 hover:bg-orange-50 border-orange-200/80 text-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${lvl.dotBg}`}
-                        style={{ backgroundColor: isSelected ? undefined : lvl.colorHex }}
-                      />
-                      <RenderLevelIcon
-                        name={lvl.iconName}
-                        className={`w-3 h-3 shrink-0 ${isSelected ? 'text-white' : 'text-orange-700'}`}
-                      />
-                      <span className="text-[10px] font-bold truncate" title={lvl.name}>
-                        {lvl.shortLabel}
-                      </span>
-                    </div>
-                    <span
-                      className={`text-[10px] font-black shrink-0 px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white text-orange-900 border border-orange-200'
-                        }`}
-                    >
-                      {count.toLocaleString('es-BO')}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* ── Panel C: Jubilación (Padrón Oficial) ─────────────────────── */}
-          <div className="space-y-1.5 pt-1 border-t border-slate-100">
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-3 rounded-full bg-purple-600" />
-              <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
-                Jubilación (Padrón Oficial - Columna JUBILACIÓN)
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
-              {FILTER_LEVELS.filter(l => l.group === 'jubilacion').map((lvl) => {
-                const isSelected = selectedLevels.includes(lvl.id);
-                const count = levelCounts[lvl.id] || 0;
-                return (
-                  <button
-                    key={lvl.id}
-                    type="button"
-                    onClick={() => handleToggleLevel(lvl.id)}
-                    title={lvl.desc}
-                    className={`flex items-center justify-between p-2 rounded-xl text-left border transition-all cursor-pointer gap-1.5 ${isSelected
-                      ? lvl.badgeActive
-                      : 'bg-purple-50/50 hover:bg-purple-50 border-purple-200/80 text-slate-700'
-                      }`}
-                  >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${lvl.dotBg}`}
-                        style={{ backgroundColor: isSelected ? undefined : lvl.colorHex }}
-                      />
-                      <RenderLevelIcon
-                        name={lvl.iconName}
-                        className={`w-3 h-3 shrink-0 ${isSelected ? 'text-white' : 'text-purple-700'}`}
-                      />
-                      <span className="text-[10px] font-bold truncate" title={lvl.name}>
-                        {lvl.shortLabel}
-                      </span>
-                    </div>
-                    <span
-                      className={`text-[10px] font-black shrink-0 px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white text-purple-900 border border-purple-200'
-                        }`}
-                    >
-                      {count.toLocaleString('es-BO')}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Métricas de Impacto Institucional */}
-          <div className="p-2 rounded-xl bg-slate-900 text-white text-[11px] space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300">IEs Visibles:</span>
-              <strong className="text-white font-black">{selectionStats.totalUes.toLocaleString('es-BO')}</strong>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300">Docentes en Plantel:</span>
-              <strong className="text-white font-black">{selectionStats.totalDocentes.toLocaleString('es-BO')}</strong>
-            </div>
-            {selectionStats.totalNoPertinentes > 0 && (
-              <div className="flex items-center justify-between text-rose-300">
-                <span>Fuera de Especialidad:</span>
-                <strong className="font-black text-rose-400">{selectionStats.totalNoPertinentes.toLocaleString('es-BO')}</strong>
+                    </button>
+                  );
+                })}
               </div>
-            )}
-            <div className="flex items-center justify-between text-amber-300">
-              <span>IEs Críticas:</span>
-              <strong className="font-black">{selectionStats.totalUesCriticas.toLocaleString('es-BO')}</strong>
             </div>
-            <div className="flex items-center justify-between text-orange-300">
-              <span>Docentes Prejubilados:</span>
-              <strong className="font-black">{selectionStats.totalPrejubilados.toLocaleString('es-BO')}</strong>
+
+            {/* ── Panel C: Jubilación (Padrón Oficial) ─────────────────────── */}
+            <div className="space-y-1.5 pt-1 border-t border-slate-100">
+              <div className="flex items-center gap-1.5">
+                <div className="w-1 h-3 rounded-full bg-purple-600" />
+                <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">
+                  Jubilación (Padrón Oficial - Columna JUBILACIÓN)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                {FILTER_LEVELS.filter(l => l.group === 'jubilacion').map((lvl) => {
+                  const isSelected = selectedLevels.includes(lvl.id);
+                  const count = levelCounts[lvl.id] || 0;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      onClick={() => handleToggleLevel(lvl.id)}
+                      title={lvl.desc}
+                      className={`flex items-center justify-between p-2 rounded-xl text-left border transition-all cursor-pointer gap-1.5 ${isSelected
+                        ? lvl.badgeActive
+                        : 'bg-purple-50/50 hover:bg-purple-50 border-purple-200/80 text-slate-700'
+                        }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className={`w-2 h-2 rounded-full shrink-0 ${lvl.dotBg}`}
+                          style={{ backgroundColor: isSelected ? undefined : lvl.colorHex }}
+                        />
+                        <RenderLevelIcon
+                          name={lvl.iconName}
+                          className={`w-3 h-3 shrink-0 ${isSelected ? 'text-white' : 'text-purple-700'}`}
+                        />
+                        <span className="text-[10px] font-bold truncate" title={lvl.name}>
+                          {lvl.shortLabel}
+                        </span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-black shrink-0 px-1.5 py-0.2 rounded-md ${isSelected ? 'bg-black/20 text-white' : 'bg-white text-purple-900 border border-purple-200'
+                          }`}
+                      >
+                        {count.toLocaleString('es-BO')}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div className="flex items-center justify-between text-purple-300">
-              <span>Docentes Jubilación Oficial:</span>
-              <strong className="font-black">{selectionStats.totalJubilacion.toLocaleString('es-BO')}</strong>
+
+            {/* Métricas de Impacto Institucional */}
+            <div className="p-2 rounded-xl bg-slate-900 text-white text-[11px] space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">IEs Visibles:</span>
+                <strong className="text-white font-black">{selectionStats.totalUes.toLocaleString('es-BO')}</strong>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-300">Docentes en Plantel:</span>
+                <strong className="text-white font-black">{selectionStats.totalDocentes.toLocaleString('es-BO')}</strong>
+              </div>
+              {selectionStats.totalNoPertinentes > 0 && (
+                <div className="flex items-center justify-between text-rose-300">
+                  <span>Fuera de Especialidad:</span>
+                  <strong className="font-black text-rose-400">{selectionStats.totalNoPertinentes.toLocaleString('es-BO')}</strong>
+                </div>
+              )}
+              <div className="flex items-center justify-between text-amber-300">
+                <span>IEs Críticas:</span>
+                <strong className="font-black">{selectionStats.totalUesCriticas.toLocaleString('es-BO')}</strong>
+              </div>
+              <div className="flex items-center justify-between text-orange-300">
+                <span>Docentes Prejubilados:</span>
+                <strong className="font-black">{selectionStats.totalPrejubilados.toLocaleString('es-BO')}</strong>
+              </div>
+              <div className="flex items-center justify-between text-purple-300">
+                <span>Docentes Jubilación Oficial:</span>
+                <strong className="font-black">{selectionStats.totalJubilacion.toLocaleString('es-BO')}</strong>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* ── Modal Flotante: Guía y Detalle de Colores, Números y Racimos ───────── */}
-      {isLegendOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/45 backdrop-blur-[2px] animate-in fade-in duration-150"
-          onClick={() => setIsLegendOpen(false)}
-        >
+        {/* ── Modal Flotante: Guía y Detalle de Colores, Números y Racimos ───────── */}
+        {isLegendOpen && (
           <div
-            className="w-full max-w-[500px] max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden bg-white/98 dark:bg-slate-900/98 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 animate-in zoom-in-95 fade-in duration-200"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/45 backdrop-blur-[2px] animate-in fade-in duration-150"
+            onClick={() => setIsLegendOpen(false)}
           >
-            {/* Cabecera */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-indigo-50 dark:bg-indigo-950/70 rounded-lg text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
-                  <HelpCircle className="w-4 h-4" />
+            <div
+              className="w-full max-w-[500px] max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden bg-white/98 dark:bg-slate-900/98 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 animate-in zoom-in-95 fade-in duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Cabecera */}
+              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                <div className="flex items-center gap-2">
+                  <div className="p-1.5 bg-indigo-50 dark:bg-indigo-950/70 rounded-lg text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800">
+                    <HelpCircle className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
+                      Guía de Colores y Números del Mapa
+                    </h3>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
+                      Interpretación de racimos (clusters) y pines individuales de IEs
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider">
-                    Guía de Colores y Números del Mapa
-                  </h3>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                    Interpretación de racimos (clusters) y pines individuales de IEs
+                <button
+                  type="button"
+                  onClick={() => setIsLegendOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                  aria-label="Cerrar guía de detalle"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 space-y-3.5 overflow-y-auto flex-1">
+
+                {/* Bloque 1: Racimos Geográficos (Zoom Alejado) */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-indigo-600" />
+                      1. Racimos de Instituciones Educativas (Zoom Alejado)
+                    </span>
+                    <span className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">
+                      Cantidad de IEs
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    El número dentro del círculo representa la <strong>cantidad de instituciones agrupadas</strong> en esa zona geográfica:
+                  </p>
+                  <div className="grid grid-cols-1 gap-1.5 text-[11px]">
+                    <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-6 h-6 rounded-full bg-emerald-500/30 border-2 border-emerald-600 text-emerald-800 dark:text-emerald-300 font-black text-[10px] flex items-center justify-center shrink-0">
+                          4
+                        </span>
+                        <div>
+                          <span className="font-black text-emerald-900 dark:text-emerald-300 block">Verde (2 a 9 IEs)</span>
+                          <span className="text-[10px] text-emerald-700 dark:text-emerald-400">Baja densidad escolar (ej: micro-áreas rurales con 4 instituciones).</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-6 h-6 rounded-full bg-amber-500/30 border-2 border-amber-600 text-amber-800 dark:text-amber-300 font-black text-[10px] flex items-center justify-center shrink-0">
+                          27
+                        </span>
+                        <div>
+                          <span className="font-black text-amber-900 dark:text-amber-300 block">Amarillo / Ámbar (10 a 99 IEs)</span>
+                          <span className="text-[10px] text-amber-700 dark:text-amber-400">Densidad municipal (ej: Santa Ana 27, Guayaramerín 81).</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between p-2 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-6 h-6 rounded-full bg-rose-500/30 border-2 border-rose-600 text-rose-800 dark:text-rose-300 font-black text-[10px] flex items-center justify-center shrink-0">
+                          119
+                        </span>
+                        <div>
+                          <span className="font-black text-rose-900 dark:text-rose-300 block">Naranja / Salmón (≥ 100 IEs)</span>
+                          <span className="text-[10px] text-rose-700 dark:text-rose-400">Alta concentración urbana (Trinidad 119, Cobija 115, Riberalta 137, La Paz 1.261).</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bloque 2: Pines Individuales (Zoom Cercano) */}
+                <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-black uppercase text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-rose-600" />
+                      2. Pines Individuales de Colegio (Al Acercarse)
+                    </span>
+                    <span className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">
+                      Estado Docente
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Al hacer clic en un racimo o acercar el mapa (zoom), se desglosa en los <strong>pines de cada colegio</strong>. El color y número indican la condición del plantel:
+                  </p>
+                  <div className="space-y-1.5 text-[11px]">
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60">
+                      <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
+                        5
+                      </span>
+                      <div>
+                        <span className="font-black text-purple-900 dark:text-purple-300">Púrpura Baliza:</span>
+                        <span className="text-purple-700 dark:text-purple-400 ml-1">
+                          Hipercrítico (≥5 maestros sin pertinencia o ≥10 jubilaciones).
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60">
+                      <span className="w-5 h-5 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
+                        2
+                      </span>
+                      <div>
+                        <span className="font-black text-rose-900 dark:text-rose-300">Rojo Carmesí:</span>
+                        <span className="text-rose-700 dark:text-rose-400 ml-1">
+                          Crítico (1 a 4 docentes fuera de especialidad formativa).
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60">
+                      <span className="w-5 h-5 rounded-full bg-orange-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
+                        pj
+                      </span>
+                      <div>
+                        <span className="font-black text-orange-900 dark:text-orange-300">Naranja / Ámbar:</span>
+                        <span className="text-orange-700 dark:text-orange-400 ml-1">
+                          Docentes en edad de prejubilación (2026–2031) o Rango SPC / SFM (&lt;50% en su especialidad).
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60">
+                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
+                        A
+                      </span>
+                      <div>
+                        <span className="font-black text-blue-900 dark:text-blue-300">Azul Cobalto (A):</span>
+                        <span className="text-blue-700 dark:text-blue-400 ml-1">
+                          2. Flexibilización (50% a 74%, o docentes con formación inicial docente designados tras 1ª convocatoria desierta).
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                      <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-black text-[10px] flex items-center justify-center shadow-xs shrink-0">
+                        ✓
+                      </span>
+                      <div>
+                        <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Icono de Bien (✓):</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 ml-1">
+                          1. Pertinencia académica (≥75%). Formación inicial docente, PROFOCOM o profesionalización acorde al nivel y especialidad.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 ring-1 ring-amber-300/50">
+                      <span className="w-5 h-5 rounded-full bg-emerald-700 text-amber-300 font-black text-[11px] flex items-center justify-center shadow-xs shrink-0 border border-amber-300">
+                        ★
+                      </span>
+                      <div>
+                        <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Estrella Dorada (★):</span>
+                        <span className="text-emerald-700 dark:text-emerald-400 ml-1">
+                          Pertinencia Académica Plena (100%). La totalidad de maestros enseña en el nivel y especialidad requeridos.
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bloque 3: Desglose Institucional */}
+                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/50">
+                  <span className="text-[10px] font-black uppercase text-slate-800 dark:text-slate-200 block">
+                    3. Desglose en Ficha Institucional (Clic en Pin)
+                  </span>
+                  <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Al tocar un pin se abre la ficha con el <strong>Código SIE</strong>, matrícula, total de docentes y desglose oficial (Pertinencia académica, Flexibilización, Designación excepcional y Otros profesionales) y retiros previstos.
                   </p>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Indicador de Carga */}
+        {loading && (
+          <div className="absolute inset-0 bg-white/80 backdrop-blur-xs z-40 flex flex-col items-center justify-center gap-3">
+            <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
+            <span className="text-xs font-bold text-slate-700">Cargando 16.204 Instituciones Educativas de Bolivia...</span>
+          </div>
+        )}
+
+        {/* ── Panel Drawer Lateral (Ficha de UE Seleccionada) ───────────────── */}
+        {selectedUe && (
+          <div className="absolute top-3 right-3 bottom-3 w-96 max-w-[calc(100vw-1.5rem)] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 z-30 flex flex-col overflow-hidden animate-in slide-in-from-right-4 duration-300">
+            {/* Cabecera del Panel */}
+            <div className="p-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
+              <div className="min-w-0 pr-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-200">
+                    SIE: {selectedUe.c}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-200/70 text-slate-700">
+                    {selectedUe.dp || 'Fiscal'}
+                  </span>
+                </div>
+                <h3 className="font-black text-sm text-slate-900 mt-1 truncate" title={selectedUe.u}>
+                  {selectedUe.u}
+                </h3>
+                <span className="text-[11px] text-slate-500 font-medium block truncate">
+                  {selectedUe.dt} · {selectedUe.d}
+                </span>
+              </div>
               <button
                 type="button"
-                onClick={() => setIsLegendOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
-                aria-label="Cerrar guía de detalle"
+                onClick={() => setSelectedUe(null)}
+                className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                title="Cerrar ficha"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 space-y-3.5 overflow-y-auto flex-1">
-
-              {/* Bloque 1: Racimos Geográficos (Zoom Alejado) */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black uppercase text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-indigo-600" />
-                    1. Racimos de Instituciones Educativas (Zoom Alejado)
-                  </span>
-                  <span className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">
-                    Cantidad de IEs
-                  </span>
+            {/* Contenido de la Ficha Técnica */}
+            <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
+              {/* Alerta si tiene docentes no pertinentes */}
+              {selectedUe.np > 0 && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-black text-xs">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+                    <span>Población Objetivo Activa</span>
+                  </div>
+                  <p className="text-[11px] text-rose-700">
+                    Esta UE cuenta con <strong>{selectedUe.np} docentes</strong> en servicio activo <strong>no prejubilados</strong> fuera de su especialidad de egreso.
+                  </p>
+                  {(selectedUe.nb + selectedUe.sin - selectedUe.np) > 0 && (
+                    <div className="flex items-center gap-1.5 pt-0.5">
+                      <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                      <p className="text-[10px] text-amber-800 font-semibold">
+                        + {selectedUe.nb + selectedUe.sin - selectedUe.np} prejubilado{selectedUe.nb + selectedUe.sin - selectedUe.np > 1 ? 's' : ''} fuera de especialidad (gestionados por vía de retiro)
+                      </p>
+                    </div>
+                  )}
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  El número dentro del círculo representa la <strong>cantidad de instituciones agrupadas</strong> en esa zona geográfica:
-                </p>
-                <div className="grid grid-cols-1 gap-1.5 text-[11px]">
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-emerald-500/30 border-2 border-emerald-600 text-emerald-800 dark:text-emerald-300 font-black text-[10px] flex items-center justify-center shrink-0">
-                        4
+              )}
+
+              {/* Identidad Territorial, Lengua y Área de Trabajo */}
+              <div className="p-2.5 rounded-xl bg-[#faf5e8] border border-[#e5d4a4] space-y-1 text-[11px] text-slate-800">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 font-semibold">Identidad Territorial:</span>
+                  <span className="font-black text-[#0f2942] text-right">{selectedUe.id || 'Sin Registro'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 font-semibold">Lengua Enseñanza:</span>
+                  <span className="font-bold text-right">{selectedUe.lg || 'Sin Registro'}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500 font-semibold">Área de Trabajo:</span>
+                  <span className="font-bold text-right">{selectedUe.at || 'Sin Registro'}</span>
+                </div>
+              </div>
+
+              {/* Indicadores de Pertinencia */}
+              {(() => {
+                const totIe = onlyThreeYears ? (selectedUe.t3 || 0) : selectedUe.tot;
+                const paIe = onlyThreeYears ? (selectedUe.t3v || 0) : selectedUe.v;
+                const fIe = onlyThreeYears ? (selectedUe.t3a || 0) : selectedUe.a;
+                const deIe = onlyThreeYears ? (selectedUe.t3n || 0) : selectedUe.nb;
+                const dopIe = onlyThreeYears ? (selectedUe.t3s || 0) : selectedUe.sin;
+                const pctIe = onlyThreeYears
+                  ? (totIe > 0 ? Math.round((paIe / totIe) * 1000) / 10 : 0)
+                  : selectedUe.pct;
+
+                return (
+                  <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-slate-700">
+                        {onlyThreeYears ? `Pertinencia ≥3 Años (${totIe} doc.)` : `Diagnóstico de Pertinencia (${totIe} doc.)`}
                       </span>
-                      <div>
-                        <span className="font-black text-emerald-900 dark:text-emerald-300 block">Verde (2 a 9 IEs)</span>
-                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400">Baja densidad escolar (ej: micro-áreas rurales con 4 instituciones).</span>
+                      <span className="font-black text-sm text-emerald-700">{pctIe}% PA</span>
+                    </div>
+
+                    <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden flex">
+                      <div style={{ width: `${totIe > 0 ? (paIe / totIe) * 100 : 0}%` }} className="bg-emerald-600 h-full" title="PA · 1. Pertinencia académica" />
+                      <div style={{ width: `${totIe > 0 ? (fIe / totIe) * 100 : 0}%` }} className="bg-blue-600 h-full" title="F · 2. Flexibilización" />
+                      <div style={{ width: `${totIe > 0 ? (deIe / totIe) * 100 : 0}%` }} className="bg-amber-600 h-full" title="DE · 3. Designación excepcional" />
+                      <div style={{ width: `${totIe > 0 ? (dopIe / totIe) * 100 : 0}%` }} className="bg-slate-500 h-full" title="DOP · 4. Designación excepcional de otros profesionales" />
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1 text-[10px] text-center font-bold pt-1">
+                      <div className="bg-white p-1 rounded-md border border-slate-200" title="PA · 1. Pertinencia académica">
+                        <span className="text-emerald-700 block font-black">{paIe}</span>
+                        <span className="text-slate-500 text-[9px] leading-tight block">PA</span>
+                      </div>
+                      <div className="bg-white p-1 rounded-md border border-slate-200" title="F · 2. Flexibilización">
+                        <span className="text-blue-700 block font-black">{fIe}</span>
+                        <span className="text-slate-500 text-[9px] leading-tight block">F</span>
+                      </div>
+                      <div className="bg-white p-1 rounded-md border border-slate-200" title="DE · 3. Designación excepcional">
+                        <span className="text-amber-700 block font-black">{deIe}</span>
+                        <span className="text-slate-500 text-[9px] leading-tight block">DE</span>
+                      </div>
+                      <div className="bg-white p-1 rounded-md border border-slate-200" title="DOP · 4. Designación excepcional de otros profesionales">
+                        <span className="text-slate-700 block font-black">{dopIe}</span>
+                        <span className="text-slate-500 text-[9px] leading-tight block">DOP</span>
                       </div>
                     </div>
                   </div>
+                );
+              })()}
 
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-amber-500/30 border-2 border-amber-600 text-amber-800 dark:text-amber-300 font-black text-[10px] flex items-center justify-center shrink-0">
-                        27
-                      </span>
-                      <div>
-                        <span className="font-black text-amber-900 dark:text-amber-300 block">Amarillo / Ámbar (10 a 99 IEs)</span>
-                        <span className="text-[10px] text-amber-700 dark:text-amber-400">Densidad municipal (ej: Santa Ana 27, Guayaramerín 81).</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/60">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-rose-500/30 border-2 border-rose-600 text-rose-800 dark:text-rose-300 font-black text-[10px] flex items-center justify-center shrink-0">
-                        119
-                      </span>
-                      <div>
-                        <span className="font-black text-rose-900 dark:text-rose-300 block">Naranja / Salmón (≥ 100 IEs)</span>
-                        <span className="text-[10px] text-rose-700 dark:text-rose-400">Alta concentración urbana (Trinidad 119, Cobija 115, Riberalta 137, La Paz 1.261).</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bloque 2: Pines Individuales (Zoom Cercano) */}
-              <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black uppercase text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-rose-600" />
-                    2. Pines Individuales de Colegio (Al Acercarse)
-                  </span>
-                  <span className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">
-                    Estado Docente
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Al hacer clic en un racimo o acercar el mapa (zoom), se desglosa en los <strong>pines de cada colegio</strong>. El color y número indican la condición del plantel:
-                </p>
-                <div className="space-y-1.5 text-[11px]">
-                  <div className="flex items-center gap-2.5 p-2 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60">
-                    <span className="w-5 h-5 rounded-full bg-purple-600 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
-                      5
-                    </span>
-                    <div>
-                      <span className="font-black text-purple-900 dark:text-purple-300">Púrpura Baliza:</span>
-                      <span className="text-purple-700 dark:text-purple-400 ml-1">
-                        Hipercrítico (≥5 maestros sin pertinencia o ≥10 jubilaciones).
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60">
-                    <span className="w-5 h-5 rounded-full bg-rose-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
-                      2
-                    </span>
-                    <div>
-                      <span className="font-black text-rose-900 dark:text-rose-300">Rojo Carmesí:</span>
-                      <span className="text-rose-700 dark:text-rose-400 ml-1">
-                        Crítico (1 a 4 docentes fuera de especialidad formativa).
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 p-2 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800/60">
-                    <span className="w-5 h-5 rounded-full bg-orange-500 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
-                      pj
-                    </span>
-                    <div>
-                      <span className="font-black text-orange-900 dark:text-orange-300">Naranja / Ámbar:</span>
-                      <span className="text-orange-700 dark:text-orange-400 ml-1">
-                        Docentes en edad de prejubilación (2026–2031) o Rango SPC / SFM (&lt;50% en su especialidad).
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60">
-                    <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[9px] flex items-center justify-center shadow-xs shrink-0">
-                      A
-                    </span>
-                    <div>
-                      <span className="font-black text-blue-900 dark:text-blue-300">Azul Cobalto (A):</span>
-                      <span className="text-blue-700 dark:text-blue-400 ml-1">
-                        2. Flexibilización (50% a 74%, o docentes con formación inicial docente designados tras 1ª convocatoria desierta).
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
-                    <span className="w-5 h-5 rounded-full bg-emerald-500 text-white font-black text-[10px] flex items-center justify-center shadow-xs shrink-0">
-                      ✓
-                    </span>
-                    <div>
-                      <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Icono de Bien (✓):</span>
-                      <span className="text-emerald-700 dark:text-emerald-400 ml-1">
-                        1. Pertinencia académica (≥75%). Formación inicial docente, PROFOCOM o profesionalización acorde al nivel y especialidad.
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2.5 p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 ring-1 ring-amber-300/50">
-                    <span className="w-5 h-5 rounded-full bg-emerald-700 text-amber-300 font-black text-[11px] flex items-center justify-center shadow-xs shrink-0 border border-amber-300">
-                      ★
-                    </span>
-                    <div>
-                      <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Estrella Dorada (★):</span>
-                      <span className="text-emerald-700 dark:text-emerald-400 ml-1">
-                        Pertinencia Académica Plena (100%). La totalidad de maestros enseña en el nivel y especialidad requeridos.
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bloque 3: Desglose Institucional */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/50">
-                <span className="text-[10px] font-black uppercase text-slate-800 dark:text-slate-200 block">
-                  3. Desglose en Ficha Institucional (Clic en Pin)
+              {/* Datos Institucionales */}
+              <div className="space-y-2 border-t border-slate-100 pt-3">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
+                  Metadatos del Establecimiento
                 </span>
-                <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Al tocar un pin se abre la ficha con el <strong>Código SIE</strong>, matrícula, total de docentes y desglose oficial (Pertinencia académica, Flexibilización, Designación excepcional y Otros profesionales) y retiros previstos.
-                </p>
+
+                <div className="space-y-1.5 text-xs text-slate-700 font-medium">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Subsistema:</span>
+                    <span className="font-bold text-slate-800">{selectedUe.s}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Nivel Autorizado:</span>
+                    <span className="font-bold text-slate-800 text-right truncate max-w-[180px]" title={selectedUe.n}>
+                      {selectedUe.n || 'No registrado'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Turno:</span>
+                    <span className="font-bold text-slate-800">{selectedUe.t || 'Mañana'}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Estudiantes:</span>
+                    <span className="font-bold text-slate-800">{selectedUe.est.toLocaleString('es-BO')}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Total Docentes:</span>
+                    <span className="font-bold text-slate-800">{selectedUe.tot} maestros</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">≥3 Años en el Cargo:</span>
+                    <span className="font-bold text-indigo-700">{selectedUe.t3 || 0} docentes</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Prejubilados (Col. PreJubilacion):</span>
+                    <span className="font-bold text-amber-700">{selectedUe.pj}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Jubilación (Col. Jubilacion):</span>
+                    <span className="font-bold text-purple-700">{selectedUe.jub || 0}</span>
+                  </div>
+                </div>
               </div>
+
+              {/* Dirección y Coordenadas */}
+              <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
+                  Ubicación Geográfica
+                </span>
+                <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-200">
+                  {selectedUe.dir || 'Sin dirección registrada'}
+                </p>
+                <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono pt-1">
+                  <span>Lat: {selectedUe.x}</span>
+                  <span>Lng: {selectedUe.y}</span>
+                </div>
+              </div>
+
+              {/* Botón de Enlace Externo a Google Maps */}
+              <a
+                href={selectedUe.url}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Abrir en Google Maps Real</span>
+              </a>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Indicador de Carga */}
-      {loading && (
-        <div className="absolute inset-0 bg-white/80 backdrop-blur-xs z-40 flex flex-col items-center justify-center gap-3">
-          <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-bold text-slate-700">Cargando 16.204 Instituciones Educativas de Bolivia...</span>
-        </div>
-      )}
-
-      {/* ── Panel Drawer Lateral (Ficha de UE Seleccionada) ───────────────── */}
-      {selectedUe && (
-        <div className="absolute top-3 right-3 bottom-3 w-96 max-w-[calc(100vw-1.5rem)] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 z-30 flex flex-col overflow-hidden animate-in slide-in-from-right-4 duration-300">
-          {/* Cabecera del Panel */}
-          <div className="p-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
-            <div className="min-w-0 pr-2">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-200">
-                  SIE: {selectedUe.c}
-                </span>
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-200/70 text-slate-700">
-                  {selectedUe.dp || 'Fiscal'}
-                </span>
-              </div>
-              <h3 className="font-black text-sm text-slate-900 mt-1 truncate" title={selectedUe.u}>
-                {selectedUe.u}
-              </h3>
-              <span className="text-[11px] text-slate-500 font-medium block truncate">
-                {selectedUe.dt} · {selectedUe.d}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedUe(null)}
-              className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-              title="Cerrar ficha"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Contenido de la Ficha Técnica */}
-          <div className="p-4 space-y-4 overflow-y-auto flex-1 text-xs">
-            {/* Alerta si tiene docentes no pertinentes */}
-            {selectedUe.np > 0 && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 space-y-1.5">
-                <div className="flex items-center gap-1.5 font-black text-xs">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>Población Objetivo Activa</span>
-                </div>
-                <p className="text-[11px] text-rose-700">
-                  Esta UE cuenta con <strong>{selectedUe.np} docentes</strong> en servicio activo <strong>no prejubilados</strong> fuera de su especialidad de egreso.
-                </p>
-                {(selectedUe.nb + selectedUe.sin - selectedUe.np) > 0 && (
-                  <div className="flex items-center gap-1.5 pt-0.5">
-                    <div className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                    <p className="text-[10px] text-amber-800 font-semibold">
-                      + {selectedUe.nb + selectedUe.sin - selectedUe.np} prejubilado{selectedUe.nb + selectedUe.sin - selectedUe.np > 1 ? 's' : ''} fuera de especialidad (gestionados por vía de retiro)
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Identidad Territorial, Lengua y Área de Trabajo */}
-            <div className="p-2.5 rounded-xl bg-[#faf5e8] border border-[#e5d4a4] space-y-1 text-[11px] text-slate-800">
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Identidad Territorial:</span>
-                <span className="font-black text-[#0f2942] text-right">{selectedUe.id || 'Sin Registro'}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Lengua Enseñanza:</span>
-                <span className="font-bold text-right">{selectedUe.lg || 'Sin Registro'}</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-slate-500 font-semibold">Área de Trabajo:</span>
-                <span className="font-bold text-right">{selectedUe.at || 'Sin Registro'}</span>
-              </div>
-            </div>
-
-            {/* Indicadores de Pertinencia */}
-            {(() => {
-              const totIe = onlyThreeYears ? (selectedUe.t3 || 0) : selectedUe.tot;
-              const paIe = onlyThreeYears ? (selectedUe.t3v || 0) : selectedUe.v;
-              const fIe = onlyThreeYears ? (selectedUe.t3a || 0) : selectedUe.a;
-              const deIe = onlyThreeYears ? (selectedUe.t3n || 0) : selectedUe.nb;
-              const dopIe = onlyThreeYears ? (selectedUe.t3s || 0) : selectedUe.sin;
-              const pctIe = onlyThreeYears
-                ? (totIe > 0 ? Math.round((paIe / totIe) * 1000) / 10 : 0)
-                : selectedUe.pct;
-
-              return (
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-700">
-                  {onlyThreeYears ? `Pertinencia ≥3 Años (${totIe} doc.)` : `Diagnóstico de Pertinencia (${totIe} doc.)`}
-                </span>
-                <span className="font-black text-sm text-emerald-700">{pctIe}% PA</span>
-              </div>
-
-              <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden flex">
-                <div style={{ width: `${totIe > 0 ? (paIe / totIe) * 100 : 0}%` }} className="bg-emerald-600 h-full" title="PA · 1. Pertinencia académica" />
-                <div style={{ width: `${totIe > 0 ? (fIe / totIe) * 100 : 0}%` }} className="bg-blue-600 h-full" title="F · 2. Flexibilización" />
-                <div style={{ width: `${totIe > 0 ? (deIe / totIe) * 100 : 0}%` }} className="bg-amber-600 h-full" title="DE · 3. Designación excepcional" />
-                <div style={{ width: `${totIe > 0 ? (dopIe / totIe) * 100 : 0}%` }} className="bg-slate-500 h-full" title="DOP · 4. Designación excepcional de otros profesionales" />
-              </div>
-
-              <div className="grid grid-cols-4 gap-1 text-[10px] text-center font-bold pt-1">
-                <div className="bg-white p-1 rounded-md border border-slate-200" title="PA · 1. Pertinencia académica">
-                  <span className="text-emerald-700 block font-black">{paIe}</span>
-                  <span className="text-slate-500 text-[9px] leading-tight block">PA</span>
-                </div>
-                <div className="bg-white p-1 rounded-md border border-slate-200" title="F · 2. Flexibilización">
-                  <span className="text-blue-700 block font-black">{fIe}</span>
-                  <span className="text-slate-500 text-[9px] leading-tight block">F</span>
-                </div>
-                <div className="bg-white p-1 rounded-md border border-slate-200" title="DE · 3. Designación excepcional">
-                  <span className="text-amber-700 block font-black">{deIe}</span>
-                  <span className="text-slate-500 text-[9px] leading-tight block">DE</span>
-                </div>
-                <div className="bg-white p-1 rounded-md border border-slate-200" title="DOP · 4. Designación excepcional de otros profesionales">
-                  <span className="text-slate-700 block font-black">{dopIe}</span>
-                  <span className="text-slate-500 text-[9px] leading-tight block">DOP</span>
-                </div>
-              </div>
-            </div>
-              );
-            })()}
-
-            {/* Datos Institucionales */}
-            <div className="space-y-2 border-t border-slate-100 pt-3">
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
-                Metadatos del Establecimiento
-              </span>
-
-              <div className="space-y-1.5 text-xs text-slate-700 font-medium">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Subsistema:</span>
-                  <span className="font-bold text-slate-800">{selectedUe.s}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Nivel Autorizado:</span>
-                  <span className="font-bold text-slate-800 text-right truncate max-w-[180px]" title={selectedUe.n}>
-                    {selectedUe.n || 'No registrado'}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Turno:</span>
-                  <span className="font-bold text-slate-800">{selectedUe.t || 'Mañana'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Estudiantes:</span>
-                  <span className="font-bold text-slate-800">{selectedUe.est.toLocaleString('es-BO')}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Total Docentes:</span>
-                  <span className="font-bold text-slate-800">{selectedUe.tot} maestros</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">≥3 Años en el Cargo:</span>
-                  <span className="font-bold text-indigo-700">{selectedUe.t3 || 0} docentes</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Prejubilados (Col. PreJubilacion):</span>
-                  <span className="font-bold text-amber-700">{selectedUe.pj}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Jubilación (Col. Jubilacion):</span>
-                  <span className="font-bold text-purple-700">{selectedUe.jub || 0}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Dirección y Coordenadas */}
-            <div className="space-y-1.5 border-t border-slate-100 pt-3">
-              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">
-                Ubicación Geográfica
-              </span>
-              <p className="text-xs text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-200">
-                {selectedUe.dir || 'Sin dirección registrada'}
-              </p>
-              <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono pt-1">
-                <span>Lat: {selectedUe.x}</span>
-                <span>Lng: {selectedUe.y}</span>
-              </div>
-            </div>
-
-            {/* Botón de Enlace Externo a Google Maps */}
-            <a
-              href={selectedUe.url}
-              target="_blank"
-              rel="noreferrer"
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              <span>Abrir en Google Maps Real</span>
-            </a>
-          </div>
-        </div>
-      )}
+        )}
       </div>
     </div>
   );
