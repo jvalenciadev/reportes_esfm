@@ -118,7 +118,14 @@ def normalize_depto(dep: str) -> str:
         .replace("Í", "I")
         .replace("Ó", "O")
         .replace("Ú", "U")
+        .replace("Ü", "U")
     )
+    return " ".join(s.split())
+
+
+def normalize_muni(m: str) -> str:
+    s = normalize_depto(m)
+    s = s.replace("Ñ", "N")
     return s
 
 
@@ -225,46 +232,100 @@ def main() -> None:
         for _ in range(len(parsed_polys))
     ]
 
-    matched_ues = 0
-    for lng, lat, u in ue_points:
-        for idx, mp in enumerate(parsed_polys):
-            bx0, by0, bx1, by1 = mp["bbox"]
-            if lng < bx0 or lng > bx1 or lat < by0 or lat > by1:
-                continue
-            hit = False
-            for rings in mp["polys"]:
-                if point_in_polygon(lng, lat, rings):
-                    hit = True
-                    break
-            if hit:
-                st = stats[idx]
-                st["ues"] += 1
-                st["est"] += int(u.get("estudiantes", 0) or 0)
-                st["doc"] += int(u.get("total_docentes", 0) or 0)
-                st["pa"] += int(u.get("docentes_alta_v", 0) or 0)
-                st["f"] += int(u.get("docentes_media_a", 0) or 0)
-                st["de"] += int(u.get("docentes_baja_n", 0) or 0)
-                st["dop"] += int(u.get("docentes_sin_pertinencia", 0) or 0)
-                st["prejub"] += int(u.get("prejubilados", 0) or 0)
-                st["jub"] += int(u.get("a_jubilar", 0) or 0)
-                st["t3"] += int(u.get("tres_anios_si", 0) or 0)
-                st["t3_pa"] += int(u.get("tres_anios_pa", 0) or 0)
-                st["t3_f"] += int(u.get("tres_anios_f", 0) or 0)
-                st["t3_de"] += int(u.get("tres_anios_de", 0) or 0)
-                st["t3_dop"] += int(u.get("tres_anios_dop", 0) or 0)
-                no_pj = int(u.get("docentes_baja_n", 0) or 0) + int(u.get("docentes_sin_pertinencia", 0) or 0) - (int(u.get("prejub_spc", 0) or 0) + int(u.get("prejub_sfm", 0) or 0))
-                st["np"] += max(0, no_pj)
-                dist = (u.get("distrito") or "").strip().upper()
-                if dist:
-                    st["distritos"][dist] += 1
-                ident = (u.get("identidad_territorial") or "").strip().upper()
-                if ident and ident != "SIN REGISTRO":
-                    st["identidades"][ident] += 1
-                leng = (u.get("lengua_ensenanza") or "").strip().upper()
-                if leng and leng != "SIN REGISTRO":
-                    st["lenguas"][leng] += 1
-                matched_ues += 1
-                break
+    # Índice oficial por (departamento, municipio) para asignación exacta y coincidencia parcial dentro del depto
+    muni_by_key: Dict[Tuple[str, str], int] = {}
+    muni_list_by_depto: Dict[str, List[Tuple[str, int]]] = {}
+    for idx, mp in enumerate(parsed_polys):
+        pr = mp["props"]
+        dk = normalize_depto(pr.get("departamen", ""))
+        mk = normalize_muni(pr.get("municipio", ""))
+        if dk and mk:
+            muni_by_key[(dk, mk)] = idx
+            muni_list_by_depto.setdefault(dk, []).append((mk, idx))
+
+    # Pasada 1: identificar qué municipios tienen asignación directa por columna oficial municipio
+    def resolve_name_idx(u_dep: str, u_mun: str) -> int | None:
+        idx = muni_by_key.get((u_dep, u_mun))
+        if idx is None and u_dep and u_mun and u_mun not in ("DESCONOCIDO", "SIN REGISTRO"):
+            candidates = [
+                c_idx for mk, c_idx in muni_list_by_depto.get(u_dep, [])
+                if u_mun in mk or mk in u_mun
+            ]
+            if len(candidates) == 1:
+                idx = candidates[0]
+        return idx
+
+    def resolve_geo_idx(u: Dict[str, Any]) -> int | None:
+        lat = u.get("cord_x")
+        lng = u.get("cord_y")
+        if isinstance(lat, (int, float)) and isinstance(lng, (int, float)) and -24.0 <= lat <= -8.0 and -71.0 <= lng <= -56.0:
+            for idx, mp in enumerate(parsed_polys):
+                bx0, by0, bx1, by1 = mp["bbox"]
+                if lng < bx0 or lng > bx1 or lat < by0 or lat > by1:
+                    continue
+                for rings in mp["polys"]:
+                    if point_in_polygon(lng, lat, rings):
+                        return idx
+        return None
+
+    name_counts = Counter()
+    pre_resolved = []
+    for u in ues:
+        u_dep = normalize_depto(u.get("departamento", ""))
+        u_mun = normalize_muni(u.get("municipio", ""))
+        n_idx = resolve_name_idx(u_dep, u_mun)
+        if n_idx is not None:
+            name_counts[n_idx] += 1
+        pre_resolved.append((u, n_idx))
+
+    # Pasada 2: si el GPS cae dentro de un municipio sin nombre directo en planilla (ej. Santos Mercado,
+    # Villa Nueva, Bella Flor, agrupados bajo otro municipio/distrito), usar ubicación GPS real;
+    # en caso contrario, respetar columna oficial municipio para evitar contaminación fronteriza.
+    matched_by_name = 0
+    matched_by_geo = 0
+    for u, n_idx in pre_resolved:
+        g_idx = resolve_geo_idx(u)
+        if g_idx is not None and name_counts[g_idx] == 0:
+            target_idx = g_idx
+            matched_by_geo += 1
+        elif n_idx is not None:
+            target_idx = n_idx
+            matched_by_name += 1
+        else:
+            target_idx = g_idx
+            if target_idx is not None:
+                matched_by_geo += 1
+
+        if target_idx is not None:
+            st = stats[target_idx]
+            st["ues"] += 1
+            st["est"] += int(u.get("estudiantes", 0) or 0)
+            st["doc"] += int(u.get("total_docentes", 0) or 0)
+            st["pa"] += int(u.get("docentes_alta_v", 0) or 0)
+            st["f"] += int(u.get("docentes_media_a", 0) or 0)
+            st["de"] += int(u.get("docentes_baja_n", 0) or 0)
+            st["dop"] += int(u.get("docentes_sin_pertinencia", 0) or 0)
+            st["prejub"] += int(u.get("prejubilados", 0) or 0)
+            st["jub"] += int(u.get("a_jubilar", 0) or 0)
+            st["t3"] += int(u.get("tres_anios_si", 0) or 0)
+            st["t3_pa"] += int(u.get("tres_anios_pa", 0) or 0)
+            st["t3_f"] += int(u.get("tres_anios_f", 0) or 0)
+            st["t3_de"] += int(u.get("tres_anios_de", 0) or 0)
+            st["t3_dop"] += int(u.get("tres_anios_dop", 0) or 0)
+            no_pj = int(u.get("docentes_baja_n", 0) or 0) + int(u.get("docentes_sin_pertinencia", 0) or 0) - (int(u.get("prejub_spc", 0) or 0) + int(u.get("prejub_sfm", 0) or 0))
+            st["np"] += max(0, no_pj)
+            dist = (u.get("distrito") or "").strip().upper()
+            if dist:
+                st["distritos"][dist] += 1
+            ident = (u.get("identidad_territorial") or "").strip().upper()
+            if ident and ident != "SIN REGISTRO":
+                st["identidades"][ident] += 1
+            leng = (u.get("lengua_ensenanza") or "").strip().upper()
+            if leng and leng != "SIN REGISTRO":
+                st["lenguas"][leng] += 1
+
+    matched_ues = matched_by_name + matched_by_geo
+    print(f"Cruce completado: {matched_by_name} por columna oficial municipio + {matched_by_geo} por GPS respaldo.")
 
     for idx, mp in enumerate(parsed_polys):
         props = mp["props"]
