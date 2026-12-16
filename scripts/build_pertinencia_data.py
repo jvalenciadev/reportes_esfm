@@ -261,11 +261,74 @@ def build_pertinencia_oficial():
         'masculino': {'total': 0, 'V': 0, 'A': 0, 'N': 0, 'SIN': 0, 'no_prejub_no_pert': 0},
     })
 
+    # Acumuladores nuevos: 3ANIOS_TRABAJANDO, Lenguas/Etnias, Fecha Emisión Título, Distritos
+    tres_anios_nac = {
+        'si': {'total': 0, 'V': 0, 'A': 0, 'N': 0, 'SIN': 0},
+        'no': {'total': 0, 'V': 0, 'A': 0, 'N': 0, 'SIN': 0},
+    }
+    tres_anios_depto = defaultdict(lambda: {
+        'si': 0, 'no': 0, 'total': 0,
+        'si_v': 0, 'si_a': 0, 'si_n': 0, 'si_sin': 0,
+        'no_v': 0, 'no_a': 0, 'no_n': 0, 'no_sin': 0,
+    })
+
+    lenguas_resumen = {
+        'solo_castellano': 0,
+        'bilingue_originaria': 0,
+        'sin_registro': 0,
+        'ues_con_originaria': set(),
+    }
+    lenguas_ind = defaultdict(lambda: {
+        'docentes': 0, 'ues': set(), 'V': 0, 'A': 0, 'N': 0, 'SIN': 0, 'tres_anios_si': 0,
+    })
+    lenguas_depto = defaultdict(lambda: {
+        'solo_castellano': 0, 'bilingue_originaria': 0, 'sin_registro': 0, 'total': 0, 'orig_counter': Counter(),
+    })
+
+    COHORTES_ORDEN = [
+        'Antes de 2000',
+        '2000–2009',
+        '2010–2015',
+        '2016–2020',
+        '2021–2026',
+        'Sin fecha / No titulado',
+    ]
+    fecha_cohortes = defaultdict(lambda: {
+        'docentes': 0, 'V': 0, 'A': 0, 'N': 0, 'SIN': 0, 'tres_anios_si': 0,
+    })
+    fecha_depto = defaultdict(lambda: {
+        'con_fecha': 0, 'sin_fecha': 0, 'antes_2010': 0, 'd2010_2015': 0, 'd2016_2020': 0, 'd2021_2026': 0,
+    })
+
+    distritos_agg = defaultdict(lambda: {
+        'municipios': Counter(),
+        'identidades': Counter(),
+        'ues': set(),
+        'docentes': 0,
+        'V': 0, 'A': 0, 'N': 0, 'SIN': 0,
+        'tres_anios_si': 0,
+        'tres_anios_v': 0, 'tres_anios_a': 0, 'tres_anios_n': 0, 'tres_anios_sin': 0,
+        'lengua_orig_doc': 0,
+        'lenguas': Counter(),
+        'prejub': 0,
+        'a_jubilar': 0,
+    })
+
+    area_trabajo_agg = defaultdict(lambda: {
+        'docentes': 0, 'ues': set(), 'V': 0, 'A': 0, 'N': 0, 'SIN': 0, 'tres_anios_si': 0,
+    })
+    area_trabajo_depto = defaultdict(lambda: {
+        'Rural': 0, 'Urbana': 0, 'Urbano-Provincial': 0, 'total': 0,
+        'Rural_V': 0, 'Urbana_V': 0, 'Urbano-Provincial_V': 0,
+    })
+
     # Acumulador unívoco para UE / UA
     ue_map = defaultdict(lambda: {
         'depto': '',
         'distrito': '',
         'distritos': Counter(),
+        'municipios': Counter(),
+        'identidades': Counter(),
         'ue': '',
         'lenguas': Counter(),
         'subsistema': '',
@@ -278,6 +341,7 @@ def build_pertinencia_oficial():
         'cord_y': None,
         'dependencia': 'FISCAL',
         'dependencias': Counter(),
+        'area_trabajo': Counter(),
         'estudiantes': 0,
         'V': 0, 'A': 0, 'N': 0, 'SIN': 0, 'total': 0,
         'prejubilados': 0,
@@ -285,6 +349,8 @@ def build_pertinencia_oficial():
         'a_jubilar': 0,
         'jub_v': 0, 'jub_a': 0, 'jub_n': 0, 'jub_sin': 0,
         'no_prejub_no_pert': 0,
+        'tres_anios_si': 0,
+        'tres_anios_v': 0, 'tres_anios_a': 0, 'tres_anios_n': 0, 'tres_anios_sin': 0,
         'genero_fem': 0,
         'genero_masc': 0
     })
@@ -297,32 +363,63 @@ def build_pertinencia_oficial():
 
     total_filas = 0
 
-    # 31 columnas verificadas:
-    # 0: dep_id, 1: departamento, 2: dis_id, 3: distrito, 4: ID_UE, 5: ue,
-    # 6: 1º LENGUA ENSEÑANZA, 7: cantidad_est, 8: Dependencia, 9: Subsistema, 10: Dependencia_dup, 11: Turno,
-    # 12: Nivel Autorizado, 13: Dirección, 14: Cord X, 15: Cord Y, 16: ci,
-    # 17: fecha_naci, 18: sexo, 19: años, 20: codigo_cargo, 21: cargo,
-    # 22: cod_especialidad, 23: especialidad_formacion, 24: condicion_formacion,
-    # 25: caso_aplicado, 26: detalle_caso, 27: pertinencia, 28: nivel,
-    # 29: Jubilacion, 30: PreJubilacion
-    for r in ws.iter_rows(min_row=2, values_only=True):
+    rows_iter = ws.iter_rows(min_row=1, values_only=True)
+    header_row = next(rows_iter)
+    col_map = {str(h).strip(): idx for idx, h in enumerate(header_row) if h is not None}
+
+    def gcol(row, name: str, default_idx: int):
+        idx = col_map.get(name, default_idx)
+        return row[idx] if idx < len(row) else None
+
+    for r in rows_iter:
         total_filas += 1
-        depto = str(r[1]).strip().upper() if r[1] else 'DESCONOCIDO'
-        distrito = str(r[3]).strip().upper() if r[3] else 'DESCONOCIDO'
-        id_ue = int(r[4]) if r[4] and str(r[4]).isdigit() else (r[4] or 0)
-        ue = str(r[5]).strip().upper() if r[5] else 'SIN NOMBRE'
-        lengua_ensenanza = str(r[6]).strip().upper() if r[6] else ''
-        cantidad_est = int(r[7]) if r[7] and str(r[7]).isdigit() else (int(r[7]) if isinstance(r[7], (int, float)) else 0)
-        dependencia = str(r[8]).strip() if r[8] else 'FISCAL'
-        subsistema = str(r[9]).strip() if r[9] else 'Regular'
-        turno = str(r[11]).strip() if r[11] else 'Mañana'
-        nivel_aut = str(r[12]).strip() if r[12] else ''
-        direccion = str(r[13]).strip() if r[13] else ''
-        cord_x = r[14] if isinstance(r[14], (int, float)) else None
-        cord_y = r[15] if isinstance(r[15], (int, float)) else None
+        raw_dep = gcol(r, 'departamento', 1)
+        raw_dist = gcol(r, 'distrito', 3)
+        raw_mun = gcol(r, 'municipio', 4)
+        raw_ident = gcol(r, 'IDENTIDAD TERRITORIAL', 5)
+        raw_id_ue = gcol(r, 'ID_UE', 6)
+        raw_ue = gcol(r, 'ue', 7)
+        raw_leng = gcol(r, 'LENGUA ENSEÑANDA UE,CEE,CEA', col_map.get('1º LENGUA ENSEÑANZA', 8))
+        raw_est = gcol(r, 'cantidad_est', 9)
+        raw_dep_tipo = gcol(r, 'Dependencia', 10)
+        raw_sub = gcol(r, 'Subsistema', 11)
+        raw_turno = gcol(r, 'Turno', 13)
+        raw_niv_aut = gcol(r, 'Nivel Autorizado', 14)
+        raw_dir = gcol(r, 'Dirección', 15)
+        raw_cx = gcol(r, 'Cord X', 16)
+        raw_cy = gcol(r, 'Cord Y', 17)
+        raw_area_trab = gcol(r, 'area_trabajo', 20)
+        raw_sexo = gcol(r, 'sexo', 22)
+        raw_anios = gcol(r, 'años', 23)
+        raw_cargo = gcol(r, 'cargo', 25)
+        raw_esp = gcol(r, 'especialidad_formacion', 27)
+        raw_fecha_em = gcol(r, 'fecha_emision', 28)
+        raw_cond = gcol(r, 'condicion_formacion', 29)
+        raw_caso = gcol(r, 'caso_aplicado', 30)
+        raw_pert = gcol(r, 'pertinencia', 32)
+        raw_niv = gcol(r, 'nivel', 33)
+        raw_jub = gcol(r, 'Jubilacion', 34)
+        raw_prejub = gcol(r, 'PreJubilacion', 35)
+        raw_3anios = gcol(r, '3ANIOS_TRABAJANDO', 36)
+
+        depto = str(raw_dep).strip().upper() if raw_dep else 'DESCONOCIDO'
+        distrito = str(raw_dist).strip().upper() if raw_dist else 'DESCONOCIDO'
+        municipio = str(raw_mun).strip().upper() if raw_mun else distrito
+        identidad_territorial = str(raw_ident).strip().upper() if raw_ident else ''
+        id_ue = int(raw_id_ue) if raw_id_ue and str(raw_id_ue).isdigit() else (raw_id_ue or 0)
+        ue = str(raw_ue).strip().upper() if raw_ue else 'SIN NOMBRE'
+        lengua_ensenanza = str(raw_leng).strip().upper() if raw_leng else ''
+        cantidad_est = int(raw_est) if raw_est and str(raw_est).isdigit() else (int(raw_est) if isinstance(raw_est, (int, float)) else 0)
+        dependencia = str(raw_dep_tipo).strip() if raw_dep_tipo else 'FISCAL'
+        subsistema = str(raw_sub).strip() if raw_sub else 'Regular'
+        turno = str(raw_turno).strip() if raw_turno else 'Mañana'
+        nivel_aut = str(raw_niv_aut).strip() if raw_niv_aut else ''
+        direccion = str(raw_dir).strip() if raw_dir else ''
+        cord_x = raw_cx if isinstance(raw_cx, (int, float)) else None
+        cord_y = raw_cy if isinstance(raw_cy, (int, float)) else None
 
         # Género (1: Masculino, 2: Femenino)
-        sexo_raw = str(r[18]).strip() if r[18] is not None else ''
+        sexo_raw = str(raw_sexo).strip() if raw_sexo is not None else ''
         if sexo_raw in ['2', 'F', 'FEMENINO']:
             gen_key = 'femenino'
         elif sexo_raw in ['1', 'M', 'MASCULINO']:
@@ -330,25 +427,35 @@ def build_pertinencia_oficial():
         else:
             gen_key = 'otro'
 
-        cargo = str(r[21]).strip().upper() if r[21] else ''
-        esp_form = str(r[23]).strip().upper() if r[23] else 'SIN ESPECIALIDAD ESPECIFICADA'
-        condicion = str(r[24]).strip().upper() if r[24] else 'OTRO'
-        caso = str(r[25]).strip() if r[25] else 'SIN CASO'
-        pert_raw = str(r[27]).strip().upper() if r[27] else 'SIN PERTINENCIA'
-        nivel = str(r[28]).strip() if r[28] else 'OTRO'
-        # Jubilación: Columna 29 (Padrón Oficial: =IF(T>=60, "SI", "NO"))
+        cargo = str(raw_cargo).strip().upper() if raw_cargo else ''
+        esp_form = str(raw_esp).strip().upper() if raw_esp else 'SIN ESPECIALIDAD ESPECIFICADA'
+        condicion = str(raw_cond).strip().upper() if raw_cond else 'OTRO'
+        caso = str(raw_caso).strip() if raw_caso else 'SIN CASO'
+        pert_raw = str(raw_pert).strip().upper() if raw_pert else 'SIN PERTINENCIA'
+        nivel = str(raw_niv).strip() if raw_niv else 'OTRO'
+        # Jubilación: Padrón Oficial (=IF(edad>=60, "SI", "NO"))
         is_jub = False
-        jub_val = str(r[29]).strip().upper() if r[29] is not None else ''
+        jub_val = str(raw_jub).strip().upper() if raw_jub is not None else ''
         if jub_val == 'SI':
             is_jub = True
         else:
             try:
-                if r[19] is not None and float(r[19]) >= 60:
+                if raw_anios is not None and float(raw_anios) >= 60:
                     is_jub = True
             except (ValueError, TypeError):
                 pass
         jubilacion = 'SI' if is_jub else 'NO'
-        prejubilacion = str(r[30]).strip().upper() if r[30] is not None else 'NO'
+        prejubilacion = str(raw_prejub).strip().upper() if raw_prejub is not None else 'NO'
+        tres_anios_si = (str(raw_3anios).strip().upper() == 'SI') if raw_3anios is not None else False
+        area_trab_raw = str(raw_area_trab).strip() if raw_area_trab else 'Sin Registro'
+        if area_trab_raw.upper() == 'RURAL':
+            area_trab = 'Rural'
+        elif area_trab_raw.upper() == 'URBANA':
+            area_trab = 'Urbana'
+        elif 'PROVINCIAL' in area_trab_raw.upper():
+            area_trab = 'Urbano-Provincial'
+        else:
+            area_trab = area_trab_raw
 
         # Mapeo oficial de rangos
         if 'ALTA' in pert_raw or pert_raw == 'V':
@@ -440,13 +547,128 @@ def build_pertinencia_oficial():
             especialidades_data[esp_canon]['por_departamento'][depto][color] += 1
             especialidades_data[esp_canon]['por_departamento'][depto]['total'] += 1
 
+        # Acumular area_trabajo (Rural / Urbana / Urbano-Provincial)
+        at_rec = area_trabajo_agg[area_trab]
+        at_rec['docentes'] += 1
+        at_rec[color] += 1
+        if id_ue:
+            at_rec['ues'].add(id_ue)
+        if tres_anios_si:
+            at_rec['tres_anios_si'] += 1
+        if area_trab in ('Rural', 'Urbana', 'Urbano-Provincial'):
+            area_trabajo_depto[depto][area_trab] += 1
+            area_trabajo_depto[depto]['total'] += 1
+            if color == 'V':
+                area_trabajo_depto[depto][f'{area_trab}_V'] += 1
+
+        # Acumular 3ANIOS_TRABAJANDO
+        t3_key = 'si' if tres_anios_si else 'no'
+        tres_anios_nac[t3_key]['total'] += 1
+        tres_anios_nac[t3_key][color] += 1
+        tres_anios_depto[depto][t3_key] += 1
+        tres_anios_depto[depto]['total'] += 1
+        tres_anios_depto[depto][f'{t3_key}_{color.lower()}'] += 1
+
+        # Acumular Lengua de Enseñanza / Etnias Originarias
+        leng_tokens = [tok.strip() for tok in lengua_ensenanza.split(',') if tok.strip()]
+        has_originaria = any(tok != 'CASTELLANO' for tok in leng_tokens)
+        lenguas_depto[depto]['total'] += 1
+        if not leng_tokens:
+            lenguas_resumen['sin_registro'] += 1
+            lenguas_depto[depto]['sin_registro'] += 1
+        elif has_originaria:
+            lenguas_resumen['bilingue_originaria'] += 1
+            lenguas_depto[depto]['bilingue_originaria'] += 1
+            if id_ue:
+                lenguas_resumen['ues_con_originaria'].add(id_ue)
+        else:
+            lenguas_resumen['solo_castellano'] += 1
+            lenguas_depto[depto]['solo_castellano'] += 1
+
+        for tok in set(leng_tokens):
+            lenguas_ind[tok]['docentes'] += 1
+            lenguas_ind[tok][color] += 1
+            if id_ue:
+                lenguas_ind[tok]['ues'].add(id_ue)
+            if tres_anios_si:
+                lenguas_ind[tok]['tres_anios_si'] += 1
+            if tok != 'CASTELLANO':
+                lenguas_depto[depto]['orig_counter'][tok] += 1
+
+        # Acumular Fecha de Emisión del Título de Especialidad
+        anio_em = None
+        if raw_fecha_em is not None:
+            if hasattr(raw_fecha_em, 'year'):
+                anio_em = int(raw_fecha_em.year)
+            else:
+                s_fe = str(raw_fecha_em).strip()
+                if len(s_fe) >= 4 and s_fe[:4].isdigit():
+                    anio_em = int(s_fe[:4])
+        if anio_em is None or anio_em < 1950 or anio_em > 2027:
+            cohorte_lbl = 'Sin fecha / No titulado'
+            fecha_depto[depto]['sin_fecha'] += 1
+        else:
+            fecha_depto[depto]['con_fecha'] += 1
+            if anio_em < 2000:
+                cohorte_lbl = 'Antes de 2000'
+                fecha_depto[depto]['antes_2010'] += 1
+            elif anio_em <= 2009:
+                cohorte_lbl = '2000–2009'
+                fecha_depto[depto]['antes_2010'] += 1
+            elif anio_em <= 2015:
+                cohorte_lbl = '2010–2015'
+                fecha_depto[depto]['d2010_2015'] += 1
+            elif anio_em <= 2020:
+                cohorte_lbl = '2016–2020'
+                fecha_depto[depto]['d2016_2020'] += 1
+            else:
+                cohorte_lbl = '2021–2026'
+                fecha_depto[depto]['d2021_2026'] += 1
+
+        fecha_cohortes[cohorte_lbl]['docentes'] += 1
+        fecha_cohortes[cohorte_lbl][color] += 1
+        if tres_anios_si:
+            fecha_cohortes[cohorte_lbl]['tres_anios_si'] += 1
+
+        # Acumular por Distrito Educativo
+        d_rec = distritos_agg[(depto, distrito)]
+        d_rec['docentes'] += 1
+        d_rec[color] += 1
+        if id_ue:
+            d_rec['ues'].add(id_ue)
+        if municipio:
+            d_rec['municipios'][municipio] += 1
+        if identidad_territorial:
+            d_rec['identidades'][identidad_territorial] += 1
+        if tres_anios_si:
+            d_rec['tres_anios_si'] += 1
+            d_rec[f'tres_anios_{color.lower()}'] += 1
+        if has_originaria:
+            d_rec['lengua_orig_doc'] += 1
+        for tok in set(leng_tokens):
+            if tok != 'CASTELLANO':
+                d_rec['lenguas'][tok] += 1
+        if is_prejub:
+            d_rec['prejub'] += 1
+        if jubilacion == 'SI':
+            d_rec['a_jubilar'] += 1
+
         # Acumular datos enriquecidos por UE / UA
         u_rec = ue_map[id_ue]
         u_rec['depto'] = depto
         u_rec['distritos'][distrito] += 1
+        if municipio:
+            u_rec['municipios'][municipio] += 1
+        if identidad_territorial:
+            u_rec['identidades'][identidad_territorial] += 1
         u_rec['ue'] = ue
         u_rec['total'] += 1
         u_rec[color] += 1
+        if tres_anios_si:
+            u_rec['tres_anios_si'] += 1
+            u_rec[f'tres_anios_{color.lower()}'] += 1
+        if area_trab:
+            u_rec['area_trabajo'][area_trab] += 1
         u_rec['estudiantes'] = cantidad_est
         if lengua_ensenanza: u_rec['lenguas'][lengua_ensenanza] += 1
         if subsistema: u_rec['subsistemas'][subsistema] += 1
@@ -905,6 +1127,177 @@ def build_pertinencia_oficial():
         ]
     }
 
+    tres_anios_json = {
+        'nacional': {
+            'si': tres_anios_nac['si']['total'],
+            'no': tres_anios_nac['no']['total'],
+            'total': total_filas,
+            'pct_si': round((tres_anios_nac['si']['total'] / total_filas) * 100, 2) if total_filas > 0 else 0.0,
+            'por_rango': {
+                rk: {'si': tres_anios_nac['si'][rk], 'no': tres_anios_nac['no'][rk]}
+                for rk in ['V', 'A', 'N', 'SIN']
+            },
+        },
+        'por_departamento': [
+            {
+                'departamento': d,
+                'si': tres_anios_depto[d]['si'],
+                'no': tres_anios_depto[d]['no'],
+                'total': tres_anios_depto[d]['total'],
+                'pct_si': round((tres_anios_depto[d]['si'] / tres_anios_depto[d]['total']) * 100, 2) if tres_anios_depto[d]['total'] > 0 else 0.0,
+                'si_v': tres_anios_depto[d]['si_v'],
+                'si_a': tres_anios_depto[d]['si_a'],
+                'si_n': tres_anios_depto[d]['si_n'],
+                'si_sin': tres_anios_depto[d]['si_sin'],
+                'no_v': tres_anios_depto[d]['no_v'],
+                'no_a': tres_anios_depto[d]['no_a'],
+                'no_n': tres_anios_depto[d]['no_n'],
+                'no_sin': tres_anios_depto[d]['no_sin'],
+            }
+            for d in all_deptos
+        ],
+    }
+
+    lenguas_list = sorted(
+        [
+            {
+                'lengua': l_name,
+                'es_originaria': (l_name != 'CASTELLANO'),
+                'docentes': lv['docentes'],
+                'ues': len(lv['ues']),
+                'V': lv['V'],
+                'A': lv['A'],
+                'N': lv['N'],
+                'SIN': lv['SIN'],
+                'pct_v': round((lv['V'] / lv['docentes']) * 100, 2) if lv['docentes'] > 0 else 0.0,
+                'tres_anios_si': lv['tres_anios_si'],
+            }
+            for l_name, lv in lenguas_ind.items()
+        ],
+        key=lambda x: x['docentes'],
+        reverse=True,
+    )
+
+    lenguas_json = {
+        'resumen': {
+            'solo_castellano': lenguas_resumen['solo_castellano'],
+            'bilingue_originaria': lenguas_resumen['bilingue_originaria'],
+            'sin_registro': lenguas_resumen['sin_registro'],
+            'total': total_filas,
+            'ues_con_originaria': len(lenguas_resumen['ues_con_originaria']),
+        },
+        'top_lenguas': lenguas_list,
+        'por_departamento': [
+            {
+                'departamento': d,
+                'solo_castellano': lenguas_depto[d]['solo_castellano'],
+                'bilingue_originaria': lenguas_depto[d]['bilingue_originaria'],
+                'sin_registro': lenguas_depto[d]['sin_registro'],
+                'total': lenguas_depto[d]['total'],
+                'lenguas_originarias_top': ', '.join(
+                    f"{k} ({v})" for k, v in lenguas_depto[d]['orig_counter'].most_common(4)
+                ) or 'Solo Castellano',
+            }
+            for d in all_deptos
+        ],
+    }
+
+    fecha_emision_json = {
+        'cohortes': [
+            {
+                'cohorte': c_lbl,
+                'docentes': fecha_cohortes[c_lbl]['docentes'],
+                'V': fecha_cohortes[c_lbl]['V'],
+                'A': fecha_cohortes[c_lbl]['A'],
+                'N': fecha_cohortes[c_lbl]['N'],
+                'SIN': fecha_cohortes[c_lbl]['SIN'],
+                'pct_v': round((fecha_cohortes[c_lbl]['V'] / fecha_cohortes[c_lbl]['docentes']) * 100, 2) if fecha_cohortes[c_lbl]['docentes'] > 0 else 0.0,
+                'tres_anios_si': fecha_cohortes[c_lbl]['tres_anios_si'],
+            }
+            for c_lbl in COHORTES_ORDEN
+        ],
+        'por_departamento': [
+            {
+                'departamento': d,
+                'con_fecha': fecha_depto[d]['con_fecha'],
+                'sin_fecha': fecha_depto[d]['sin_fecha'],
+                'antes_2010': fecha_depto[d]['antes_2010'],
+                'd2010_2015': fecha_depto[d]['d2010_2015'],
+                'd2016_2020': fecha_depto[d]['d2016_2020'],
+                'd2021_2026': fecha_depto[d]['d2021_2026'],
+            }
+            for d in all_deptos
+        ],
+    }
+
+    por_distrito_list = []
+    for (d_dep, d_dist), dv in distritos_agg.items():
+        tot_dist = dv['docentes']
+        mun_main = dv['municipios'].most_common(1)[0][0] if dv['municipios'] else d_dist
+        ident_main = dv['identidades'].most_common(1)[0][0] if dv['identidades'] else 'Sin Registro'
+        leng_main = dv['lenguas'].most_common(1)[0][0] if dv['lenguas'] else 'CASTELLANO'
+        por_distrito_list.append({
+            'departamento': d_dep,
+            'distrito': d_dist,
+            'municipio': mun_main,
+            'identidad_territorial': ident_main,
+            'ues': len(dv['ues']),
+            'docentes': tot_dist,
+            'V': dv['V'],
+            'A': dv['A'],
+            'N': dv['N'],
+            'SIN': dv['SIN'],
+            'pct_v': round((dv['V'] / tot_dist) * 100, 2) if tot_dist > 0 else 0.0,
+            'tres_anios_si': dv['tres_anios_si'],
+            'tres_anios_pa': dv['tres_anios_v'],
+            'tres_anios_f': dv['tres_anios_a'],
+            'tres_anios_de': dv['tres_anios_n'],
+            'tres_anios_dop': dv['tres_anios_sin'],
+            'pct_tres_anios': round((dv['tres_anios_si'] / tot_dist) * 100, 2) if tot_dist > 0 else 0.0,
+            'lengua_originaria_doc': dv['lengua_orig_doc'],
+            'lengua_principal': leng_main,
+            'prejub': dv['prejub'],
+            'a_jubilar': dv['a_jubilar'],
+        })
+    por_distrito_list.sort(
+        key=lambda x: (deptos_orden.index(x['departamento']) if x['departamento'] in deptos_orden else 99, -x['docentes'])
+    )
+
+    AREA_TRAB_ORDEN = ['Rural', 'Urbana', 'Urbano-Provincial']
+    area_trabajo_json = {
+        'resumen': [
+            {
+                'area': at_key,
+                'docentes': area_trabajo_agg[at_key]['docentes'],
+                'ues': len(area_trabajo_agg[at_key]['ues']),
+                'V': area_trabajo_agg[at_key]['V'],
+                'A': area_trabajo_agg[at_key]['A'],
+                'N': area_trabajo_agg[at_key]['N'],
+                'SIN': area_trabajo_agg[at_key]['SIN'],
+                'pct_v': round((area_trabajo_agg[at_key]['V'] / area_trabajo_agg[at_key]['docentes']) * 100, 2) if area_trabajo_agg[at_key]['docentes'] > 0 else 0.0,
+                'pct_del_total': round((area_trabajo_agg[at_key]['docentes'] / total_filas) * 100, 2) if total_filas > 0 else 0.0,
+                'tres_anios_si': area_trabajo_agg[at_key]['tres_anios_si'],
+            }
+            for at_key in sorted(
+                area_trabajo_agg.keys(),
+                key=lambda k: AREA_TRAB_ORDEN.index(k) if k in AREA_TRAB_ORDEN else 99,
+            )
+        ],
+        'por_departamento': [
+            {
+                'departamento': d,
+                'rural': area_trabajo_depto[d]['Rural'],
+                'urbana': area_trabajo_depto[d]['Urbana'],
+                'urbano_provincial': area_trabajo_depto[d]['Urbano-Provincial'],
+                'total': area_trabajo_depto[d]['total'],
+                'rural_v': area_trabajo_depto[d]['Rural_V'],
+                'urbana_v': area_trabajo_depto[d]['Urbana_V'],
+                'urbano_provincial_v': area_trabajo_depto[d]['Urbano-Provincial_V'],
+            }
+            for d in all_deptos
+        ],
+    }
+
     final_payload = {
         'resumen': resumen_json,
         'desalineacion': desalineacion_json,
@@ -915,7 +1308,12 @@ def build_pertinencia_oficial():
         'por_especialidad': top_esp_list,
         'jubilacion': jubilacion_json,
         'prejubilacion_pertinencia': prejubilacion_pertinencia_json,
-        'genero': genero_json
+        'genero': genero_json,
+        'tres_anios': tres_anios_json,
+        'lenguas': lenguas_json,
+        'fecha_emision_titulo': fecha_emision_json,
+        'por_distrito': por_distrito_list,
+        'area_trabajo': area_trabajo_json,
     }
 
     os.makedirs(os.path.dirname(out_json_path), exist_ok=True)
@@ -936,21 +1334,24 @@ def build_pertinencia_oficial():
         pct_alta = round((v / total) * 100, 1) if total > 0 else 0.0
 
         if v == total:
-            diagnostico = "Alta Óptima (100%)"
+            diagnostico = "Pertinencia Académica Óptima (100%)"
         elif pct_alta >= 75.0:
-            diagnostico = "Alta Pertinencia General"
+            diagnostico = "Pertinencia Académica General (≥75%)"
         elif pct_alta >= 50.0:
-            diagnostico = "Pertinencia Moderada"
+            diagnostico = "Flexibilización / Moderada (50%–74%)"
         elif (n + sin) > v:
-            diagnostico = "Prioritaria (Requiere Nivelación)"
+            diagnostico = "Designación Excepcional Prioritaria"
         else:
-            diagnostico = "Baja Pertinencia / Sin Pertinencia"
+            diagnostico = "Requiere Nivelación (<50%)"
 
         distrito_principal = max(counts['distritos'].items(), key=lambda x: x[1])[0] if counts['distritos'] else 'DESCONOCIDO'
+        municipio_principal = max(counts['municipios'].items(), key=lambda x: x[1])[0] if counts['municipios'] else distrito_principal
+        identidad_principal = max(counts['identidades'].items(), key=lambda x: x[1])[0] if counts['identidades'] else 'Sin Registro'
         lengua_principal = max(counts['lenguas'].items(), key=lambda x: x[1])[0] if counts['lenguas'] else 'Sin Registro'
         subsistema_principal = max(counts['subsistemas'].items(), key=lambda x: x[1])[0] if counts['subsistemas'] else 'Regular'
         turno_principal = max(counts['turnos'].items(), key=lambda x: x[1])[0] if counts['turnos'] else 'Mañana'
         dependencia_principal = max(counts['dependencias'].items(), key=lambda x: x[1])[0] if counts['dependencias'] else 'Fiscal'
+        area_trabajo_principal = max(counts['area_trabajo'].items(), key=lambda x: x[1])[0] if counts['area_trabajo'] else 'Sin Registro'
 
         cord_x = counts['cord_x']
         cord_y = counts['cord_y']
@@ -960,12 +1361,15 @@ def build_pertinencia_oficial():
             'cod_ue': id_ue,
             'departamento': counts['depto'],
             'distrito': distrito_principal,
+            'municipio': municipio_principal,
             'ue': counts['ue'],
             'lengua_ensenanza': lengua_principal,
+            'identidad_territorial': identidad_principal,
             'subsistema': subsistema_principal,
             'nivel_autorizado': counts['nivel_autorizado'] or 'Sin Registro',
             'turno': turno_principal,
             'dependencia': dependencia_principal,
+            'area_trabajo': area_trabajo_principal,
             'direccion': counts['direccion'] or 'Sin Dirección Registrada',
             'cord_x': cord_x,
             'cord_y': cord_y,
@@ -989,6 +1393,11 @@ def build_pertinencia_oficial():
             'jub_sfm': counts['jub_sin'],
             'genero_femenino': counts['genero_fem'],
             'genero_masculino': counts['genero_masc'],
+            'tres_anios_si': counts['tres_anios_si'],
+            'tres_anios_pa': counts['tres_anios_v'],
+            'tres_anios_f': counts['tres_anios_a'],
+            'tres_anios_de': counts['tres_anios_n'],
+            'tres_anios_dop': counts['tres_anios_sin'],
             'diagnostico': diagnostico
         }
         ue_list.append(ue_item)

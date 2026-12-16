@@ -35,6 +35,35 @@ import {
   Briefcase
 } from 'lucide-react';
 
+interface MunicipioSummary {
+  c_ut: string;
+  depto: string;
+  depto_lbl: string;
+  provincia: string;
+  municipio: string;
+  capital: string;
+  ues: number;
+  est: number;
+  doc: number;
+  pa: number;
+  f: number;
+  de: number;
+  dop: number;
+  pct_pa: number;
+  np: number;
+  prejub: number;
+  jub: number;
+  t3: number;
+  t3_pa?: number;
+  t3_f?: number;
+  t3_de?: number;
+  t3_dop?: number;
+  pct_t3_pa?: number;
+  identidad: string;
+  lengua: string;
+  distritos: string[];
+}
+
 interface UeCompact {
   c: number;        // cod_ue
   d: string;        // departamento
@@ -48,15 +77,23 @@ interface UeCompact {
   x: number;        // lat
   y: number;        // lng
   tot: number;      // total docentes
-  v: number;        // alta
-  a: number;        // media
-  nb: number;       // baja
-  sin: number;      // sin pertinencia
-  pct: number;      // % alta
-  np: number;       // no prejubilados no pertinentes
+  v: number;        // PA
+  a: number;        // F
+  nb: number;       // DE
+  sin: number;      // DOP
+  pct: number;      // % PA
+  np: number;       // no prejubilados DE+DOP
   pj: number;       // prejubilados
-  jub: number;      // jubilacion oficial (columna JUBILACION)
+  jub: number;      // jubilacion oficial
   est: number;      // estudiantes
+  id?: string;      // identidad territorial
+  lg?: string;      // lengua de ensenanza
+  at?: string;      // area de trabajo
+  t3?: number;      // 3 anios total
+  t3v?: number;     // 3 anios PA
+  t3a?: number;     // 3 anios F
+  t3n?: number;     // 3 anios DE
+  t3s?: number;     // 3 anios DOP
   url: string;      // url maps
 }
 
@@ -133,68 +170,68 @@ export function RenderLevelIcon({ name, className = 'w-3.5 h-3.5' }: { name: Lev
 export const FILTER_LEVELS: FilterLevel[] = [
   {
     id: 'v_alta',
-    name: 'Rango V · Alta Pertinencia (≥75%)',
-    shortLabel: 'Rango V (≥75%)',
+    name: 'PA · 1. Pertinencia académica (≥75%)',
+    shortLabel: 'PA · Pert. Acad. (≥75%)',
     group: 'pertinencia',
     colorHex: '#10b981',
     dotBg: 'bg-emerald-500',
     badgeActive: 'bg-emerald-600 text-white border-emerald-500 shadow-sm shadow-emerald-500/30',
     iconName: 'check-circle',
-    desc: 'Planteles con ≥75% en Rango V (Alta Pertinencia) y sin docentes activos sin pertinencia',
+    desc: 'Planteles con ≥75% en PA (1. Pertinencia académica) y sin docentes activos en DE/DOP',
     match: (u) => u.pct >= 75 && u.np === 0,
   },
   {
     id: 'v_media',
-    name: 'Rango A · Media Pertinencia (50%−74%)',
-    shortLabel: 'Rango A (50-74%)',
+    name: 'F · 2. Flexibilización (50%−74%)',
+    shortLabel: 'F · Flexibiliz. (50-74%)',
     group: 'pertinencia',
     colorHex: '#2563eb',
     dotBg: 'bg-blue-600',
     badgeActive: 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-500/30',
     iconName: 'compass',
-    desc: 'Planteles entre 50% y 74% de Rango V o con docentes en Rango A (Afín PROFE)',
+    desc: 'Planteles entre 50% y 74% o con docentes con formación inicial docente en F (2. Flexibilización)',
     match: (u) => ((u.pct >= 50 && u.pct < 75) || (u.a > 0 && u.nb === 0 && u.sin === 0) || (((u.v + u.a) / (u.tot || 1) >= 0.5) && u.nb === 0 && u.sin === 0)) && u.np === 0,
   },
   {
     id: 'v_baja',
-    name: 'Rango SPC / SFM · Prioritaria (<50%)',
-    shortLabel: 'SPC / SFM (<50%)',
+    name: 'DE / DOP · Designación Excepcional (<50%)',
+    shortLabel: 'DE / DOP (<50%)',
     group: 'pertinencia',
     colorHex: '#f59e0b',
     dotBg: 'bg-amber-500',
     badgeActive: 'bg-amber-500 text-white border-amber-400 shadow-sm shadow-amber-500/30',
     iconName: 'alert-circle',
-    desc: 'Menor al 50% en su especialidad (con docentes en Rango SPC Sin Pertinencia al Cargo o Rango SFM Sin Formación de Maestro)',
+    desc: 'Menor al 50% en PA (con docentes en DE Designación excepcional o DOP Otros profesionales)',
     match: (u) => u.pct < 50 && !(u.a > 0 && u.nb === 0 && u.sin === 0) && u.np === 0,
   },
   {
     id: 'critica',
-    name: 'Crítica: No Prejubilados Rango SPC / SFM (1 a 4)',
-    shortLabel: 'Crítica (1-4 SPC/SFM)',
+    name: 'Crítica: Activos en DE / DOP (1 a 4)',
+    shortLabel: 'Crítica (1-4 DE/DOP)',
     group: 'pertinencia',
     colorHex: '#ef4444',
     dotBg: 'bg-rose-600 animate-pulse',
     badgeActive: 'bg-rose-600 text-white border-rose-500 shadow-sm shadow-rose-500/40 ring-1 ring-rose-400',
     iconName: 'alert-triangle',
-    desc: 'UEs con 1 a 4 maestros activos en Rango SPC (Sin Pertinencia al Cargo) o Rango SFM (Sin Formación de Maestro)',
+    desc: 'IEs con 1 a 4 maestros activos (no prejubilados) en DE (Designación excepcional) o DOP (Otros profesionales)',
     match: (u) => u.np >= 1 && u.np < 5,
   },
   {
     id: 'hiper_critica',
-    name: 'Hiper-Crítica: Foco de Intervención (≥5)',
-    shortLabel: 'Foco Rojo (≥5 SPC/SFM)',
+    name: 'Hiper-Crítica: Foco de Intervención (≥5 DE/DOP)',
+    shortLabel: 'Foco Rojo (≥5 DE/DOP)',
     group: 'pertinencia',
     colorHex: '#9333ea',
     dotBg: 'bg-purple-600 animate-bounce',
     badgeActive: 'bg-purple-600 text-white border-purple-500 shadow-md shadow-purple-500/50 ring-2 ring-purple-400',
     iconName: 'shield-alert',
-    desc: 'Máxima urgencia nacional: UEs con 5 o más docentes activos en Rango SPC o Rango SFM',
+    desc: 'Máxima urgencia nacional: IEs con 5 o más docentes activos en Designación excepcional o de otros profesionales',
     match: (u) => u.np >= 5,
   },
   {
     id: 'perfecta',
-    name: 'Pertinencia Plena (100% V)',
-    shortLabel: 'Plena (100% V)',
+    name: 'Pertinencia Académica Plena (100%)',
+    shortLabel: 'Plena (100%)',
     group: 'pertinencia',
     colorHex: '#059669',
     dotBg: 'bg-emerald-600',
@@ -212,7 +249,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-indigo-600',
     badgeActive: 'bg-indigo-600 text-white border-indigo-500 shadow-sm shadow-indigo-500/30',
     iconName: 'graduation-cap',
-    desc: 'Unidades que imparten educación Secundaria Comunitaria Productiva o BTH',
+    desc: 'Instituciones que imparten educación Secundaria Comunitaria Productiva o BTH',
     match: (u) => /SECUNDARIA|BTH|TECNICO/i.test(u.n),
   },
   {
@@ -261,7 +298,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-amber-600',
     badgeActive: 'bg-amber-600 text-white border-amber-500 shadow-sm shadow-amber-600/30',
     iconName: 'users',
-    desc: 'UEs con 1 a 4 docentes en proceso o condición de prejubilación',
+    desc: 'IEs con 1 a 4 docentes en proceso o condición de prejubilación',
     match: (u) => u.pj >= 1 && u.pj < 5,
   },
   {
@@ -273,7 +310,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-orange-600 animate-pulse',
     badgeActive: 'bg-orange-600 text-white border-orange-500 shadow-sm shadow-orange-600/40 ring-1 ring-orange-400',
     iconName: 'clock',
-    desc: 'UEs con 5 a 9 docentes en condición de prejubilación',
+    desc: 'IEs con 5 a 9 docentes en condición de prejubilación',
     match: (u) => u.pj >= 5 && u.pj < 10,
   },
   {
@@ -285,7 +322,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-orange-900 animate-bounce',
     badgeActive: 'bg-orange-900 text-amber-200 border-orange-700 shadow-md shadow-orange-900/50 ring-2 ring-orange-600',
     iconName: 'hourglass',
-    desc: 'UEs con 10 o más docentes prejubilados — planificación inminente de plazas',
+    desc: 'IEs con 10 o más docentes prejubilados — planificación inminente de plazas',
     match: (u) => u.pj >= 10,
   },
   // ── Grupo: Jubilación (Padrón Oficial - Columna JUBILACION = SI) ───────────
@@ -298,7 +335,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-violet-600',
     badgeActive: 'bg-violet-600 text-white border-violet-500 shadow-sm shadow-violet-600/30',
     iconName: 'user-check',
-    desc: 'UEs con 1 a 4 docentes en nómina oficial de jubilación',
+    desc: 'IEs con 1 a 4 docentes en nómina oficial de jubilación',
     match: (u) => (u.jub || 0) >= 1 && (u.jub || 0) < 5,
   },
   {
@@ -310,7 +347,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-purple-700 animate-pulse',
     badgeActive: 'bg-purple-700 text-white border-purple-600 shadow-sm shadow-purple-700/40 ring-1 ring-purple-400',
     iconName: 'calendar',
-    desc: 'UEs con 5 a 9 docentes en nómina oficial de jubilación',
+    desc: 'IEs con 5 a 9 docentes en nómina oficial de jubilación',
     match: (u) => (u.jub || 0) >= 5 && (u.jub || 0) < 10,
   },
   {
@@ -322,7 +359,7 @@ export const FILTER_LEVELS: FilterLevel[] = [
     dotBg: 'bg-purple-950 animate-bounce',
     badgeActive: 'bg-purple-950 text-purple-200 border-purple-800 shadow-md shadow-purple-950/50 ring-2 ring-purple-600',
     iconName: 'briefcase',
-    desc: 'UEs con 10 o más docentes en nómina oficial de jubilación — reemplazo prioritario',
+    desc: 'IEs con 10 o más docentes en nómina oficial de jubilación — reemplazo prioritario',
     match: (u) => (u.jub || 0) >= 10,
   },
 ];
@@ -366,6 +403,10 @@ export default function MapaUeView() {
   const markersClusterRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tileLayerRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const muniLayerRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const muniGeoJsonCacheRef = useRef<any>(null);
 
   const [ues, setUes] = useState<UeCompact[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -384,9 +425,14 @@ export default function MapaUeView() {
   const [isFilterPanelOpen, setIsFilterPanelOpen] = useState<boolean>(false);
   const [isLegendOpen, setIsLegendOpen] = useState<boolean>(false);
 
-  // Detalle de UE seleccionada (Drawer)
+  // Detalle de UE seleccionada (Drawer) y Municipio seleccionado
   const [selectedUe, setSelectedUe] = useState<UeCompact | null>(null);
+  const [selectedMunicipio, setSelectedMunicipio] = useState<MunicipioSummary | null>(null);
   const [leafletReady, setLeafletReady] = useState<boolean>(false);
+  const [showMunicipios, setShowMunicipios] = useState<boolean>(true);
+  const [showIePoints, setShowIePoints] = useState<boolean>(true);
+  const [onlyThreeYears, setOnlyThreeYears] = useState<boolean>(false);
+  const [loadingMunicipios, setLoadingMunicipios] = useState<boolean>(false);
 
   // 1. Cargar librerías Leaflet + MarkerCluster dinámicamente en el navegador
   useEffect(() => {
@@ -497,8 +543,10 @@ export default function MapaUeView() {
       zoom: initial.zoom,
       minZoom: 5,
       maxZoom: 18,
-      preferCanvas: true
+      preferCanvas: true,
+      zoomControl: false
     });
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
 
     const activeTile = TILES[tileProvider];
     const tileLayer = L.tileLayer(activeTile.url, {
@@ -512,7 +560,16 @@ export default function MapaUeView() {
       map.invalidateSize();
     }, 200);
 
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && mapContainerRef.current) {
+      ro = new ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      ro.observe(mapContainerRef.current);
+    }
+
     return () => {
+      if (ro) ro.disconnect();
       map.remove();
       mapInstanceRef.current = null;
     };
@@ -531,6 +588,226 @@ export default function MapaUeView() {
       tileLayerRef.current = L.tileLayer(t.url, { attribution: t.attr, maxZoom: t.maxZoom }).addTo(mapInstanceRef.current);
     }
   };
+
+  // 3b. Capa Vectorial de Límites Municipales (GeoJSON optimizado + cruce con UEs/Distritos)
+  useEffect(() => {
+    if (!leafletReady || !mapInstanceRef.current) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const L = (window as any).L;
+    const map = mapInstanceRef.current;
+    if (!L || !map) return;
+
+    if (muniLayerRef.current) {
+      map.removeLayer(muniLayerRef.current);
+      muniLayerRef.current = null;
+    }
+
+    if (!showMunicipios) return;
+
+    let cancelled = false;
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const renderLayer = (fc: any) => {
+      if (cancelled || !mapInstanceRef.current) return;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const features = (fc?.features || []).filter((f: any) => {
+        if (selectedDepto === 'TODOS') return true;
+        return (f?.properties?.depto || '') === selectedDepto;
+      });
+
+      const isSat = tileProvider === 'esri';
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const getMuniStyle = (feature: any) => {
+        const p = feature?.properties || {};
+        const uesCount = Number(p.ues || 0);
+        const pctPa = onlyThreeYears
+          ? Number(p.pct_t3_pa ?? p.pct_pa ?? 0)
+          : Number(p.pct_pa || 0);
+        const hasData = onlyThreeYears ? Number(p.t3 || 0) > 0 : uesCount > 0;
+
+        if (!hasData) {
+          return {
+            color: isSat ? '#cbd5e1' : '#64748b',
+            weight: 1,
+            dashArray: '3, 4',
+            opacity: 0.65,
+            fillColor: '#94a3b8',
+            fillOpacity: 0.08,
+          };
+        }
+        if (pctPa >= 75) {
+          return {
+            color: isSat ? '#6ee7b7' : '#047857',
+            weight: selectedDepto === 'TODOS' ? 1.3 : 1.9,
+            opacity: 0.85,
+            fillColor: '#10b981',
+            fillOpacity: isSat ? 0.24 : 0.2,
+          };
+        }
+        if (pctPa >= 50) {
+          return {
+            color: isSat ? '#93c5fd' : '#1d4ed8',
+            weight: selectedDepto === 'TODOS' ? 1.3 : 1.9,
+            opacity: 0.85,
+            fillColor: '#3b82f6',
+            fillOpacity: isSat ? 0.24 : 0.2,
+          };
+        }
+        return {
+          color: isSat ? '#fcd34d' : '#b45309',
+          weight: selectedDepto === 'TODOS' ? 1.4 : 2.0,
+          opacity: 0.9,
+          fillColor: '#f59e0b',
+          fillOpacity: isSat ? 0.28 : 0.25,
+        };
+      };
+
+      const layer = L.geoJSON(
+        { type: 'FeatureCollection', features },
+        {
+          style: getMuniStyle,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          onEachFeature: (feature: any, lyr: any) => {
+            const p = feature?.properties || {};
+            const distsHtml =
+              Array.isArray(p.distritos) && p.distritos.length > 0
+                ? p.distritos.join(', ')
+                : 'Sin distrito vinculado';
+            const pctPa = onlyThreeYears
+              ? Number(p.pct_t3_pa ?? p.pct_pa ?? 0)
+              : Number(p.pct_pa || 0);
+            const pctColor = pctPa >= 75 ? '#059669' : pctPa >= 50 ? '#2563eb' : '#d97706';
+            const showDoc = onlyThreeYears ? Number(p.t3 || 0) : Number(p.doc || 0);
+            const showPa = onlyThreeYears ? Number(p.t3_pa || 0) : Number(p.pa || 0);
+            const showF = onlyThreeYears ? Number(p.t3_f || 0) : Number(p.f || 0);
+            const showDe = onlyThreeYears ? Number(p.t3_de || 0) : Number(p.de || 0);
+            const showDop = onlyThreeYears ? Number(p.t3_dop || 0) : Number(p.dop || 0);
+            const modoLbl = onlyThreeYears ? 'PA (≥3 Años)' : 'PA';
+
+            lyr.bindTooltip(
+              `<div style="font-size:11px;font-weight:800;color:#0f2942;">${p.municipio || ''} <span style="color:${pctColor};margin-left:4px;">${pctPa.toFixed(1)}% ${modoLbl}</span></div><div style="font-size:10px;color:#475569;">${Number(p.ues || 0).toLocaleString('es-BO')} IEs · ${showDoc.toLocaleString('es-BO')} doc. · ${p.identidad || 'Sin reg.'}</div><div style="font-size:10px;color:#64748b;">Prejub: <strong>${Number(p.prejub || 0).toLocaleString('es-BO')}</strong> · Jubil.: <strong>${Number(p.jub || 0).toLocaleString('es-BO')}</strong></div>`,
+              { sticky: true, direction: 'top', opacity: 0.97 }
+            );
+
+            lyr.on({
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              mouseover: (ev: any) => {
+                ev.target.setStyle({
+                  weight: 2.8,
+                  color: '#0f2942',
+                  fillOpacity: 0.36,
+                });
+                if (ev.target.bringToFront) ev.target.bringToFront();
+              },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              mouseout: (ev: any) => {
+                layer.resetStyle(ev.target);
+              },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              click: (ev: any) => {
+                setSelectedMunicipio({
+                  c_ut: String(p.c_ut || ''),
+                  depto: String(p.depto || ''),
+                  depto_lbl: String(p.depto_lbl || p.depto || ''),
+                  provincia: String(p.provincia || ''),
+                  municipio: String(p.municipio || ''),
+                  capital: String(p.capital || ''),
+                  ues: Number(p.ues || 0),
+                  est: Number(p.est || 0),
+                  doc: Number(p.doc || 0),
+                  pa: Number(p.pa || 0),
+                  f: Number(p.f || 0),
+                  de: Number(p.de || 0),
+                  dop: Number(p.dop || 0),
+                  pct_pa: Number(p.pct_pa || 0),
+                  np: Number(p.np || 0),
+                  prejub: Number(p.prejub || 0),
+                  jub: Number(p.jub || 0),
+                  t3: Number(p.t3 || 0),
+                  t3_pa: Number(p.t3_pa || 0),
+                  t3_f: Number(p.t3_f || 0),
+                  t3_de: Number(p.t3_de || 0),
+                  t3_dop: Number(p.t3_dop || 0),
+                  pct_t3_pa: Number(p.pct_t3_pa || 0),
+                  identidad: String(p.identidad || 'Sin Registro'),
+                  lengua: String(p.lengua || 'Sin Registro'),
+                  distritos: Array.isArray(p.distritos) ? p.distritos : [],
+                });
+                if (ev.target.getBounds && mapInstanceRef.current) {
+                  mapInstanceRef.current.fitBounds(ev.target.getBounds(), {
+                    padding: [36, 36],
+                    maxZoom: 12,
+                  });
+                }
+              },
+            });
+
+            lyr.bindPopup(`
+              <div style="font-family: inherit; font-size: 12px; min-width: 245px; line-height: 1.45; color: #0f172a;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px;">
+                  <span style="font-size: 10px; font-weight: 800; background: #0f2942; color: #f1d07c; padding: 2px 6px; border-radius: 4px;">MUNICIPIO</span>
+                  <span style="font-size: 10px; font-weight: 700; color: #64748b;">Cód. ${p.c_ut || '—'}</span>
+                </div>
+                <div style="font-weight: 900; font-size: 13px; color: #0f2942;">${p.municipio || 'Sin nombre'}</div>
+                <div style="font-size: 10px; color: #64748b; font-weight: 700; text-transform: uppercase;">Prov. ${p.provincia || '—'} · ${p.depto_lbl || p.depto || ''}</div>
+                <div style="margin-top: 6px; padding: 6px 8px; background: #faf5e8; border-radius: 8px; border: 1px solid #e5d4a4; font-size: 10px;">
+                  <div><strong>Identidad Territorial:</strong> ${p.identidad || 'Sin Registro'}</div>
+                  <div><strong>Lengua Enseñanza:</strong> ${p.lengua || 'Sin Registro'}</div>
+                  <div><strong>Distrito(s):</strong> ${distsHtml}</div>
+                </div>
+                <div style="margin-top: 6px; padding: 6px 8px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+                  <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px;">
+                    <span><strong>${onlyThreeYears ? 'PA ≥3 Años en Cargo:' : 'PA (Pert. Acad.):'}</strong></span>
+                    <span style="font-weight: 900; color: ${pctColor};">${pctPa.toFixed(1)}%</span>
+                  </div>
+                  <div style="font-size: 10px; color: #334155;">
+                    PA: <strong>${showPa.toLocaleString('es-BO')}</strong> · F: <strong>${showF.toLocaleString('es-BO')}</strong> · DE: <strong>${showDe.toLocaleString('es-BO')}</strong> · DOP: <strong>${showDop.toLocaleString('es-BO')}</strong>
+                  </div>
+                  <div style="font-size: 10px; color: #475569; margin-top: 4px; display: flex; justify-content: space-between; border-top: 1px solid #e2e8f0; padding-top: 3px;">
+                    <span>Prejubilación: <strong style="color:#b45309;">${Number(p.prejub || 0).toLocaleString('es-BO')}</strong></span>
+                    <span>Jubilación: <strong style="color:#6b21a8;">${Number(p.jub || 0).toLocaleString('es-BO')}</strong></span>
+                  </div>
+                  <div style="font-size: 10px; color: #475569; margin-top: 2px; display: flex; justify-content: space-between;">
+                    <span>${Number(p.ues || 0).toLocaleString('es-BO')} IEs · ${Number(p.doc || 0).toLocaleString('es-BO')} doc.</span>
+                    <span>≥3 años: <strong>${Number(p.t3 || 0).toLocaleString('es-BO')}</strong></span>
+                  </div>
+                </div>
+              </div>
+            `);
+          },
+        }
+      );
+
+      layer.addTo(map);
+      if (layer.bringToBack) layer.bringToBack();
+      muniLayerRef.current = layer;
+    };
+
+    if (muniGeoJsonCacheRef.current) {
+      renderLayer(muniGeoJsonCacheRef.current);
+    } else {
+      setLoadingMunicipios(true);
+      fetch('/geo/municipios_bolivia.geojson')
+        .then((res) => {
+          if (!res.ok) throw new Error('No se pudo cargar límites municipales');
+          return res.json();
+        })
+        .then((fc) => {
+          muniGeoJsonCacheRef.current = fc;
+          renderLayer(fc);
+        })
+        .catch((err) => {
+          console.error('[MapaUeView] Error cargando municipios:', err);
+        })
+        .finally(() => {
+          if (!cancelled) setLoadingMunicipios(false);
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [leafletReady, showMunicipios, selectedDepto, tileProvider, onlyThreeYears]);
 
   // 4. Lista de distritos filtrados según departamento
   const distritosDisponibles = useMemo(() => {
@@ -700,6 +977,8 @@ export default function MapaUeView() {
       markersClusterRef.current = null;
     }
 
+    if (!showIePoints) return;
+
     const clusterGroup = L.markerClusterGroup({
       chunkedLoading: true,
       chunkInterval: 80,
@@ -834,7 +1113,12 @@ export default function MapaUeView() {
     };
 
     filteredUes.forEach((u) => {
-      const icon = createNotoriousMarker(u);
+      if (onlyThreeYears && (u.t3 || 0) === 0) return;
+      const pctPin = onlyThreeYears && (u.t3 || 0) > 0
+        ? Math.round(((u.t3v || 0) / (u.t3 || 1)) * 1000) / 10
+        : u.pct;
+      const uDisplay = onlyThreeYears ? { ...u, pct: pctPin } : u;
+      const icon = createNotoriousMarker(uDisplay);
       const marker = L.marker([u.x, u.y], { icon });
 
       const popupContent = `
@@ -847,10 +1131,10 @@ export default function MapaUeView() {
           <div style="color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase;">${u.dt} · ${u.d}</div>
           <div style="margin-top: 6px; padding: 6px 8px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
             <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px;">
-              <span><strong>Alta Pertinencia:</strong></span>
+              <span><strong>Pertinencia Académica:</strong></span>
               <span style="font-weight: 900; color: ${u.pct >= 75 ? '#059669' : (u.pct >= 50 || (u.a > 0 && u.nb === 0 && u.sin === 0)) ? '#2563eb' : '#d97706'};">${u.pct}%</span>
             </div>
-            <div style="font-size: 11px; color: #475569;">Plantel: <strong>${u.tot} docentes</strong> (${u.v} Rango V Alta${u.a > 0 ? `, ${u.a} Rango A Media` : ''}${u.nb > 0 ? `, ${u.nb} Rango SPC` : ''}${u.sin > 0 ? `, ${u.sin} Rango SFM` : ''})</div>
+            <div style="font-size: 11px; color: #475569;">Plantel: <strong>${u.tot} docentes</strong> (${u.v} PA${u.a > 0 ? `, ${u.a} F` : ''}${u.nb > 0 ? `, ${u.nb} DE` : ''}${u.sin > 0 ? `, ${u.sin} DOP` : ''})</div>
             ${(u.pj > 0 || (u.jub || 0) > 0) ? `
               <div style="margin-top: 4px; display: flex; gap: 4px; font-size: 10px; font-weight: 800;">
                 ${u.pj > 0 ? `<span style="background: #ffedd5; color: #9a3412; padding: 1px 5px; border-radius: 4px;">Prejub: ${u.pj}</span>` : ''}
@@ -888,7 +1172,7 @@ export default function MapaUeView() {
 
     map.addLayer(clusterGroup);
     markersClusterRef.current = clusterGroup;
-  }, [filteredUes]);
+  }, [filteredUes, showIePoints, onlyThreeYears]);
   // ↑ SOLO filteredUes — sin selectedDepto ni selectedDistrito para evitar
   //   que cambiar nivel/búsqueda dispare el flyTo
 
@@ -950,14 +1234,11 @@ export default function MapaUeView() {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden select-none bg-slate-900">
-      {/* ── Mapa Interactivo Leaflet (Ocupa 100% del fondo a pantalla completa) ── */}
-      <div ref={mapContainerRef} className="absolute inset-0 w-full h-full z-0" />
-
-      {/* ── Barra Superior Flotante Compacta (Estilo GIS Profesional) ─────────── */}
-      <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div className="relative w-full h-[calc(100vh-53px)] min-h-[540px] flex flex-col overflow-hidden select-none bg-slate-100 dark:bg-slate-900">
+      {/* ── Barra Superior Dedicada (Cero colisiones con el mapa) ─────────── */}
+      <div className="relative shrink-0 z-30 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         {/* Controles de Búsqueda y Territorio */}
-        <div className="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 dark:border-slate-800 px-3 py-2 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {/* Brand Badge */}
           <div className="flex items-center gap-2 pr-2 border-r border-slate-200 dark:border-slate-800">
             <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-xs">
@@ -976,7 +1257,7 @@ export default function MapaUeView() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar SIE o UE..."
+              placeholder="Buscar SIE o IE..."
               className="w-36 sm:w-44 pl-8 pr-6 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
             />
             {searchQuery && (
@@ -1031,12 +1312,64 @@ export default function MapaUeView() {
         </div>
 
         {/* Acciones, Botón de Capas/Niveles y Capas Base */}
-        <div className="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-lg border border-slate-200/90 dark:border-slate-800 px-3 py-2 flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Botón Toggle Puntos de Instituciones Educativas (IE) */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowIePoints((v) => {
+                if (v) setSelectedUe(null);
+                return !v;
+              });
+            }}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${showIePoints
+              ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs ring-1 ring-emerald-400/60'
+              : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
+            title="Mostrar u ocultar puntos de Instituciones Educativas (IE)"
+          >
+            <School className="w-3.5 h-3.5" />
+            <span>IE</span>
+          </button>
+
+          {/* Botón Toggle ≥3 Años en el Cargo */}
+          <button
+            type="button"
+            onClick={() => setOnlyThreeYears((v) => !v)}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${onlyThreeYears
+              ? 'bg-indigo-600 text-white border-indigo-500 shadow-xs ring-1 ring-indigo-400/60'
+              : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
+            title="Alternar mapa y fichas entre Pertinencia General y Pertinencia con ≥3 años en el cargo"
+          >
+            <Clock className="w-3.5 h-3.5" />
+            <span>≥3 Años</span>
+          </button>
+
+          {/* Botón Toggle Capa de Límites Municipales */}
+          <button
+            type="button"
+            onClick={() => setShowMunicipios((v) => !v)}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer border ${showMunicipios
+              ? 'bg-[#0f2942] text-white border-[#c9a751] shadow-xs ring-1 ring-[#c9a751]/60'
+              : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-300 dark:border-slate-700'
+              }`}
+            title="Mostrar u ocultar coropleta de municipios y distritos vinculados"
+          >
+            <Layers className={`w-3.5 h-3.5 ${showMunicipios ? 'text-[#f1d07c]' : 'text-[#0f2942] dark:text-[#c9a751]'}`} />
+            <span>{loadingMunicipios ? 'Cargando...' : 'Municipios'}</span>
+          </button>
+
           {/* Botón para Abrir/Cerrar Panel de Capas y Niveles */}
           <button
             type="button"
-            onClick={() => setIsFilterPanelOpen(!isFilterPanelOpen)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${isFilterPanelOpen || selectedLevels.length > 0
+            onClick={() => {
+              setIsFilterPanelOpen((prev) => {
+                if (!prev) setIsLegendOpen(false);
+                return !prev;
+              });
+            }}
+            className={`px-2.5 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${isFilterPanelOpen || selectedLevels.length > 0
               ? 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-400'
               : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
@@ -1051,16 +1384,20 @@ export default function MapaUeView() {
             )}
           </button>
 
-
           {/* Botón Detalle: Resumen de colores, números y racimos */}
           <button
             type="button"
-            onClick={() => setIsLegendOpen(!isLegendOpen)}
+            onClick={() => {
+              setIsLegendOpen((prev) => {
+                if (!prev) setIsFilterPanelOpen(false);
+                return !prev;
+              });
+            }}
             className={`px-2.5 py-1.5 text-xs rounded-xl font-bold flex items-center gap-1.5 transition-all cursor-pointer ${isLegendOpen
               ? 'bg-indigo-600 text-white shadow-xs ring-2 ring-indigo-400'
               : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
-            title="Ver guía y resumen de colores, números y racimos de UEs"
+            title="Ver guía y resumen de colores, números y racimos de IEs"
           >
             <HelpCircle className={`w-3.5 h-3.5 ${isLegendOpen ? 'text-white' : 'text-indigo-600'} shrink-0`} />
             <span>Detalle</span>
@@ -1103,17 +1440,166 @@ export default function MapaUeView() {
             <Download className="w-4 h-4" />
           </a>
 
-          {/* Total UEs Visibles */}
-          <div className="hidden lg:flex items-center gap-1.5 pl-2 border-l border-slate-200 text-xs font-bold text-slate-700">
+          {/* Total IEs Visibles */}
+          <div className="hidden lg:flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>{filteredUes.length.toLocaleString('es-BO')} UEs</span>
+            <span>{filteredUes.length.toLocaleString('es-BO')} IEs</span>
           </div>
         </div>
       </div>
 
-      {/* ── Panel Flotante Desplegable de Niveles (No empuja el mapa) ─────────── */}
+      {/* ── Área del Mapa y Containers Flotantes (100% aislada debajo de la barra) ── */}
+      <div className="relative flex-1 min-h-0 w-full z-0 overflow-hidden">
+        <div ref={mapContainerRef} className="absolute inset-0 w-full h-full z-0" />
+
+        {/* ── Panel Resumen del Municipio Seleccionado (Arriba Derecha del Mapa) ── */}
+        {selectedMunicipio && !selectedUe && (() => {
+        const totM = onlyThreeYears ? selectedMunicipio.t3 : selectedMunicipio.doc;
+        const paM = onlyThreeYears ? (selectedMunicipio.t3_pa ?? 0) : selectedMunicipio.pa;
+        const fM = onlyThreeYears ? (selectedMunicipio.t3_f ?? 0) : selectedMunicipio.f;
+        const deM = onlyThreeYears ? (selectedMunicipio.t3_de ?? 0) : selectedMunicipio.de;
+        const dopM = onlyThreeYears ? (selectedMunicipio.t3_dop ?? 0) : selectedMunicipio.dop;
+        const pctM = onlyThreeYears
+          ? (selectedMunicipio.pct_t3_pa ?? 0)
+          : selectedMunicipio.pct_pa;
+
+        return (
+        <div className="pointer-events-auto absolute top-3 right-3 max-h-[calc(100%-1.5rem)] overflow-y-auto z-30 w-80 sm:w-96 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-[#e5d4a4] dark:border-slate-700 text-xs">
+          <div className="sticky top-0 z-10 px-4 py-2.5 bg-[#0f2942] text-white border-b-2 border-[#c9a751] flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded text-[9px] font-black uppercase bg-[#c9a751] text-[#0f172a]">
+                  MUNICIPIO
+                </span>
+                <span className="text-[10px] text-slate-300 font-mono">Cód. {selectedMunicipio.c_ut}</span>
+                {onlyThreeYears && (
+                  <span className="px-1.5 py-0.5 rounded text-[9px] font-black bg-indigo-500 text-white">
+                    ≥3 AÑOS
+                  </span>
+                )}
+              </div>
+              <h4 className="text-sm font-black truncate mt-0.5">{selectedMunicipio.municipio}</h4>
+              <p className="text-[10px] text-slate-300 truncate">
+                Prov. {selectedMunicipio.provincia} · {selectedMunicipio.depto_lbl}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedMunicipio(null)}
+              className="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white cursor-pointer shrink-0"
+              title="Cerrar resumen municipal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-3.5 space-y-3 text-slate-800 dark:text-slate-200">
+            {/* Identidad Territorial y Lengua */}
+            <div className="p-2.5 rounded-xl bg-[#faf5e8] dark:bg-slate-800/80 border border-[#e5d4a4] dark:border-slate-700 space-y-1 text-[11px]">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">Identidad Territorial:</span>
+                <span className="font-black text-[#0f2942] dark:text-[#f1d07c] text-right">{selectedMunicipio.identidad}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">Lengua Enseñanza:</span>
+                <span className="font-bold text-right">{selectedMunicipio.lengua}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-semibold">Distrito(s):</span>
+                <span className="font-bold text-right truncate max-w-[190px]" title={selectedMunicipio.distritos.join(', ')}>
+                  {selectedMunicipio.distritos.join(', ') || 'Sin distrito'}
+                </span>
+              </div>
+            </div>
+
+            {/* Pertinencia PA / F / DE / DOP */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {onlyThreeYears ? `Pert. ≥3 Años (${totM.toLocaleString('es-BO')} doc.)` : `Pertinencia (${totM.toLocaleString('es-BO')} doc.)`}
+                </span>
+                <span className="font-black text-emerald-700 dark:text-emerald-400">
+                  {pctM.toFixed(1)}% PA
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden flex">
+                <div style={{ width: `${totM > 0 ? (paM / totM) * 100 : 0}%` }} className="bg-emerald-600 h-full" />
+                <div style={{ width: `${totM > 0 ? (fM / totM) * 100 : 0}%` }} className="bg-blue-600 h-full" />
+                <div style={{ width: `${totM > 0 ? (deM / totM) * 100 : 0}%` }} className="bg-amber-500 h-full" />
+                <div style={{ width: `${totM > 0 ? (dopM / totM) * 100 : 0}%` }} className="bg-slate-500 h-full" />
+              </div>
+              <div className="grid grid-cols-4 gap-1 text-center text-[10px] font-bold">
+                <div className="p-1 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
+                  <span className="block font-black text-emerald-700 dark:text-emerald-300">{paM.toLocaleString('es-BO')}</span>
+                  <span className="text-[9px] text-slate-500">PA</span>
+                </div>
+                <div className="p-1 rounded bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800">
+                  <span className="block font-black text-blue-700 dark:text-blue-300">{fM.toLocaleString('es-BO')}</span>
+                  <span className="text-[9px] text-slate-500">F</span>
+                </div>
+                <div className="p-1 rounded bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
+                  <span className="block font-black text-amber-700 dark:text-amber-300">{deM.toLocaleString('es-BO')}</span>
+                  <span className="text-[9px] text-slate-500">DE</span>
+                </div>
+                <div className="p-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                  <span className="block font-black text-slate-700 dark:text-slate-300">{dopM.toLocaleString('es-BO')}</span>
+                  <span className="text-[9px] text-slate-500">DOP</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Jubilación, Prejubilación y Resumen */}
+            <div className="grid grid-cols-3 gap-1.5 text-center text-[10px] pt-1 border-t border-slate-200 dark:border-slate-800">
+              <div className="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800">
+                <span className="text-[9px] font-bold text-orange-700 dark:text-orange-300 uppercase block">Prejubilación</span>
+                <span className="text-sm font-black text-orange-900 dark:text-orange-200">{selectedMunicipio.prejub.toLocaleString('es-BO')}</span>
+              </div>
+              <div className="p-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
+                <span className="text-[9px] font-bold text-purple-700 dark:text-purple-300 uppercase block">Jubilación</span>
+                <span className="text-sm font-black text-purple-900 dark:text-purple-200">{selectedMunicipio.jub.toLocaleString('es-BO')}</span>
+              </div>
+              <div className="p-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                <span className="text-[9px] font-bold text-slate-600 dark:text-slate-400 uppercase block">≥3 Años / IEs</span>
+                <span className="text-xs font-black text-slate-900 dark:text-white">
+                  {selectedMunicipio.t3.toLocaleString('es-BO')} / {selectedMunicipio.ues.toLocaleString('es-BO')}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        );
+      })()}
+
+      {/* ── Leyenda Coroplética de Municipios (Inferior Izquierda, junto al Zoom) ── */}
+      {showMunicipios && !isFilterPanelOpen && (
+        <div className="pointer-events-auto absolute bottom-3 left-14 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11px] text-slate-800 dark:text-slate-200 max-w-[calc(100vw-25rem)]">
+          <div className="font-black text-[10px] uppercase tracking-wider text-[#0f2942] dark:text-[#f1d07c] mb-1.5">
+            {onlyThreeYears ? 'Municipios · % PA (≥3 Años en el Cargo)' : 'Municipios · % PA (Pert. Académica)'}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-xs bg-emerald-500/40 border-2 border-emerald-700" />
+              ≥75% PA
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-xs bg-blue-500/40 border-2 border-blue-700" />
+              50–74% PA
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-xs bg-amber-500/40 border-2 border-amber-700" />
+              &lt;50% PA
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+              <span className="w-3 h-3 rounded-xs bg-slate-400/20 border border-dashed border-slate-500" />
+              Sin IEs
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* ── Panel Flotante Desplegable de Niveles (Arriba Izquierda del Mapa) ─────────── */}
       {isFilterPanelOpen && (
-        <div className="absolute top-16 left-3 z-20 w-[470px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100%-4.75rem)] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="absolute top-3 left-3 z-30 w-[440px] max-w-[calc(100vw-1.5rem)] max-h-[calc(100%-4.5rem)] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
           {/* Cabecera del Panel Flotante */}
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <div>
@@ -1154,7 +1640,7 @@ export default function MapaUeView() {
               onClick={handleSelectOptimal}
               className="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold transition-colors cursor-pointer"
             >
-              Alta Pertinencia
+              Pert. Académica
             </button>
             <button
               type="button"
@@ -1331,7 +1817,7 @@ export default function MapaUeView() {
           {/* Métricas de Impacto Institucional */}
           <div className="p-2 rounded-xl bg-slate-900 text-white text-[11px] space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-slate-300">UEs Visibles:</span>
+              <span className="text-slate-300">IEs Visibles:</span>
               <strong className="text-white font-black">{selectionStats.totalUes.toLocaleString('es-BO')}</strong>
             </div>
             <div className="flex items-center justify-between">
@@ -1345,7 +1831,7 @@ export default function MapaUeView() {
               </div>
             )}
             <div className="flex items-center justify-between text-amber-300">
-              <span>UEs Críticas:</span>
+              <span>IEs Críticas:</span>
               <strong className="font-black">{selectionStats.totalUesCriticas.toLocaleString('es-BO')}</strong>
             </div>
             <div className="flex items-center justify-between text-orange-300">
@@ -1381,7 +1867,7 @@ export default function MapaUeView() {
                     Guía de Colores y Números del Mapa
                   </h3>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                    Interpretación de racimos (clusters) y pines individuales de UEs
+                    Interpretación de racimos (clusters) y pines individuales de IEs
                   </p>
                 </div>
               </div>
@@ -1402,14 +1888,14 @@ export default function MapaUeView() {
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-black uppercase text-indigo-900 dark:text-indigo-300 flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-indigo-600" />
-                    1. Racimos de Unidades Educativas (Zoom Alejado)
+                    1. Racimos de Instituciones Educativas (Zoom Alejado)
                   </span>
                   <span className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400">
-                    Cantidad de UEs
+                    Cantidad de IEs
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  El número dentro del círculo representa la <strong>cantidad de colegios agrupados</strong> en esa zona geográfica:
+                  El número dentro del círculo representa la <strong>cantidad de instituciones agrupadas</strong> en esa zona geográfica:
                 </p>
                 <div className="grid grid-cols-1 gap-1.5 text-[11px]">
                   <div className="flex items-center justify-between p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60">
@@ -1418,8 +1904,8 @@ export default function MapaUeView() {
                         4
                       </span>
                       <div>
-                        <span className="font-black text-emerald-900 dark:text-emerald-300 block">Verde (2 a 9 UEs)</span>
-                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400">Baja densidad escolar (ej: micro-áreas rurales con 4 colegios).</span>
+                        <span className="font-black text-emerald-900 dark:text-emerald-300 block">Verde (2 a 9 IEs)</span>
+                        <span className="text-[10px] text-emerald-700 dark:text-emerald-400">Baja densidad escolar (ej: micro-áreas rurales con 4 instituciones).</span>
                       </div>
                     </div>
                   </div>
@@ -1430,7 +1916,7 @@ export default function MapaUeView() {
                         27
                       </span>
                       <div>
-                        <span className="font-black text-amber-900 dark:text-amber-300 block">Amarillo / Ámbar (10 a 99 UEs)</span>
+                        <span className="font-black text-amber-900 dark:text-amber-300 block">Amarillo / Ámbar (10 a 99 IEs)</span>
                         <span className="text-[10px] text-amber-700 dark:text-amber-400">Densidad municipal (ej: Santa Ana 27, Guayaramerín 81).</span>
                       </div>
                     </div>
@@ -1442,7 +1928,7 @@ export default function MapaUeView() {
                         119
                       </span>
                       <div>
-                        <span className="font-black text-rose-900 dark:text-rose-300 block">Naranja / Salmón (≥ 100 UEs)</span>
+                        <span className="font-black text-rose-900 dark:text-rose-300 block">Naranja / Salmón (≥ 100 IEs)</span>
                         <span className="text-[10px] text-rose-700 dark:text-rose-400">Alta concentración urbana (Trinidad 119, Cobija 115, Riberalta 137, La Paz 1.261).</span>
                       </div>
                     </div>
@@ -1506,9 +1992,9 @@ export default function MapaUeView() {
                       A
                     </span>
                     <div>
-                      <span className="font-black text-blue-900 dark:text-blue-300">Azul Cobalto:</span>
+                      <span className="font-black text-blue-900 dark:text-blue-300">Azul Cobalto (A):</span>
                       <span className="text-blue-700 dark:text-blue-400 ml-1">
-                        Rango A · Media Pertinencia (50% a 74%, o docentes en especialidad afín PROFE sin Rango SPC/SFM).
+                        2. Flexibilización (50% a 74%, o docentes con formación inicial docente designados tras 1ª convocatoria desierta).
                       </span>
                     </div>
                   </div>
@@ -1520,7 +2006,7 @@ export default function MapaUeView() {
                     <div>
                       <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Icono de Bien (✓):</span>
                       <span className="text-emerald-700 dark:text-emerald-400 ml-1">
-                        Rango V · Alta Pertinencia (≥75%). Coincidencia exacta de título normalista con la materia impartida.
+                        1. Pertinencia académica (≥75%). Formación inicial docente, PROFOCOM o profesionalización acorde al nivel y especialidad.
                       </span>
                     </div>
                   </div>
@@ -1532,7 +2018,7 @@ export default function MapaUeView() {
                     <div>
                       <span className="font-black text-emerald-900 dark:text-emerald-300">Verde con Estrella Dorada (★):</span>
                       <span className="text-emerald-700 dark:text-emerald-400 ml-1">
-                        Pertinencia Plena (100%). Excelencia docente: la totalidad de los maestros enseña estrictamente en su especialidad formativa.
+                        Pertinencia Académica Plena (100%). La totalidad de maestros enseña en el nivel y especialidad requeridos.
                       </span>
                     </div>
                   </div>
@@ -1545,7 +2031,7 @@ export default function MapaUeView() {
                   3. Desglose en Ficha Institucional (Clic en Pin)
                 </span>
                 <p className="text-[10px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Al tocar un pin se abre la ficha con el <strong>Código SIE</strong>, matrícula, total de docentes y desglose por pertinencia (Alta, Media, Baja, Sin Pertinencia) y retiros previstos.
+                  Al tocar un pin se abre la ficha con el <strong>Código SIE</strong>, matrícula, total de docentes y desglose oficial (Pertinencia académica, Flexibilización, Designación excepcional y Otros profesionales) y retiros previstos.
                 </p>
               </div>
             </div>
@@ -1557,13 +2043,13 @@ export default function MapaUeView() {
       {loading && (
         <div className="absolute inset-0 bg-white/80 backdrop-blur-xs z-40 flex flex-col items-center justify-center gap-3">
           <div className="w-10 h-10 border-4 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <span className="text-xs font-bold text-slate-700">Cargando 16.204 Unidades Educativas de Bolivia...</span>
+          <span className="text-xs font-bold text-slate-700">Cargando 16.204 Instituciones Educativas de Bolivia...</span>
         </div>
       )}
 
       {/* ── Panel Drawer Lateral (Ficha de UE Seleccionada) ───────────────── */}
       {selectedUe && (
-        <div className="absolute top-16 right-3 bottom-3 w-96 max-w-[calc(100vw-1.5rem)] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 z-30 flex flex-col overflow-hidden animate-in slide-in-from-right-4 duration-300">
+        <div className="absolute top-3 right-3 bottom-3 w-96 max-w-[calc(100vw-1.5rem)] bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200/90 dark:border-slate-800 z-30 flex flex-col overflow-hidden animate-in slide-in-from-right-4 duration-300">
           {/* Cabecera del Panel */}
           <div className="p-4 border-b border-slate-100 flex items-start justify-between bg-slate-50/70">
             <div className="min-w-0 pr-2">
@@ -1615,39 +2101,70 @@ export default function MapaUeView() {
               </div>
             )}
 
+            {/* Identidad Territorial, Lengua y Área de Trabajo */}
+            <div className="p-2.5 rounded-xl bg-[#faf5e8] border border-[#e5d4a4] space-y-1 text-[11px] text-slate-800">
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 font-semibold">Identidad Territorial:</span>
+                <span className="font-black text-[#0f2942] text-right">{selectedUe.id || 'Sin Registro'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 font-semibold">Lengua Enseñanza:</span>
+                <span className="font-bold text-right">{selectedUe.lg || 'Sin Registro'}</span>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-slate-500 font-semibold">Área de Trabajo:</span>
+                <span className="font-bold text-right">{selectedUe.at || 'Sin Registro'}</span>
+              </div>
+            </div>
+
             {/* Indicadores de Pertinencia */}
+            {(() => {
+              const totIe = onlyThreeYears ? (selectedUe.t3 || 0) : selectedUe.tot;
+              const paIe = onlyThreeYears ? (selectedUe.t3v || 0) : selectedUe.v;
+              const fIe = onlyThreeYears ? (selectedUe.t3a || 0) : selectedUe.a;
+              const deIe = onlyThreeYears ? (selectedUe.t3n || 0) : selectedUe.nb;
+              const dopIe = onlyThreeYears ? (selectedUe.t3s || 0) : selectedUe.sin;
+              const pctIe = onlyThreeYears
+                ? (totIe > 0 ? Math.round((paIe / totIe) * 1000) / 10 : 0)
+                : selectedUe.pct;
+
+              return (
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-700">Diagnóstico de Pertinencia</span>
-                <span className="font-black text-sm text-slate-900">{selectedUe.pct}%</span>
+                <span className="font-bold text-slate-700">
+                  {onlyThreeYears ? `Pertinencia ≥3 Años (${totIe} doc.)` : `Diagnóstico de Pertinencia (${totIe} doc.)`}
+                </span>
+                <span className="font-black text-sm text-emerald-700">{pctIe}% PA</span>
               </div>
 
               <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden flex">
-                <div style={{ width: `${selectedUe.tot > 0 ? (selectedUe.v / selectedUe.tot) * 100 : 0}%` }} className="bg-emerald-600 h-full" title="Alta" />
-                <div style={{ width: `${selectedUe.tot > 0 ? (selectedUe.a / selectedUe.tot) * 100 : 0}%` }} className="bg-blue-600 h-full" title="Media" />
-                <div style={{ width: `${selectedUe.tot > 0 ? (selectedUe.nb / selectedUe.tot) * 100 : 0}%` }} className="bg-amber-600 h-full" title="SPC" />
-                <div style={{ width: `${selectedUe.tot > 0 ? (selectedUe.sin / selectedUe.tot) * 100 : 0}%` }} className="bg-slate-500 h-full" title="SFM" />
+                <div style={{ width: `${totIe > 0 ? (paIe / totIe) * 100 : 0}%` }} className="bg-emerald-600 h-full" title="PA · 1. Pertinencia académica" />
+                <div style={{ width: `${totIe > 0 ? (fIe / totIe) * 100 : 0}%` }} className="bg-blue-600 h-full" title="F · 2. Flexibilización" />
+                <div style={{ width: `${totIe > 0 ? (deIe / totIe) * 100 : 0}%` }} className="bg-amber-600 h-full" title="DE · 3. Designación excepcional" />
+                <div style={{ width: `${totIe > 0 ? (dopIe / totIe) * 100 : 0}%` }} className="bg-slate-500 h-full" title="DOP · 4. Designación excepcional de otros profesionales" />
               </div>
 
               <div className="grid grid-cols-4 gap-1 text-[10px] text-center font-bold pt-1">
-                <div className="bg-white p-1 rounded-md border border-slate-200">
-                  <span className="text-emerald-700 block font-black">{selectedUe.v}</span>
-                  <span className="text-slate-400">Alta</span>
+                <div className="bg-white p-1 rounded-md border border-slate-200" title="PA · 1. Pertinencia académica">
+                  <span className="text-emerald-700 block font-black">{paIe}</span>
+                  <span className="text-slate-500 text-[9px] leading-tight block">PA</span>
                 </div>
-                <div className="bg-white p-1 rounded-md border border-slate-200">
-                  <span className="text-blue-700 block font-black">{selectedUe.a}</span>
-                  <span className="text-slate-400">Media</span>
+                <div className="bg-white p-1 rounded-md border border-slate-200" title="F · 2. Flexibilización">
+                  <span className="text-blue-700 block font-black">{fIe}</span>
+                  <span className="text-slate-500 text-[9px] leading-tight block">F</span>
                 </div>
-                <div className="bg-white p-1 rounded-md border border-slate-200">
-                  <span className="text-amber-700 block font-black">{selectedUe.nb}</span>
-                  <span className="text-slate-400">SPC</span>
+                <div className="bg-white p-1 rounded-md border border-slate-200" title="DE · 3. Designación excepcional">
+                  <span className="text-amber-700 block font-black">{deIe}</span>
+                  <span className="text-slate-500 text-[9px] leading-tight block">DE</span>
                 </div>
-                <div className="bg-white p-1 rounded-md border border-slate-200">
-                  <span className="text-slate-700 block font-black">{selectedUe.sin}</span>
-                  <span className="text-slate-400">SFM</span>
+                <div className="bg-white p-1 rounded-md border border-slate-200" title="DOP · 4. Designación excepcional de otros profesionales">
+                  <span className="text-slate-700 block font-black">{dopIe}</span>
+                  <span className="text-slate-500 text-[9px] leading-tight block">DOP</span>
                 </div>
               </div>
             </div>
+              );
+            })()}
 
             {/* Datos Institucionales */}
             <div className="space-y-2 border-t border-slate-100 pt-3">
@@ -1677,6 +2194,10 @@ export default function MapaUeView() {
                 <div className="flex justify-between">
                   <span className="text-slate-400">Total Docentes:</span>
                   <span className="font-bold text-slate-800">{selectedUe.tot} maestros</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">≥3 Años en el Cargo:</span>
+                  <span className="font-bold text-indigo-700">{selectedUe.t3 || 0} docentes</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-400">Prejubilados (Col. PreJubilacion):</span>
@@ -1716,6 +2237,7 @@ export default function MapaUeView() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

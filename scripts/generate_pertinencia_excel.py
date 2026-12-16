@@ -227,10 +227,10 @@ def create_sheet_ficha_tecnica(wb, data):
     cat_start = r_curr
     cat_tot_row = cat_start + 4
     cats_info = [
-        ("V", "Rango V · Alta Pertinencia (Coincidencia exacta)", tot_v, "Titulado/egresado ESFM cuya especialidad de formación coincide exactamente con el cargo y nivel asignado."),
-        ("A", "Rango A · Media Pertinencia (Afín PROFE)", tot_a, "Titulado/egresado ESFM con afinidad disciplinar o de nivel validada en matriz PROFE (4.923 reglas)."),
-        ("SPC", "Rango SPC · (Sin Pertinencia al Cargo)", tot_n, "Docente con formación de maestro cuya especialidad no corresponde al cargo/área o nivel que ejerce en planilla."),
-        ("SFM", "Rango SFM · (Sin Formación de Maestro)", tot_sin, "Condición OTRO (sin formación normalista/ESFM). SÍ se incluye en el denominador total (168.758) por ocupar cargo activo en planilla."),
+        ("PA", "1. Pertinencia académica", tot_v, "La formación acreditada corresponde al nivel y especialidad requeridos (formación inicial docente, PROFOCOM o profesionalización MinEdu)."),
+        ("F", "2. Flexibilización", tot_a, "Formación inicial docente en otro nivel o especialidad; designación excepcional tras declararse desierta la 1ª convocatoria."),
+        ("DE", "3. Designación excepcional", tot_n, "Docente con formación inicial docente cuya especialidad no corresponde al cargo, pero acredita estudios vinculados (técnico superior, licenciatura o posgrado)."),
+        ("DOP", "4. Designación excepcional de otros profesionales", tot_sin, "Profesional sin formación inicial docente en especialidad técnica requerida (mínimo Técnico Medio y 2 años de experiencia certificada)."),
     ]
     for idx, (cod, nom, val, crit) in enumerate(cats_info):
         ws.merge_cells(start_row=r_curr, start_column=5, end_row=r_curr, end_column=8)
@@ -386,10 +386,10 @@ def create_sheet_resumen(wb, data):
     ws.row_dimensions[start_r].height = 22
 
     rangos_info = [
-        ("V", "Rango V · Alta Pertinencia (Coincidencia exacta)", resumen.get("V", {})),
-        ("A", "Rango A · Media Pertinencia (Afín PROFE)", resumen.get("A", {})),
-        ("SPC", "Rango SPC · (Sin Pertinencia al Cargo)", resumen.get("N", {})),
-        ("SFM", "Rango SFM · (Sin Formación de Maestro)", resumen.get("SIN", {})),
+        ("PA", "1. Pertinencia académica", resumen.get("V", {})),
+        ("F", "2. Flexibilización", resumen.get("A", {})),
+        ("DE", "3. Designación excepcional", resumen.get("N", {})),
+        ("DOP", "4. Designación excepcional de otros profesionales", resumen.get("SIN", {})),
     ]
 
     tot_row_rangos = start_r + 5
@@ -417,11 +417,11 @@ def create_sheet_resumen(wb, data):
 
         badge_cell = ws.cell(row=curr_r, column=1)
         badge_cell.font = Font(name="Segoe UI", size=9, bold=True, color="FFFFFF")
-        if r_code == "V":
+        if r_code == "PA":
             badge_cell.fill = PatternFill(start_color=COLOR_V, end_color=COLOR_V, fill_type="solid")
-        elif r_code == "A":
+        elif r_code == "F":
             badge_cell.fill = PatternFill(start_color=COLOR_A, end_color=COLOR_A, fill_type="solid")
-        elif r_code == "N":
+        elif r_code == "DE":
             badge_cell.fill = PatternFill(start_color=COLOR_N, end_color=COLOR_N, fill_type="solid")
         else:
             badge_cell.fill = PatternFill(start_color=COLOR_SIN, end_color=COLOR_SIN, fill_type="solid")
@@ -452,7 +452,7 @@ def create_sheet_resumen(wb, data):
         curr_r + 1,
         7,
         "UIE (Planilla Octubre 2026: 168.758 asignaciones y Formación: 1.166.218 registros) · PROFE (matriz_especialidad: 4.923 reglas) · SIE (17.502 UEs).",
-        "Unidad de análisis: Asignación Cargo–UE (148.997 docentes únicos por CI). Clasificación exhaustiva: V + A + SPC + SFM = 100% del universo evaluado."
+        "Unidad de análisis: Asignación Cargo–UE (148.997 docentes únicos por CI). Clasificación exhaustiva: Cat. 1 + Cat. 2 + Cat. 3 + Cat. 4 = 100% del universo evaluado."
     )
 
     # ── Gráfico 1: PieChart de Distribución de Pertinencia (Limpio, en J8)
@@ -479,6 +479,93 @@ def create_sheet_resumen(wb, data):
     # Ubicado a la derecha de la tabla en J8 (sin solaparse con nada)
     ws.add_chart(chart_pie, "J8")
 
+    # ── Tabla 2 en Resumen y Rangos: Pertinencia en el lugar de trabajo (3 años)
+    tres_nac = data.get("tres_anios", {}).get("nacional", {})
+    por_rango_3 = tres_nac.get("por_rango", {})
+    if por_rango_3:
+        t3_title_r = 18
+        ws.cell(
+            row=t3_title_r,
+            column=1,
+            value="2. Pertinencia en el Lugar de Trabajo (≥ 3 años en el mismo cargo)",
+        ).font = font_section
+
+        t3_headers = [
+            "Rango", "Denominación de Categoría", "≥ 3 Años (SI)", "% del Total 3 Años",
+            "< 3 Años (NO)", "Total Rango", "% Permanencia"
+        ]
+        t3_start = 19
+        for col_idx, h in enumerate(t3_headers, start=1):
+            c = ws.cell(row=t3_start, column=col_idx, value=h)
+            c.font = font_header
+            c.fill = fill_navy
+            c.alignment = align_center
+            c.border = border_cell
+        ws.row_dimensions[t3_start].height = 22
+
+        t3_tot_row = t3_start + 5
+        t3_rows = [
+            ("PA", "1. Pertinencia académica", por_rango_3.get("V", {}), COLOR_V),
+            ("F", "2. Flexibilización", por_rango_3.get("A", {}), COLOR_A),
+            ("DE", "3. Designación excepcional", por_rango_3.get("N", {}), COLOR_N),
+            ("DOP", "4. Designación excepcional de otros profesionales", por_rango_3.get("SIN", {}), COLOR_SIN),
+        ]
+        r_c = t3_start + 1
+        for r_code, r_denom, r_obj, r_hex in t3_rows:
+            si_v = r_obj.get("si", 0)
+            no_v = r_obj.get("no", 0)
+            ws.cell(row=r_c, column=1, value=r_code).alignment = align_center
+            ws.cell(row=r_c, column=2, value=r_denom).alignment = align_left
+            ws.cell(row=r_c, column=3, value=si_v).number_format = "#,##0"
+            ws.cell(row=r_c, column=4, value=f"=C{r_c}/$C${t3_tot_row}").number_format = "0.0%"
+            ws.cell(row=r_c, column=5, value=no_v).number_format = "#,##0"
+            ws.cell(row=r_c, column=6, value=f"=C{r_c}+E{r_c}").number_format = "#,##0"
+            ws.cell(row=r_c, column=7, value=f"=C{r_c}/F{r_c}").number_format = "0.0%"
+
+            for col_i in range(1, 8):
+                cell = ws.cell(row=r_c, column=col_i)
+                cell.font = font_data
+                cell.border = border_cell
+                if col_i >= 3:
+                    cell.alignment = align_right
+            badge = ws.cell(row=r_c, column=1)
+            badge.font = Font(name="Segoe UI", size=9, bold=True, color="FFFFFF")
+            badge.fill = PatternFill(start_color=r_hex, end_color=r_hex, fill_type="solid")
+            ws.row_dimensions[r_c].height = 20
+            r_c += 1
+
+        # Fila Total 3 años
+        ws.cell(row=r_c, column=1, value="TOTAL").alignment = align_center
+        ws.cell(row=r_c, column=2, value="TOTAL PERTINENCIA EN EL LUGAR DE TRABAJO (3 AÑOS)").alignment = align_left
+        ws.cell(row=r_c, column=3, value=f"=SUM(C{t3_start+1}:C{r_c-1})").number_format = "#,##0"
+        ws.cell(row=r_c, column=4, value=f"=SUM(D{t3_start+1}:D{r_c-1})").number_format = "0.0%"
+        ws.cell(row=r_c, column=5, value=f"=SUM(E{t3_start+1}:E{r_c-1})").number_format = "#,##0"
+        ws.cell(row=r_c, column=6, value=f"=SUM(F{t3_start+1}:F{r_c-1})").number_format = "#,##0"
+        ws.cell(row=r_c, column=7, value=f"=C{r_c}/F{r_c}").number_format = "0.0%"
+        for col_i in range(1, 8):
+            cell = ws.cell(row=r_c, column=col_i)
+            cell.font = font_bold
+            cell.fill = fill_gold_light
+            cell.border = border_double_bottom
+            if col_i >= 3:
+                cell.alignment = align_right
+        ws.row_dimensions[r_c].height = 22
+
+        chart_pie_3 = PieChart()
+        chart_pie_3.title = "Pertinencia en el Lugar de Trabajo (≥3 años)"
+        chart_pie_3.width = 17
+        chart_pie_3.height = 9.5
+        chart_pie_3.add_data(Reference(ws, min_col=3, min_row=t3_start, max_row=t3_start + 4), titles_from_data=True)
+        chart_pie_3.set_categories(Reference(ws, min_col=2, min_row=t3_start + 1, max_row=t3_start + 4))
+        chart_pie_3.dataLabels = DataLabelList()
+        chart_pie_3.dataLabels.showPercent = True
+        chart_pie_3.dataLabels.showVal = False
+        for idx, col_hex in enumerate(colors):
+            dp = DataPoint(idx=idx)
+            dp.graphicalProperties.solidFill = col_hex
+            chart_pie_3.series[0].data_points.append(dp)
+        ws.add_chart(chart_pie_3, "J28")
+
     adjust_column_widths(ws)
     ws.column_dimensions["B"].width = 44
     ws.column_dimensions["I"].width = 4  # Columna separadora
@@ -502,13 +589,13 @@ def create_sheet_departamentos(wb, data):
 
     headers = [
         "Departamento",
-        "V · Alta Pertinencia",
-        "A · Media Pertinencia",
-        "SPC · Sin Pert. al Cargo",
-        "SFM · Sin Form. Maestro",
+        "1. Pert. Académica",
+        "2. Flexibilización",
+        "3. Designación Excepcional",
+        "4. Otros Profesionales",
         "Total Asignaciones",
-        "% Alta (V)",
-        "% Pertinencia Vigente (V+A)",
+        "% PA",
+        "% Vigente (PA+F)",
         "UEs"
     ]
 
@@ -630,13 +717,13 @@ def create_sheet_niveles(wb, data):
 
     headers = [
         "Nivel Educativo",
-        "V · Alta Pertinencia",
-        "A · Media Pertinencia",
-        "SPC · Sin Pert. al Cargo",
-        "SFM · Sin Form. Maestro",
+        "1. Pert. Académica",
+        "2. Flexibilización",
+        "3. Designación Excepcional",
+        "4. Otros Profesionales",
         "Total Asignaciones",
-        "% Alta (V)",
-        "% Pertinencia Vigente (V+A)",
+        "% PA",
+        "% Vigente (PA+F)",
         "UEs"
     ]
 
@@ -763,13 +850,13 @@ def create_sheet_especialidades(wb, data):
 
     headers = [
         "Especialidad de Formación",
-        "V · Alta Pertinencia",
-        "A · Media Pertinencia",
-        "SPC · Sin Pert. al Cargo",
-        "SFM · Sin Form. Maestro",
+        "1. Pert. Académica",
+        "2. Flexibilización",
+        "3. Designación Excepcional",
+        "4. Otros Profesionales",
         "Total Asignaciones",
-        "% Alta (V)",
-        "% Pertinencia Vigente (V+A)",
+        "% PA",
+        "% Vigente (PA+F)",
         "UEs"
     ]
 
@@ -974,6 +1061,7 @@ def create_sheet_ue(wb, ue_data):
     fill_grp_pert = PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")   # Azul oscuro - rangos
     fill_grp_prejub = PatternFill(start_color="92400E", end_color="92400E", fill_type="solid")  # Ámbar oscuro - prejub
     fill_grp_jub = PatternFill(start_color="065F46", end_color="065F46", fill_type="solid")     # Verde oscuro - a jubilar
+    fill_grp_3anios = PatternFill(start_color="312E81", end_color="312E81", fill_type="solid")  # Índigo oscuro - 3 años
 
     # Fila 6: Grupos de cabecera (merge)
     GRP_ROW = 6
@@ -981,10 +1069,11 @@ def create_sheet_ue(wb, ue_data):
 
     # Definición de grupos: (texto, col_inicio, col_fin, fill)
     grupos = [
-        ("Identificación UE / UA", 1, 12, fill_navy),
-        ("Rangos de Pertinencia", 13, 18, fill_grp_pert),
-        ("Prejubilados por Rango", 19, 23, fill_grp_prejub),
-        ("A Jubilar (≥59 años) por Rango", 24, 28, fill_grp_jub),
+        ("Identificación UE / UA", 1, 14, fill_navy),
+        ("Rangos de Pertinencia", 15, 20, fill_grp_pert),
+        ("Prejubilados por Rango", 21, 25, fill_grp_prejub),
+        ("A Jubilar (≥59 años) por Rango", 26, 30, fill_grp_jub),
+        ("Pertinencia en el lugar de trabajo (3 años)", 31, 35, fill_grp_3anios),
     ]
     for txt, c1, c2, fill in grupos:
         ws.merge_cells(start_row=GRP_ROW, start_column=c1, end_row=GRP_ROW, end_column=c2)
@@ -997,16 +1086,18 @@ def create_sheet_ue(wb, ue_data):
 
     # Fila 7: Cabeceras detalladas
     headers = [
-        # Identificación (1-12) - Columna G: 1º Lengua Enseñanza
+        # Identificación (1-14) - Lengua Enseñanza, Identidad Territorial y Área de Trabajo
         "Código SIE", "Departamento", "Distrito Educativo", "Unidad Educativa / UA",
-        "Subsistema", "Nivel Autorizado", "1º Lengua Enseñanza", "Turno", "Dependencia", "Dirección",
+        "Subsistema", "Nivel Autorizado", "1º Lengua Enseñanza", "Identidad Territorial", "Área de Trabajo", "Turno", "Dependencia", "Dirección",
         "Cord X", "Cord Y",
-        # Rangos (13-18)
-        "Estudiantes", "V · Alta", "A · Media", "SPC · Sin Pert.", "SFM · Sin Form.", "Total Doc.",
-        # Prejubilados (19-23)
-        "Prejub. Total", "Prejub. V", "Prejub. A", "Prejub. SPC", "Prejub. SFM",
-        # A Jubilar (24-28)
-        "A Jubilar Total", "Jub. V", "Jub. A", "Jub. SPC", "Jub. SFM",
+        # Rangos (15-20)
+        "Estudiantes", "PA · Pert. Acad.", "F · Flexibiliz.", "DE · Desig. Excep.", "DOP · Otros Prof.", "Total Doc.",
+        # Prejubilados (21-25)
+        "Prejub. Total", "Prejub. PA", "Prejub. F", "Prejub. DE", "Prejub. DOP",
+        # A Jubilar (26-30)
+        "A Jubilar Total", "Jub. PA", "Jub. F", "Jub. DE", "Jub. DOP",
+        # Pertinencia en el lugar de trabajo 3 años (31-35)
+        "3 Años Total", "3 Años PA", "3 Años F", "3 Años DE", "3 Años DOP",
     ]
     for c_idx, h in enumerate(headers, start=1):
         c = ws.cell(row=DATA_ROW, column=c_idx, value=h)
@@ -1021,6 +1112,7 @@ def create_sheet_ue(wb, ue_data):
     tot_est = tot_v = tot_a = tot_n = tot_sin = tot_doc = 0
     tot_pj = tot_pj_v = tot_pj_a = tot_pj_n = tot_pj_sin = 0
     tot_jb = tot_jb_v = tot_jb_a = tot_jb_n = tot_jb_sin = 0
+    tot_t3 = tot_t3_v = tot_t3_a = tot_t3_n = tot_t3_sin = 0
     curr_r = DATA_ROW + 1
 
     for row_idx, item in enumerate(ue_data):
@@ -1041,10 +1133,16 @@ def create_sheet_ue(wb, ue_data):
         jb_a = item.get("jub_a", 0)
         jb_n = item.get("jub_spc", 0)
         jb_sin = item.get("jub_sfm", 0)
+        t3 = item.get("tres_anios_si", 0)
+        t3_v = item.get("tres_anios_pa", 0)
+        t3_a = item.get("tres_anios_f", 0)
+        t3_n = item.get("tres_anios_de", 0)
+        t3_sin = item.get("tres_anios_dop", 0)
 
         tot_est += est; tot_v += v; tot_a += a; tot_n += n; tot_sin += sin; tot_doc += total
         tot_pj += pj; tot_pj_v += pj_v; tot_pj_a += pj_a; tot_pj_n += pj_n; tot_pj_sin += pj_sin
         tot_jb += jb; tot_jb_v += jb_v; tot_jb_a += jb_a; tot_jb_n += jb_n; tot_jb_sin += jb_sin
+        tot_t3 += t3; tot_t3_v += t3_v; tot_t3_a += t3_a; tot_t3_n += t3_n; tot_t3_sin += t3_sin
 
         vals = [
             (item.get("cod_ue", ""), align_center, "@"),
@@ -1053,7 +1151,9 @@ def create_sheet_ue(wb, ue_data):
             (item.get("ue", ""), align_left, "@"),
             (item.get("subsistema", "Regular"), align_left, "@"),
             (item.get("nivel_autorizado", ""), align_left, "@"),
-            (item.get("lengua_ensenanza", "Sin Registro"), align_left, "@"),  # COLUMNA G
+            (item.get("lengua_ensenanza", "Sin Registro"), align_left, "@"),
+            (item.get("identidad_territorial", "Sin Registro"), align_left, "@"),
+            (item.get("area_trabajo", "Sin Registro"), align_center, "@"),
             (item.get("turno", ""), align_center, "@"),
             (item.get("dependencia", ""), align_center, "@"),
             (item.get("direccion", ""), align_left, "@"),
@@ -1078,6 +1178,12 @@ def create_sheet_ue(wb, ue_data):
             (jb_a, align_right, "#,##0"),
             (jb_n, align_right, "#,##0"),
             (jb_sin, align_right, "#,##0"),
+            # Pertinencia en el lugar de trabajo (3 años)
+            (t3, align_right, "#,##0"),
+            (t3_v, align_right, "#,##0"),
+            (t3_a, align_right, "#,##0"),
+            (t3_n, align_right, "#,##0"),
+            (t3_sin, align_right, "#,##0"),
         ]
 
         for col_i, (val, al, num_fmt) in enumerate(vals, start=1):
@@ -1093,27 +1199,32 @@ def create_sheet_ue(wb, ue_data):
         curr_r += 1
 
     # Fila de Totales
-    ws.merge_cells(start_row=curr_r, start_column=1, end_row=curr_r, end_column=12)
+    ws.merge_cells(start_row=curr_r, start_column=1, end_row=curr_r, end_column=14)
     ws.cell(row=curr_r, column=1, value="TOTAL CONSOLIDADO NACIONAL").font = font_bold
     ws.cell(row=curr_r, column=1).alignment = align_center
 
     tot_vals = [
-        (13, tot_est, "#,##0"),
-        (14, tot_v, "#,##0"),
-        (15, tot_a, "#,##0"),
-        (16, tot_n, "#,##0"),
-        (17, tot_sin, "#,##0"),
-        (18, tot_doc, "#,##0"),
-        (19, tot_pj, "#,##0"),
-        (20, tot_pj_v, "#,##0"),
-        (21, tot_pj_a, "#,##0"),
-        (22, tot_pj_n, "#,##0"),
-        (23, tot_pj_sin, "#,##0"),
-        (24, tot_jb, "#,##0"),
-        (25, tot_jb_v, "#,##0"),
-        (26, tot_jb_a, "#,##0"),
-        (27, tot_jb_n, "#,##0"),
-        (28, tot_jb_sin, "#,##0"),
+        (15, tot_est, "#,##0"),
+        (16, tot_v, "#,##0"),
+        (17, tot_a, "#,##0"),
+        (18, tot_n, "#,##0"),
+        (19, tot_sin, "#,##0"),
+        (20, tot_doc, "#,##0"),
+        (21, tot_pj, "#,##0"),
+        (22, tot_pj_v, "#,##0"),
+        (23, tot_pj_a, "#,##0"),
+        (24, tot_pj_n, "#,##0"),
+        (25, tot_pj_sin, "#,##0"),
+        (26, tot_jb, "#,##0"),
+        (27, tot_jb_v, "#,##0"),
+        (28, tot_jb_a, "#,##0"),
+        (29, tot_jb_n, "#,##0"),
+        (30, tot_jb_sin, "#,##0"),
+        (31, tot_t3, "#,##0"),
+        (32, tot_t3_v, "#,##0"),
+        (33, tot_t3_a, "#,##0"),
+        (34, tot_t3_n, "#,##0"),
+        (35, tot_t3_sin, "#,##0"),
     ]
     for c_i, val, num_fmt in tot_vals:
         cell = ws.cell(row=curr_r, column=c_i, value=val)
@@ -1121,27 +1232,27 @@ def create_sheet_ue(wb, ue_data):
         cell.alignment = align_right
         cell.number_format = num_fmt
 
-    for c_i in range(1, 29):
+    for c_i in range(1, 36):
         cell = ws.cell(row=curr_r, column=c_i)
         cell.fill = fill_gold_light
         cell.border = border_double_bottom
 
     ws.row_dimensions[curr_r].height = 24
-    ws.auto_filter.ref = f"A{DATA_ROW}:AB{curr_r - 1}"
+    ws.auto_filter.ref = f"A{DATA_ROW}:AI{curr_r - 1}"
 
     add_table_footer(
-        ws, curr_r + 1, 28,
-        "UIE (Planilla Octubre 2026: 168.758 asignaciones) · PROFE (matriz_especialidad: 4.923 reglas) · SIE (17.502 UEs) · PLANIFICACIONES (171.350 registros)",
-        "Padrón consolidado por UE/UA. Prejubilación = docentes con trámite de Compensación de Cotizaciones sin aporte a la Gestora. A Jubilar = docentes de 59 años en adelante. Documento Técnico Preliminar."
+        ws, curr_r + 1, 35,
+        "UIE (Planilla Octubre 2026: 168.758 asignaciones) · PROFE (matriz_especialidad: 4.923 reglas) · SIE (17.502 UEs)",
+        "Padrón consolidado por UE/UA con 1º Lengua, Identidad Territorial, Área de Trabajo, Prejubilados, A Jubilar y Pertinencia en el lugar de trabajo (3 años)."
     )
 
-    # Anchos de columna (Col G: 1º Lengua Enseñanza)
     col_widths = {
         "A": 13, "B": 15, "C": 20, "D": 34, "E": 16, "F": 24,
-        "G": 20, "H": 12, "I": 14, "J": 26, "K": 14, "L": 14,
-        "M": 14, "N": 12, "O": 12, "P": 14, "Q": 14, "R": 14,
-        "S": 14, "T": 12, "U": 12, "V": 12, "W": 12,
-        "X": 14, "Y": 12, "Z": 12, "AA": 12, "AB": 12,
+        "G": 22, "H": 20, "I": 18, "J": 12, "K": 14, "L": 26, "M": 14, "N": 14,
+        "O": 14, "P": 13, "Q": 13, "R": 14, "S": 14, "T": 14,
+        "U": 14, "V": 12, "W": 12, "X": 12, "Y": 12,
+        "Z": 14, "AA": 12, "AB": 12, "AC": 12, "AD": 12,
+        "AE": 14, "AF": 12, "AG": 12, "AH": 12, "AI": 12,
     }
     for col_letter, width in col_widths.items():
         ws.column_dimensions[col_letter].width = width
@@ -1175,8 +1286,8 @@ def create_sheet_rural_urbano(wb, data: dict):
     brecha_nac = round(u_alta - r_alta, 2)
 
     kpis = [
-        ("ÁREA RURAL NACIONAL", f"{r_doc:,.0f} doc. ({r_info.get('pct_del_total', 0)}%)", f"{r_alta}% Alta Pertinencia", COLOR_GOLD_LIGHT),
-        ("ÁREA URBANA NACIONAL", f"{u_doc:,.0f} doc. ({u_info.get('pct_del_total', 0)}%)", f"{u_alta}% Alta Pertinencia", "EFF6FF"),
+        ("ÁREA RURAL NACIONAL", f"{r_doc:,.0f} doc. ({r_info.get('pct_del_total', 0)}%)", f"{r_alta}% 1. Pert. Académica", COLOR_GOLD_LIGHT),
+        ("ÁREA URBANA NACIONAL", f"{u_doc:,.0f} doc. ({u_info.get('pct_del_total', 0)}%)", f"{u_alta}% 1. Pert. Académica", "EFF6FF"),
         ("BRECHA TERRITORIAL", f"{brecha_nac:+.2f} pp diferencia", "Urbana vs Rural", "F0FDF4"),
     ]
 
@@ -1212,12 +1323,12 @@ def create_sheet_rural_urbano(wb, data: dict):
         "Asignaciones Evaluadas",
         "Doc. Rural",
         "% Rural",
-        "Alta Rural (%)",
+        "1. Pert. Acad. Rural (%)",
         "Doc. Urbano",
         "% Urbano",
-        "Alta Urbano (%)",
+        "1. Pert. Acad. Urbano (%)",
         "Brecha (U - R)",
-        "Prioridad Rural (A+N)",
+        "Prioridad Rural (Cat. 2+3)",
     ]
 
     start_r = 9
@@ -1288,15 +1399,15 @@ def create_sheet_rural_urbano(wb, data: dict):
     add_table_footer(
         ws, total_r + 1, 10,
         "UIE (Planilla Octubre 2026: 168.758 asignaciones) · SIE (17.502 UEs con georreferencia Rural/Urbano) · PROFE (4.923 reglas)",
-        "Brecha calculada en puntos porcentuales (Urbano - Rural) sobre tasa de Alta Pertinencia (V). Gestión 2026. Documento Técnico Preliminar."
+        "Brecha calculada en puntos porcentuales (Urbano - Rural) sobre tasa de 1. Pertinencia académica. Gestión 2026. Documento Técnico Preliminar."
     )
 
     # Gráfico Nativo de Excel: Barras Comparativas Rural vs Urbano (% Alta Pertinencia)
     chart = BarChart()
     chart.type = "col"
     chart.style = 10
-    chart.title = "Tasa de Alta Pertinencia Curricular: Rural vs Urbana por Departamento (%)"
-    chart.y_axis.title = "% Alta Pertinencia"
+    chart.title = "Tasa de Pertinencia Académica (Cat. 1): Rural vs Urbana por Departamento (%)"
+    chart.y_axis.title = "% 1. Pert. Académica"
     chart.x_axis.title = "Departamento"
     chart.width = 19
     chart.height = 11
@@ -1316,6 +1427,104 @@ def create_sheet_rural_urbano(wb, data: dict):
         chart.series[1].graphicalProperties.solidFill = COLOR_A  # Azul Urbano
 
     ws.add_chart(chart, "B21")
+
+    # ── Sección 2 dentro de Rural_vs_Urbano: Área de Trabajo (Rural - Urbana - Urbano-Provincial) ──
+    at_data = data.get("area_trabajo", {})
+    at_deptos = at_data.get("por_departamento", [])
+    if at_deptos:
+        at_sec_r = 44
+        ws.cell(
+            row=at_sec_r,
+            column=1,
+            value="DESGLOSE OFICIAL POR ÁREA DE TRABAJO: RURAL · URBANA · URBANO-PROVINCIAL",
+        ).font = font_section
+        at_hdr_r = at_sec_r + 1
+        at_headers = [
+            "Departamento",
+            "Rural",
+            "Urbana",
+            "Urbano-Provincial",
+            "Total Doc.",
+            "% Rural",
+            "% Urbana",
+            "% Urb.-Prov.",
+            "Cat. 1 Rural",
+            "Cat. 1 Urb.-Prov.",
+        ]
+        ws.row_dimensions[at_hdr_r].height = 24
+        for col_idx, h_text in enumerate(at_headers, 1):
+            c = ws.cell(row=at_hdr_r, column=col_idx, value=h_text)
+            c.font = font_header
+            c.fill = fill_navy
+            c.alignment = align_center
+            c.border = border_cell
+
+        at_start = at_hdr_r + 1
+        for idx, d in enumerate(at_deptos):
+            rr = at_start + idx
+            tot_at = d.get("total", 0) or 1
+            r_cnt = d.get("rural", 0)
+            u_cnt = d.get("urbana", 0)
+            up_cnt = d.get("urbano_provincial", 0)
+            at_vals = [
+                (d.get("departamento", ""), align_left, "@"),
+                (r_cnt, align_right, "#,##0"),
+                (u_cnt, align_right, "#,##0"),
+                (up_cnt, align_right, "#,##0"),
+                (d.get("total", 0), align_right, "#,##0"),
+                (r_cnt / tot_at, align_center, "0.0%"),
+                (u_cnt / tot_at, align_center, "0.0%"),
+                (up_cnt / tot_at, align_center, "0.0%"),
+                (d.get("rural_v", 0), align_right, "#,##0"),
+                (d.get("urbano_provincial_v", 0), align_right, "#,##0"),
+            ]
+            for col_idx, (v_val, v_al, v_fmt) in enumerate(at_vals, 1):
+                cell = ws.cell(row=rr, column=col_idx, value=v_val)
+                cell.font = font_bold if col_idx in (1, 5) else font_data
+                cell.alignment = v_al
+                cell.border = border_cell
+                cell.number_format = v_fmt
+                if idx % 2 == 1:
+                    cell.fill = fill_zebra
+            ws.row_dimensions[rr].height = 19
+
+        at_end = at_start + len(at_deptos) - 1
+        at_tot_r = at_end + 1
+        ws.cell(row=at_tot_r, column=1, value="TOTAL NACIONAL").font = font_bold
+        ws.cell(row=at_tot_r, column=1).alignment = align_left
+        for ci in [2, 3, 4, 5, 9, 10]:
+            col_let = get_column_letter(ci)
+            c = ws.cell(row=at_tot_r, column=ci, value=f"=SUM({col_let}{at_start}:{col_let}{at_end})")
+            c.number_format = "#,##0"
+            c.alignment = align_right
+        for ci, src_c in [(6, "B"), (7, "C"), (8, "D")]:
+            c = ws.cell(row=at_tot_r, column=ci, value=f"={src_c}{at_tot_r}/E{at_tot_r}")
+            c.number_format = "0.0%"
+            c.alignment = align_center
+        for ci in range(1, 11):
+            c = ws.cell(row=at_tot_r, column=ci)
+            c.font = font_bold
+            c.fill = fill_gold_light
+            c.border = border_double_bottom
+
+        chart_at = BarChart()
+        chart_at.type = "col"
+        chart_at.style = 10
+        chart_at.title = "Docentes por Área de Trabajo: Rural vs Urbana vs Urbano-Provincial"
+        chart_at.y_axis.title = "Docentes"
+        chart_at.x_axis.title = "Departamento"
+        chart_at.width = 20
+        chart_at.height = 11
+        chart_at.add_data(
+            Reference(ws, min_col=2, max_col=4, min_row=at_hdr_r, max_row=at_end),
+            titles_from_data=True,
+        )
+        chart_at.set_categories(Reference(ws, min_col=1, min_row=at_start, max_row=at_end))
+        if len(chart_at.series) >= 3:
+            chart_at.series[0].graphicalProperties.solidFill = COLOR_V
+            chart_at.series[1].graphicalProperties.solidFill = COLOR_A
+            chart_at.series[2].graphicalProperties.solidFill = COLOR_GOLD
+        ws.add_chart(chart_at, f"B{at_tot_r + 2}")
 
     # Anchos de columna
     col_widths = {
@@ -1557,7 +1766,7 @@ def create_sheet_prejub_genero(wb, data):
     kpis = [
         ("ASIGNACIONES EVALUADAS", tot_padron, "#,##0", 1, 2),
         ("DOCENTES ACTIVOS (NO PREJUBILADOS)", no_prejub.get("total", 0), "#,##0", 3, 4),
-        ("NO PREJUBILADOS NO PERTINENTES (SPC+SFM)", nac_pj.get("no_prejubilados_no_pertinentes", 0), "#,##0", 5, 7),
+        ("NO PREJUBILADOS EN DESIG. EXCEPCIONAL (CAT. 3+4)", nac_pj.get("no_prejubilados_no_pertinentes", 0), "#,##0", 5, 7),
         ("% NO PERTINENTE EN SERVICIO ACTIVO", nac_pj.get("pct_no_prejubilados_no_pertinentes_sobre_no_prejub", 0) / 100.0, "0.00%", 8, 9),
         ("DOCENTES MUJERES", fem.get("total", 0), "#,##0", 10, 11),
         ("DOCENTES VARONES", masc.get("total", 0), "#,##0", 12, 13)
@@ -1593,8 +1802,8 @@ def create_sheet_prejub_genero(wb, data):
     cand_jub = nac_pj.get("candidatos_jubilacion", {})
 
     h_matriz = [
-        "Condición Docente", "Total Planillas SEP", "V · Alta", "A · Media", "SPC · Sin Pert. Cargo", "SFM · Sin Form. Maestro",
-        "% Alta Pertinencia"
+        "Condición Docente", "Total Planillas SEP", "1. Pert. Acad.", "2. Flexibiliz.", "3. Desig. Excep.", "4. Otros Prof.",
+        "% 1. Pert. Académica"
     ]
     for c_i, h in enumerate(h_matriz, start=1):
         c = ws.cell(row=curr_r, column=c_i, value=h)
@@ -1671,7 +1880,7 @@ def create_sheet_prejub_genero(wb, data):
 
     h_depto_pj = [
         "Departamento", "Total Planillas SEP", "Total Prejubilados",
-        "V · Alta", "A · Media", "SPC · Sin Pert. Cargo", "SFM · Sin Form. Maestro"
+        "1. Pert. Acad.", "2. Flexibiliz.", "3. Desig. Excep.", "4. Otros Prof."
     ]
     for c_i, h in enumerate(h_depto_pj, start=1):
         c = ws.cell(row=curr_r, column=c_i, value=h)
@@ -1723,7 +1932,7 @@ def create_sheet_prejub_genero(wb, data):
     add_table_footer(
         ws, curr_r + 1, 7,
         "UIE (Planilla Octubre 2026) · PROFE (matriz_especialidad)",
-        "Prejubilados (trámite de Compensación de Cotizaciones sin aporte a Gestora) desglosados por departamento y rango (V, A, SPC, SFM)."
+        "Prejubilados (trámite de Compensación de Cotizaciones sin aporte a Gestora) desglosados por departamento y categoría oficial (1-4)."
     )
     curr_r += 4
 
@@ -1733,7 +1942,7 @@ def create_sheet_prejub_genero(wb, data):
 
     h_depto_jb = [
         "Departamento", "Total Planillas SEP", "Total A Jubilar",
-        "V · Alta", "A · Media", "SPC · Sin Pert. Cargo", "SFM · Sin Form. Maestro"
+        "1. Pert. Acad.", "2. Flexibiliz.", "3. Desig. Excep.", "4. Otros Prof."
     ]
     for c_i, h in enumerate(h_depto_jb, start=1):
         c = ws.cell(row=curr_r, column=c_i, value=h)
@@ -1782,82 +1991,9 @@ def create_sheet_prejub_genero(wb, data):
     add_table_footer(
         ws, curr_r + 1, 7,
         "UIE (Planilla Octubre 2026) · PROFE (matriz_especialidad)",
-        "Docentes de 59 años en adelante (A Jubilar) desglosados por departamento y rango de pertinencia (V, A, SPC, SFM)."
+        "Docentes de 59 años en adelante (A Jubilar) desglosados por departamento y categoría oficial (1-4)."
     )
-    curr_r += 4
-
-    # ── Tabla 4: Composición por Género y Desempeño Curricular por Departamento
-    ws.cell(row=curr_r, column=1, value="4. Composición y Desempeño Curricular por Género por Departamento").font = font_section
-    curr_r += 1
-
-    h_gen = [
-        "Departamento", "Mujeres Total", "% Alta Mujeres", "Mujeres No Pert. Activas",
-        "Varones Total", "% Alta Varones", "Varones No Pert. Activos"
-    ]
-    for c_i, h in enumerate(h_gen, start=1):
-        c = ws.cell(row=curr_r, column=c_i, value=h)
-        c.font = font_header
-        c.fill = fill_navy
-        c.alignment = align_center
-        c.border = border_cell
-    ws.row_dimensions[curr_r].height = 22
-    curr_r += 1
-
-    for idx, d in enumerate(depto_gen):
-        d_nom = d.get("departamento", "")
-        f_tot = d.get("total_femenino", 0)
-        f_pct = d.get("pct_femenino_alta", 0.0) / 100.0
-        f_np = d.get("femenino_no_prejub_no_pert", 0)
-        m_tot = d.get("total_masculino", 0)
-        m_pct = d.get("pct_masculino_alta", 0.0) / 100.0
-        m_np = d.get("masculino_no_prejub_no_pert", 0)
-
-        row_vals = [d_nom, f_tot, f_pct, f_np, m_tot, m_pct, m_np]
-        for c_i, val in enumerate(row_vals, start=1):
-            cell = ws.cell(row=curr_r, column=c_i, value=val)
-            cell.font = font_data
-            cell.border = border_cell
-            if c_i == 1:
-                cell.alignment = align_left
-            elif c_i in [3, 6]:
-                cell.alignment = align_right
-                cell.number_format = "0.00%"
-            else:
-                cell.alignment = align_right
-                cell.number_format = "#,##0"
-            if idx % 2 == 1:
-                cell.fill = fill_zebra
-        ws.row_dimensions[curr_r].height = 20
-        curr_r += 1
-
-    # Total Nacional Género
-    f_nac_tot = fem.get("total", 0)
-    f_nac_pct = fem.get("pct_alta", 0.0) / 100.0
-    f_nac_np = fem.get("no_prejub_no_pert", 0)
-    m_nac_tot = masc.get("total", 0)
-    m_nac_pct = masc.get("pct_alta", 0.0) / 100.0
-    m_nac_np = masc.get("no_prejub_no_pert", 0)
-
-    tot_gen_row = ["TOTAL GENERAL NACIONAL", f_nac_tot, f_nac_pct, f_nac_np, m_nac_tot, m_nac_pct, m_nac_np]
-    for c_i, val in enumerate(tot_gen_row, start=1):
-        cell = ws.cell(row=curr_r, column=c_i, value=val)
-        cell.font = font_bold
-        cell.fill = fill_gold_light
-        cell.border = border_double_bottom
-        if c_i == 1:
-            cell.alignment = align_left
-        elif c_i in [3, 6]:
-            cell.alignment = align_right
-            cell.number_format = "0.00%"
-        else:
-            cell.alignment = align_right
-            cell.number_format = "#,##0"
-    ws.row_dimensions[curr_r].height = 22
-    add_table_footer(
-        ws, curr_r + 1, 7,
-        "UIE (Planilla Octubre 2026: variable sexo/género) · PROFE (matriz_especialidad)",
-        "Desempeño de pertinencia curricular desagregado por género y departamento. Corte Planilla Octubre 2026."
-    )
+    curr_r += 2
 
     # Gráfico de Barras: Prejubilados por Departamento (Total Prejubilados - Columna C)
     chart = BarChart()
@@ -1895,6 +2031,563 @@ def create_sheet_prejub_genero(wb, data):
 
 
 
+def create_sheet_distritos(wb: openpyxl.Workbook, data: dict):
+    """Hoja: Consolidado por Distrito Educativo (Pertinencia PA/F/DE/DOP, Permanencia 3+ Años desagregada y Lenguas)."""
+    distritos = data.get("por_distrito", [])
+    if not distritos:
+        return
+
+    ws = wb.create_sheet("Por_Distrito")
+    apply_header_banner(
+        ws,
+        "MINISTERIO DE EDUCACIÓN · DGFM — CONSOLIDADO DE PERTINENCIA POR DISTRITO EDUCATIVO",
+        f"Desglose de {len(distritos)} distritos educativos · Rangos PA/F/DE/DOP, Pertinencia en el lugar de trabajo (3 años) y Lenguas Originarias",
+        max_col=19,
+    )
+
+    # Fila 5: Agrupadores temáticos
+    fill_grp_3 = PatternFill(start_color="312E81", end_color="312E81", fill_type="solid")
+    grupos = [
+        ("Identificación Territorial", 1, 5, fill_navy),
+        ("Rangos de Pertinencia (PA / F / DE / DOP)", 6, 10, PatternFill(start_color="1E3A5F", end_color="1E3A5F", fill_type="solid")),
+        ("Pertinencia en el lugar de trabajo (3 años)", 11, 16, fill_grp_3),
+        ("Identidad Territorial y Lengua", 17, 19, PatternFill(start_color="065F46", end_color="065F46", fill_type="solid")),
+    ]
+    ws.row_dimensions[5].height = 19
+    for txt, c1, c2, fl in grupos:
+        ws.merge_cells(start_row=5, start_column=c1, end_row=5, end_column=c2)
+        cg = ws.cell(row=5, column=c1, value=txt)
+        cg.font = font_header
+        cg.fill = fl
+        cg.alignment = align_center
+        cg.border = border_cell
+
+    headers = [
+        "Departamento",
+        "Distrito Educativo",
+        "Municipio Ref.",
+        "UEs / UAs",
+        "Docentes",
+        "PA · 1. Pert. Acad.",
+        "F · 2. Flexibiliz.",
+        "DE · 3. Desig. Excep.",
+        "DOP · 4. Otros Prof.",
+        "% PA",
+        "3 Años Total",
+        "3 Años PA",
+        "3 Años F",
+        "3 Años DE",
+        "3 Años DOP",
+        "% ≥3 Años",
+        "Identidad Territorial",
+        "Doc. Lengua Orig.",
+        "Lengua Orig. Principal",
+    ]
+    ws.row_dimensions[6].height = 28
+    for c_idx, h in enumerate(headers, start=1):
+        cell = ws.cell(row=6, column=c_idx, value=h)
+        cell.font = font_header
+        cell.fill = fill_navy
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        cell.border = border_cell
+
+    ws.freeze_panes = "C7"
+
+    start_r = 7
+    for idx, d in enumerate(distritos):
+        r = start_r + idx
+        ws.row_dimensions[r].height = 19
+        vals = [
+            d.get("departamento", ""),
+            d.get("distrito", ""),
+            d.get("municipio", ""),
+            d.get("ues", 0),
+            d.get("docentes", 0),
+            d.get("V", 0),
+            d.get("A", 0),
+            d.get("N", 0),
+            d.get("SIN", 0),
+            (d.get("pct_v", 0) or 0) / 100.0,
+            d.get("tres_anios_si", 0),
+            d.get("tres_anios_pa", 0),
+            d.get("tres_anios_f", 0),
+            d.get("tres_anios_de", 0),
+            d.get("tres_anios_dop", 0),
+            (d.get("pct_tres_anios", 0) or 0) / 100.0,
+            d.get("identidad_territorial", "Sin Registro"),
+            d.get("lengua_originaria_doc", 0),
+            d.get("lengua_principal", "CASTELLANO"),
+        ]
+        for c_idx, val in enumerate(vals, start=1):
+            c = ws.cell(row=r, column=c_idx, value=val)
+            c.font = font_bold if c_idx == 2 else font_data
+            c.border = border_cell
+            if idx % 2 == 1:
+                c.fill = fill_zebra
+            if c_idx in (1, 2, 3, 17, 19):
+                c.alignment = align_left
+            elif c_idx in (10, 16):
+                c.alignment = align_right
+                c.number_format = "0.0%"
+            else:
+                c.alignment = align_right
+                c.number_format = "#,##0"
+
+    end_r = start_r + len(distritos) - 1
+    ws.auto_filter.ref = f"A6:S{end_r}"
+
+    # Fila total
+    tot_r = end_r + 1
+    ws.row_dimensions[tot_r].height = 22
+    ws.cell(row=tot_r, column=1, value="TOTAL NACIONAL").font = font_header
+    ws.cell(row=tot_r, column=1).fill = fill_navy
+    ws.cell(row=tot_r, column=2, value=f"{len(distritos)} Distritos").font = font_header
+    ws.cell(row=tot_r, column=2).fill = fill_navy
+    ws.cell(row=tot_r, column=3, value="").fill = fill_navy
+    for col_i in [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 18]:
+        col_let = get_column_letter(col_i)
+        c = ws.cell(row=tot_r, column=col_i, value=f"=SUM({col_let}{start_r}:{col_let}{end_r})")
+        c.font = font_header
+        c.fill = fill_navy
+        c.alignment = align_right
+        c.number_format = "#,##0"
+    # Porcentajes totales
+    c_p1 = ws.cell(row=tot_r, column=10, value=f"=F{tot_r}/E{tot_r}")
+    c_p1.font = font_header
+    c_p1.fill = fill_navy
+    c_p1.alignment = align_right
+    c_p1.number_format = "0.0%"
+    c_p3 = ws.cell(row=tot_r, column=16, value=f"=K{tot_r}/E{tot_r}")
+    c_p3.font = font_header
+    c_p3.fill = fill_navy
+    c_p3.alignment = align_right
+    c_p3.number_format = "0.0%"
+    ws.cell(row=tot_r, column=17, value="").fill = fill_navy
+    ws.cell(row=tot_r, column=19, value="").fill = fill_navy
+
+    widths = [16, 28, 22, 11, 12, 14, 14, 15, 15, 10, 13, 12, 11, 12, 12, 11, 20, 15, 22]
+    for i, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+
+def create_sheet_lenguas_etnias(wb: openpyxl.Workbook, data: dict):
+    """Hoja: 1º Lengua de Enseñanza y Etnias / Naciones Originarias."""
+    leng_data = data.get("lenguas")
+    if not leng_data:
+        return
+
+    ws = wb.create_sheet("Lenguas_y_Etnias")
+    apply_header_banner(
+        ws,
+        "MINISTERIO DE EDUCACIÓN · DGFM — 1º LENGUA DE ENSEÑANZA Y ETNIAS ORIGINARIAS",
+        "Distribución lingüística y cultural en Unidades Educativas cruzada con Pertinencia y Permanencia >=3 años",
+        max_col=11,
+    )
+
+    res = leng_data.get("resumen", {})
+    ws.cell(row=5, column=1, value="1. RESUMEN NACIONAL DE COBERTURA LINGÜÍSTICA").font = font_section
+    res_headers = ["Modalidad Lingüística", "Docentes", "% Padrón"]
+    for i, h in enumerate(res_headers, start=1):
+        c = ws.cell(row=6, column=i, value=h)
+        c.font = font_header
+        c.fill = fill_navy
+        c.alignment = align_center
+        c.border = border_cell
+
+    tot_l = res.get("total", 1) or 1
+    res_rows = [
+        ("Solo Castellano", res.get("solo_castellano", 0)),
+        ("Bilingüe / Lengua Originaria (Etnias)", res.get("bilingue_originaria", 0)),
+        ("Sin Registro de Lengua", res.get("sin_registro", 0)),
+    ]
+    for idx, (lbl, val) in enumerate(res_rows):
+        r = 7 + idx
+        c1 = ws.cell(row=r, column=1, value=lbl)
+        c2 = ws.cell(row=r, column=2, value=val)
+        c3 = ws.cell(row=r, column=3, value=val / tot_l)
+        c1.font, c2.font, c3.font = font_bold, font_data, font_data
+        c2.number_format, c3.number_format = "#,##0", "0.0%"
+        c1.border = c2.border = c3.border = border_cell
+
+    # Tabla 2: Desglose por Lengua / Etnia Individual
+    ws.cell(row=12, column=1, value="2. DESGLOSE POR LENGUA / ETNIA DECLARADA").font = font_section
+    l_headers = [
+        "Lengua / Etnia",
+        "Tipo",
+        "Docentes",
+        "UEs",
+        "1. Pert. Acad.",
+        "2. Flexibiliz.",
+        "3. Desig. Excep.",
+        "4. Otros Prof.",
+        "% Cat. 1",
+        ">=3 Años (SI)",
+    ]
+    for i, h in enumerate(l_headers, start=1):
+        c = ws.cell(row=13, column=i, value=h)
+        c.font = font_header
+        c.fill = fill_navy
+        c.alignment = align_center
+        c.border = border_cell
+
+    top_lengs = leng_data.get("top_lenguas", [])
+    l_start = 14
+    for idx, lg in enumerate(top_lengs):
+        r = l_start + idx
+        vals = [
+            lg.get("lengua", ""),
+            "Originaria / Etnia" if lg.get("es_originaria") else "Castellano",
+            lg.get("docentes", 0),
+            lg.get("ues", 0),
+            lg.get("V", 0),
+            lg.get("A", 0),
+            lg.get("N", 0),
+            lg.get("SIN", 0),
+            (lg.get("pct_v", 0) or 0) / 100.0,
+            lg.get("tres_anios_si", 0),
+        ]
+        for ci, val in enumerate(vals, start=1):
+            c = ws.cell(row=r, column=ci, value=val)
+            c.font = font_bold if ci == 1 else font_data
+            c.border = border_cell
+            if idx % 2 == 1:
+                c.fill = fill_zebra
+            if ci in (1, 2):
+                c.alignment = align_left
+            elif ci == 9:
+                c.alignment = align_right
+                c.number_format = "0.0%"
+            else:
+                c.alignment = align_right
+                c.number_format = "#,##0"
+
+    # Gráfico nativo: Top 12 Lenguas Originarias (excluyendo CASTELLANO)
+    orig_rows = [lg for lg in top_lengs if lg.get("es_originaria")][:12]
+    if orig_rows:
+        # Tabla auxiliar oculta/lateral para gráfico limpio en cols M-N
+        ws.cell(row=5, column=13, value="Lengua Originaria").font = font_header
+        ws.cell(row=5, column=13).fill = fill_navy
+        ws.cell(row=5, column=14, value="Docentes").font = font_header
+        ws.cell(row=5, column=14).fill = fill_navy
+        for idx, lg in enumerate(orig_rows):
+            rr = 6 + idx
+            ws.cell(row=rr, column=13, value=lg.get("lengua", "")).border = border_cell
+            c_val = ws.cell(row=rr, column=14, value=lg.get("docentes", 0))
+            c_val.border = border_cell
+            c_val.number_format = "#,##0"
+
+        chart = BarChart()
+        chart.type = "bar"
+        chart.style = 10
+        chart.title = f"Top {len(orig_rows)} Lenguas / Etnias Originarias en Enseñanza"
+        chart.x_axis.title = "Docentes"
+        chart.legend = None
+        chart.add_data(Reference(ws, min_col=14, min_row=5, max_row=5 + len(orig_rows)), titles_from_data=True)
+        chart.set_categories(Reference(ws, min_col=13, min_row=6, max_row=5 + len(orig_rows)))
+        chart.width = 16
+        chart.height = 10
+        chart.dataLabels = DataLabelList()
+        chart.dataLabels.showVal = True
+        if chart.series:
+            chart.series[0].graphicalProperties.solidFill = COLOR_V
+        ws.add_chart(chart, "E5")
+
+    widths = [26, 18, 12, 10, 14, 13, 15, 14, 10, 13, 4, 4, 24, 12]
+    for i, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+
+def create_sheet_permanencia_titulo(wb: openpyxl.Workbook, data: dict):
+    """Hoja: Permanencia >=3 Años en el Cargo y Fecha de Emisión del Título."""
+    tres = data.get("tres_anios")
+    fech = data.get("fecha_emision_titulo")
+    if not tres and not fech:
+        return
+
+    ws = wb.create_sheet("Permanencia_y_Titulo")
+    apply_header_banner(
+        ws,
+        "MINISTERIO DE EDUCACIÓN · DGFM — PERMANENCIA (>=3 AÑOS) Y EMISIÓN DE TÍTULO",
+        "Análisis de 3ANIOS_TRABAJANDO en el mismo cargo y cohortes de fecha_emision del título de especialidad",
+        max_col=10,
+    )
+
+    cur_r = 5
+    if tres:
+        ws.cell(row=cur_r, column=1, value="1. PERMANENCIA >=3 AÑOS EN EL MISMO CARGO POR DEPARTAMENTO").font = font_section
+        cur_r += 1
+        t_headers = [
+            "Departamento",
+            "Total Doc.",
+            ">=3 Años (SI)",
+            "<3 Años (NO)",
+            "% Permanencia",
+            "SI · Cat. 1",
+            "SI · Cat. 2",
+            "SI · Cat. 3",
+            "SI · Cat. 4",
+        ]
+        for i, h in enumerate(t_headers, start=1):
+            c = ws.cell(row=cur_r, column=i, value=h)
+            c.font = font_header
+            c.fill = fill_navy
+            c.alignment = align_center
+            c.border = border_cell
+
+        t_start = cur_r + 1
+        dept_rows = tres.get("por_departamento", [])
+        for idx, d in enumerate(dept_rows):
+            r = t_start + idx
+            vals = [
+                d.get("departamento", ""),
+                d.get("total", 0),
+                d.get("si", 0),
+                d.get("no", 0),
+                (d.get("pct_si", 0) or 0) / 100.0,
+                d.get("si_v", 0),
+                d.get("si_a", 0),
+                d.get("si_n", 0),
+                d.get("si_sin", 0),
+            ]
+            for ci, val in enumerate(vals, start=1):
+                c = ws.cell(row=r, column=ci, value=val)
+                c.font = font_bold if ci == 1 else font_data
+                c.border = border_cell
+                if idx % 2 == 1:
+                    c.fill = fill_zebra
+                if ci == 1:
+                    c.alignment = align_left
+                elif ci == 5:
+                    c.alignment = align_right
+                    c.number_format = "0.0%"
+                else:
+                    c.alignment = align_right
+                    c.number_format = "#,##0"
+        t_end = t_start + len(dept_rows) - 1
+
+        if dept_rows:
+            chart1 = BarChart()
+            chart1.type = "col"
+            chart1.style = 10
+            chart1.title = "% Permanencia (>=3 Años en el Mismo Cargo) por Departamento"
+            chart1.y_axis.title = "% SI"
+            chart1.legend = None
+            chart1.add_data(Reference(ws, min_col=5, min_row=cur_r, max_row=t_end), titles_from_data=True)
+            chart1.set_categories(Reference(ws, min_col=1, min_row=t_start, max_row=t_end))
+            chart1.width = 16
+            chart1.height = 10
+            chart1.dataLabels = DataLabelList()
+            chart1.dataLabels.showVal = True
+            if chart1.series:
+                chart1.series[0].graphicalProperties.solidFill = COLOR_A
+            ws.add_chart(chart1, "K6")
+
+        cur_r = t_end + 3
+
+    if fech:
+        ws.cell(row=cur_r, column=1, value="2. COHORTES DE FECHA DE EMISIÓN DEL TÍTULO DE ESPECIALIDAD").font = font_section
+        cur_r += 1
+        f_headers = [
+            "Cohorte Emisión",
+            "Docentes",
+            "1. Pert. Acad.",
+            "2. Flexibiliz.",
+            "3. Desig. Excep.",
+            "4. Otros Prof.",
+            "% Cat. 1",
+            ">=3 Años (SI)",
+        ]
+        for i, h in enumerate(f_headers, start=1):
+            c = ws.cell(row=cur_r, column=i, value=h)
+            c.font = font_header
+            c.fill = fill_navy
+            c.alignment = align_center
+            c.border = border_cell
+
+        f_start = cur_r + 1
+        cohortes = fech.get("cohortes", [])
+        for idx, ch in enumerate(cohortes):
+            r = f_start + idx
+            vals = [
+                ch.get("cohorte", ""),
+                ch.get("docentes", 0),
+                ch.get("V", 0),
+                ch.get("A", 0),
+                ch.get("N", 0),
+                ch.get("SIN", 0),
+                (ch.get("pct_v", 0) or 0) / 100.0,
+                ch.get("tres_anios_si", 0),
+            ]
+            for ci, val in enumerate(vals, start=1):
+                c = ws.cell(row=r, column=ci, value=val)
+                c.font = font_bold if ci == 1 else font_data
+                c.border = border_cell
+                if idx % 2 == 1:
+                    c.fill = fill_zebra
+                if ci == 1:
+                    c.alignment = align_left
+                elif ci == 7:
+                    c.alignment = align_right
+                    c.number_format = "0.0%"
+                else:
+                    c.alignment = align_right
+                    c.number_format = "#,##0"
+        f_end = f_start + len(cohortes) - 1
+
+        if cohortes:
+            chart2 = BarChart()
+            chart2.type = "col"
+            chart2.style = 10
+            chart2.title = "Docentes por Cohorte de Emisión del Título de Especialidad"
+            chart2.y_axis.title = "Docentes"
+            chart2.legend = None
+            chart2.add_data(Reference(ws, min_col=2, min_row=cur_r, max_row=f_end), titles_from_data=True)
+            chart2.set_categories(Reference(ws, min_col=1, min_row=f_start, max_row=f_end))
+            chart2.width = 16
+            chart2.height = 10
+            chart2.dataLabels = DataLabelList()
+            chart2.dataLabels.showVal = True
+            if chart2.series:
+                chart2.series[0].graphicalProperties.solidFill = COLOR_GOLD
+            ws.add_chart(chart2, f"K{cur_r}")
+
+    widths = [24, 13, 14, 14, 15, 14, 12, 13, 13]
+    for i, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+
+def create_sheet_area_trabajo(wb: openpyxl.Workbook, data: dict):
+    """Hoja: Estadística por Área de Trabajo (Rural, Urbana, Urbano-Provincial)."""
+    at_data = data.get("area_trabajo")
+    if not at_data:
+        return
+
+    ws = wb.create_sheet("Area_Trabajo")
+    apply_header_banner(
+        ws,
+        "MINISTERIO DE EDUCACIÓN · DGFM — ESTADÍSTICA POR ÁREA DE TRABAJO",
+        "Distribución oficial según columna area_trabajo (Rural, Urbana, Urbano-Provincial) cruzada con categorías de pertinencia (1-4)",
+        max_col=10,
+    )
+
+    ws.cell(row=5, column=1, value="1. RESUMEN NACIONAL POR ÁREA DE TRABAJO").font = font_section
+    headers1 = [
+        "Área de Trabajo",
+        "UEs / UAs",
+        "Docentes",
+        "% Padrón",
+        "1. Pert. Acad.",
+        "2. Flexibiliz.",
+        "3. Desig. Excep.",
+        "4. Otros Prof.",
+        "% Cat. 1",
+        ">=3 Años (SI)",
+    ]
+    for i, h in enumerate(headers1, start=1):
+        c = ws.cell(row=6, column=i, value=h)
+        c.font = font_header
+        c.fill = fill_navy
+        c.alignment = align_center
+        c.border = border_cell
+
+    res_rows = at_data.get("resumen", [])
+    r_start = 7
+    for idx, row in enumerate(res_rows):
+        r = r_start + idx
+        vals = [
+            row.get("area", ""),
+            row.get("ues", 0),
+            row.get("docentes", 0),
+            (row.get("pct_del_total", 0) or 0) / 100.0,
+            row.get("V", 0),
+            row.get("A", 0),
+            row.get("N", 0),
+            row.get("SIN", 0),
+            (row.get("pct_v", 0) or 0) / 100.0,
+            row.get("tres_anios_si", 0),
+        ]
+        for ci, val in enumerate(vals, start=1):
+            c = ws.cell(row=r, column=ci, value=val)
+            c.font = font_bold if ci in (1, 3) else font_data
+            c.border = border_cell
+            if idx % 2 == 1:
+                c.fill = fill_zebra
+            if ci == 1:
+                c.alignment = align_left
+            elif ci in (4, 9):
+                c.alignment = align_right
+                c.number_format = "0.0%"
+            else:
+                c.alignment = align_right
+                c.number_format = "#,##0"
+    r_end = r_start + len(res_rows) - 1
+
+    d_title_r = r_end + 3
+    ws.cell(row=d_title_r, column=1, value="2. DESGLOSE DEPARTAMENTAL POR ÁREA DE TRABAJO").font = font_section
+    d_hdr_r = d_title_r + 1
+    headers2 = [
+        "Departamento",
+        "Rural",
+        "Urbana",
+        "Urbano-Provincial",
+        "Total Doc.",
+        "Rural Cat. 1",
+        "Urbana Cat. 1",
+        "Urb.-Prov. Cat. 1",
+    ]
+    for i, h in enumerate(headers2, start=1):
+        c = ws.cell(row=d_hdr_r, column=i, value=h)
+        c.font = font_header
+        c.fill = fill_navy
+        c.alignment = align_center
+        c.border = border_cell
+
+    dep_rows = at_data.get("por_departamento", [])
+    d_start = d_hdr_r + 1
+    for idx, d in enumerate(dep_rows):
+        r = d_start + idx
+        vals = [
+            d.get("departamento", ""),
+            d.get("rural", 0),
+            d.get("urbana", 0),
+            d.get("urbano_provincial", 0),
+            d.get("total", 0),
+            d.get("rural_v", 0),
+            d.get("urbana_v", 0),
+            d.get("urbano_provincial_v", 0),
+        ]
+        for ci, val in enumerate(vals, start=1):
+            c = ws.cell(row=r, column=ci, value=val)
+            c.font = font_bold if ci in (1, 5) else font_data
+            c.border = border_cell
+            if idx % 2 == 1:
+                c.fill = fill_zebra
+            c.alignment = align_left if ci == 1 else align_right
+            if ci > 1:
+                c.number_format = "#,##0"
+
+    if res_rows:
+        chart = BarChart()
+        chart.type = "col"
+        chart.style = 10
+        chart.title = "Docentes por Área de Trabajo (Rural / Urbana / Urbano-Provincial)"
+        chart.y_axis.title = "Docentes"
+        chart.legend = None
+        chart.add_data(Reference(ws, min_col=3, min_row=6, max_row=r_end), titles_from_data=True)
+        chart.set_categories(Reference(ws, min_col=1, min_row=r_start, max_row=r_end))
+        chart.width = 15
+        chart.height = 9.5
+        chart.dataLabels = DataLabelList()
+        chart.dataLabels.showVal = True
+        if chart.series:
+            chart.series[0].graphicalProperties.solidFill = COLOR_NAVY
+        ws.add_chart(chart, "J12")
+
+    widths = [22, 12, 13, 18, 14, 13, 14, 16, 11, 13]
+    for i, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
+
+
 def main():
     root_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     json_path = os.path.join(root_dir, "src", "data", "pertinencia_data.json")
@@ -1918,7 +2611,6 @@ def main():
     # Construir hojas según disponibilidad de datos (Hoja 0: Ficha Técnica EIEE)
     create_sheet_ficha_tecnica(wb, data)
     create_sheet_resumen(wb, data)
-    create_sheet_rural_urbano(wb, data)
     create_sheet_departamentos(wb, data)
     create_sheet_niveles(wb, data)
 
@@ -1926,11 +2618,11 @@ def main():
     if data.get("jubilacion"):
         create_sheet_jubilacion(wb, data)
 
-    # Hoja estratégica: No Prejubilados x No Pertinentes y Género
-    if data.get("prejubilacion_pertinencia") or data.get("genero"):
+    # Hoja estratégica: No Prejubilados y Prejubilados (sin tabla 4 de Género)
+    if data.get("prejubilacion_pertinencia"):
         create_sheet_prejub_genero(wb, data)
 
-    # Hoja 4: Pertinencia por Unidad Educativa
+    # Hoja 4: Pertinencia por Unidad Educativa (con Área de Trabajo, Identidad Territorial y 3 Años)
     if os.path.exists(ue_json_path):
         with open(ue_json_path, "r", encoding="utf-8") as f:
             ue_data = json.load(f)
@@ -1939,6 +2631,15 @@ def main():
     if data.get("por_especialidad"):
         create_sheet_especialidades(wb, data)
         create_sheet_cruzada(wb, data)
+
+    if data.get("por_distrito"):
+        create_sheet_distritos(wb, data)
+
+    if data.get("lenguas"):
+        create_sheet_lenguas_etnias(wb, data)
+
+    if data.get("area_trabajo"):
+        create_sheet_area_trabajo(wb, data)
 
     wb.save(output_path)
     print(f"Reporte generado exitosamente en: {output_path}")

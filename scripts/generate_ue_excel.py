@@ -66,7 +66,7 @@ def generate_ue_excel(output_path=None):
     cant_ue = f"{len(ue_data):,}".replace(",", ".")
 
     # Banner
-    max_col_letter = "X"
+    max_col_letter = "AE"
     ws.merge_cells(f"A1:{max_col_letter}1")
     c1 = ws["A1"]
     c1.value = "MINISTERIO DE EDUCACIÓN · ESTADO PLURINACIONAL DE BOLIVIA"
@@ -97,6 +97,8 @@ def generate_ue_excel(output_path=None):
         "Subsistema",
         "Nivel Autorizado",
         "1º Lengua Enseñanza",
+        "Identidad Territorial",
+        "Área de Trabajo",
         "Turno",
         "Dependencia",
         "Dirección",
@@ -104,15 +106,20 @@ def generate_ue_excel(output_path=None):
         "Cord Y (Longitud)",
         "URL Ubicación Real",
         "Estudiantes",
-        "Alta Pertinencia (V)",
-        "Media Pertinencia (A)",
-        "Baja Pertinencia (N)",
-        "Sin Pertinencia (SIN)",
+        "PA · 1. Pertinencia académica",
+        "F · 2. Flexibilización",
+        "DE · 3. Designación excepcional",
+        "DOP · 4. Otros profesionales",
         "Total Docentes",
-        "% Pertinencia Alta",
+        "% PA",
         "Prejubilados",
-        "No Prejubilados No Pertinentes",
+        "No Prejubilados DE+DOP",
         "A Jubilar",
+        "3 Años Total",
+        "3 Años PA",
+        "3 Años F",
+        "3 Años DE",
+        "3 Años DOP",
         "Diagnóstico Pertinencia"
     ]
 
@@ -126,6 +133,7 @@ def generate_ue_excel(output_path=None):
     ws.row_dimensions[start_r].height = 24
 
     tot_v = tot_a = tot_n = tot_sin = tot_doc = tot_prejub = tot_no_prejub_no_pert = tot_jub = tot_est = 0
+    tot_t3 = tot_t3_v = tot_t3_a = tot_t3_n = tot_t3_sin = 0
     curr_r = start_r + 1
 
     for row_idx, item in enumerate(ue_data):
@@ -140,6 +148,11 @@ def generate_ue_excel(output_path=None):
         no_prejub_np = item.get("no_prejubilados_no_pertinentes", 0)
         jub = item.get("a_jubilar", 0)
         est = item.get("estudiantes", 0)
+        t3 = item.get("tres_anios_si", 0)
+        t3_v = item.get("tres_anios_pa", 0)
+        t3_a = item.get("tres_anios_f", 0)
+        t3_n = item.get("tres_anios_de", 0)
+        t3_sin = item.get("tres_anios_dop", 0)
 
         tot_v += v
         tot_a += a
@@ -150,6 +163,11 @@ def generate_ue_excel(output_path=None):
         tot_no_prejub_no_pert += no_prejub_np
         tot_jub += jub
         tot_est += est
+        tot_t3 += t3
+        tot_t3_v += t3_v
+        tot_t3_a += t3_a
+        tot_t3_n += t3_n
+        tot_t3_sin += t3_sin
 
         url_map = item.get("url_ubicacion", "")
 
@@ -161,6 +179,8 @@ def generate_ue_excel(output_path=None):
             (item.get("subsistema", "Regular"), align_left, "@", False),
             (item.get("nivel_autorizado", ""), align_left, "@", False),
             (item.get("lengua_ensenanza", "Sin Registro"), align_left, "@", False),
+            (item.get("identidad_territorial", "Sin Registro"), align_left, "@", False),
+            (item.get("area_trabajo", "Sin Registro"), align_center, "@", False),
             (item.get("turno", ""), align_center, "@", False),
             (item.get("dependencia", ""), align_center, "@", False),
             (item.get("direccion", ""), align_left, "@", False),
@@ -177,6 +197,11 @@ def generate_ue_excel(output_path=None):
             (prejub, align_right, "#,##0", False),
             (no_prejub_np, align_right, "#,##0", False),
             (jub, align_right, "#,##0", False),
+            (t3, align_right, "#,##0", False),
+            (t3_v, align_right, "#,##0", False),
+            (t3_a, align_right, "#,##0", False),
+            (t3_n, align_right, "#,##0", False),
+            (t3_sin, align_right, "#,##0", False),
             (item.get("diagnostico", ""), align_center, "@", False)
         ]
 
@@ -197,33 +222,38 @@ def generate_ue_excel(output_path=None):
         curr_r += 1
 
     # Fila de Totales Consolidados Nacionales
-    ws.merge_cells(start_row=curr_r, start_column=1, end_row=curr_r, end_column=13)
+    ws.merge_cells(start_row=curr_r, start_column=1, end_row=curr_r, end_column=15)
     c_tot = ws.cell(row=curr_r, column=1, value="TOTAL CONSOLIDADO NACIONAL")
     c_tot.font = font_bold
     c_tot.alignment = align_center
 
     tot_pct = (tot_v / tot_doc) if tot_doc > 0 else 0.0
     tot_vals = [
-        (14, tot_est, "#,##0"),
-        (15, tot_v, "#,##0"),
-        (16, tot_a, "#,##0"),
-        (17, tot_n, "#,##0"),
-        (18, tot_sin, "#,##0"),
-        (19, tot_doc, "#,##0"),
-        (20, tot_pct, "0.0%"),
-        (21, tot_prejub, "#,##0"),
-        (22, tot_no_prejub_no_pert, "#,##0"),
-        (23, tot_jub, "#,##0"),
-        (24, "Padrón Auditado 100%", "@")
+        (16, tot_est, "#,##0"),
+        (17, tot_v, "#,##0"),
+        (18, tot_a, "#,##0"),
+        (19, tot_n, "#,##0"),
+        (20, tot_sin, "#,##0"),
+        (21, tot_doc, "#,##0"),
+        (22, tot_pct, "0.0%"),
+        (23, tot_prejub, "#,##0"),
+        (24, tot_no_prejub_no_pert, "#,##0"),
+        (25, tot_jub, "#,##0"),
+        (26, tot_t3, "#,##0"),
+        (27, tot_t3_v, "#,##0"),
+        (28, tot_t3_a, "#,##0"),
+        (29, tot_t3_n, "#,##0"),
+        (30, tot_t3_sin, "#,##0"),
+        (31, "Padrón Auditado 100%", "@")
     ]
 
     for c_i, val, num_fmt in tot_vals:
         cell = ws.cell(row=curr_r, column=c_i, value=val)
         cell.font = font_bold
-        cell.alignment = align_right if c_i < 24 else align_center
+        cell.alignment = align_right if c_i < 31 else align_center
         cell.number_format = num_fmt
 
-    for c_i in range(1, 25):
+    for c_i in range(1, 32):
         cell = ws.cell(row=curr_r, column=c_i)
         cell.fill = fill_gold_light
         cell.border = border_double_bottom
@@ -233,9 +263,10 @@ def generate_ue_excel(output_path=None):
 
     # Anchos de columna balanceados
     widths = {
-        "A": 13, "B": 15, "C": 20, "D": 36, "E": 22, "F": 18, "G": 28, "H": 12, "I": 14,
-        "J": 30, "K": 16, "L": 16, "M": 18, "N": 14, "O": 18, "P": 18, "Q": 18,
-        "R": 18, "S": 15, "T": 16, "U": 14, "V": 26, "W": 14, "X": 28
+        "A": 13, "B": 15, "C": 20, "D": 36, "E": 22, "F": 18, "G": 24, "H": 22, "I": 18,
+        "J": 12, "K": 14, "L": 28, "M": 15, "N": 15, "O": 16, "P": 14, "Q": 18, "R": 18,
+        "S": 18, "T": 18, "U": 15, "V": 14, "W": 14, "X": 22, "Y": 14,
+        "Z": 14, "AA": 12, "AB": 12, "AC": 12, "AD": 12, "AE": 28
     }
     for col_letter, w in widths.items():
         ws.column_dimensions[col_letter].width = w

@@ -59,6 +59,14 @@ export async function GET() {
           pj: u.prejubilados || 0,
           jub: (typeof u.a_jubilar === 'number' ? u.a_jubilar : (typeof u.jubilacion === 'number' ? u.jubilacion : 0)),
           est: u.estudiantes || 0,
+          id: u.identidad_territorial || 'Sin Registro',
+          lg: u.lengua_ensenanza || 'Sin Registro',
+          at: u.area_trabajo || 'Sin Registro',
+          t3: u.tres_anios_si || 0,
+          t3v: u.tres_anios_pa || 0,
+          t3a: u.tres_anios_f || 0,
+          t3n: u.tres_anios_de || 0,
+          t3s: u.tres_anios_dop || 0,
           url: u.url_ubicacion || `https://www.google.com/maps?q=${lat},${lng}`,
         });
       }

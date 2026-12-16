@@ -221,6 +221,131 @@ interface GeneroData {
   por_departamento: GeneroDepto[];
 }
 
+interface TresAniosDepto {
+  departamento: string;
+  si: number;
+  no: number;
+  total: number;
+  pct_si: number;
+  si_v: number;
+  si_a: number;
+  si_n: number;
+  si_sin: number;
+  no_v: number;
+  no_a: number;
+  no_n: number;
+  no_sin: number;
+}
+
+interface TresAniosData {
+  nacional: {
+    si: number;
+    no: number;
+    total: number;
+    pct_si: number;
+    por_rango: Record<Rango, { si: number; no: number }>;
+  };
+  por_departamento: TresAniosDepto[];
+}
+
+interface LenguaItem {
+  lengua: string;
+  es_originaria: boolean;
+  docentes: number;
+  ues: number;
+  V: number;
+  A: number;
+  N: number;
+  SIN: number;
+  pct_v: number;
+  tres_anios_si: number;
+}
+
+interface LenguasData {
+  resumen: {
+    solo_castellano: number;
+    bilingue_originaria: number;
+    sin_registro: number;
+    total: number;
+    ues_con_originaria: number;
+  };
+  top_lenguas: LenguaItem[];
+  por_departamento: Array<{
+    departamento: string;
+    solo_castellano: number;
+    bilingue_originaria: number;
+    sin_registro: number;
+    total: number;
+    lenguas_originarias_top: string;
+  }>;
+}
+
+interface FechaEmisionTituloData {
+  cohortes: Array<{
+    cohorte: string;
+    docentes: number;
+    V: number;
+    A: number;
+    N: number;
+    SIN: number;
+    pct_v: number;
+    tres_anios_si: number;
+  }>;
+  por_departamento: Array<{
+    departamento: string;
+    con_fecha: number;
+    sin_fecha: number;
+    antes_2010: number;
+    d2010_2015: number;
+    d2016_2020: number;
+    d2021_2026: number;
+  }>;
+}
+
+interface DistritoResumenItem {
+  departamento: string;
+  distrito: string;
+  municipio: string;
+  ues: number;
+  docentes: number;
+  V: number;
+  A: number;
+  N: number;
+  SIN: number;
+  pct_v: number;
+  tres_anios_si: number;
+  pct_tres_anios: number;
+  lengua_originaria_doc: number;
+  lengua_principal: string;
+  prejub: number;
+  a_jubilar: number;
+}
+
+interface AreaTrabajoData {
+  resumen: Array<{
+    area: string;
+    docentes: number;
+    ues: number;
+    V: number;
+    A: number;
+    N: number;
+    SIN: number;
+    pct_v: number;
+    pct_del_total: number;
+    tres_anios_si: number;
+  }>;
+  por_departamento: Array<{
+    departamento: string;
+    rural: number;
+    urbana: number;
+    urbano_provincial: number;
+    total: number;
+    rural_v: number;
+    urbana_v: number;
+    urbano_provincial_v: number;
+  }>;
+}
+
 interface PertinenciaData {
   resumen: Record<Rango | 'TOTAL', RangoSummary & { docentes: number; ues: number; estudiantes_atendidos?: number }>;
   desalineacion?: DesalineacionData;
@@ -231,6 +356,11 @@ interface PertinenciaData {
   por_especialidad?: EspecialidadItem[];
   prejubilacion_pertinencia?: PrejubilacionPertinenciaData;
   genero?: GeneroData;
+  tres_anios?: TresAniosData;
+  lenguas?: LenguasData;
+  fecha_emision_titulo?: FechaEmisionTituloData;
+  por_distrito?: DistritoResumenItem[];
+  area_trabajo?: AreaTrabajoData;
 }
 
 // ─── Paleta y Metadatos Institucionales (Sin Emoticones) ──────────────────────
@@ -250,55 +380,55 @@ const RANGO_INFO: Record<Rango, {
   intensidadFormacion: string;
 }> = {
   V: {
-    code: 'V',
-    badgeText: 'Rango V · Alta Pertinencia (Coincidencia exacta)',
+    code: 'PA',
+    badgeText: 'PA · 1. Pertinencia académica',
     hex: '#059669', // Emerald 600
     accentBg: 'bg-emerald-50',
     accentBorder: 'border-emerald-200/80',
     pillBg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     pillText: 'text-emerald-700',
-    label: 'Alta Pertinencia',
-    subtitle: 'Coincidencia exacta',
-    queSignifica: 'Especialidad y nivel del título normalista coinciden plenamente con la materia impartida.',
+    label: 'PA · 1. Pertinencia académica',
+    subtitle: 'Formación inicial / PROFOCOM acorde',
+    queSignifica: 'La formación acreditada corresponde al nivel y a la especialidad requeridos para el cargo (títulos de formación inicial docente, PROFOCOM o profesionalización MinEdu).',
     intensidadFormacion: 'Formación Corta / Actualización Continua',
   },
   A: {
-    code: 'A',
-    badgeText: 'Rango A · Media Pertinencia (Afín PROFE)',
+    code: 'F',
+    badgeText: 'F · 2. Flexibilización',
     hex: '#2563eb', // Blue 600
     accentBg: 'bg-blue-50',
     accentBorder: 'border-blue-200/80',
     pillBg: 'bg-blue-50 text-blue-800 border-blue-200',
     pillText: 'text-blue-700',
-    label: 'Media Pertinencia',
-    subtitle: 'Afín PROFE',
-    queSignifica: 'Formación en área afín o planes anteriores. Requiere nivelación modular y actualización.',
+    label: 'F · 2. Flexibilización',
+    subtitle: 'Formación inicial docente · Designación excepcional',
+    queSignifica: 'La formación acreditada no corresponde al nivel o especialidad requeridos; maestras/os con formación inicial docente designados tras declararse desierta la 1ª convocatoria.',
     intensidadFormacion: 'Formación Media / Nivelación Modular',
   },
   N: {
-    code: 'N',
-    badgeText: 'Rango SPC · (Sin Pertinencia al Cargo)',
+    code: 'DE',
+    badgeText: 'DE · 3. Designación excepcional',
     hex: '#ea580c', // Orange 600
     accentBg: 'bg-amber-50',
     accentBorder: 'border-amber-200/80',
     pillBg: 'bg-amber-50 text-amber-800 border-amber-200',
     pillText: 'text-amber-700',
-    label: 'Sin Pertinencia al Cargo',
-    subtitle: 'Sin Pertinencia al Cargo',
-    queSignifica: 'Docente normalista asignado a una materia o cargo sin relación con su especialidad de egreso.',
+    label: 'DE · 3. Designación excepcional',
+    subtitle: 'Titulados/egresados ESFM con estudios vinculados',
+    queSignifica: 'La formación no corresponde a la especialidad requerida, pero se complementa con estudios vinculados (técnico superior, licenciatura o posgrado) en titulados/egresados ESFM.',
     intensidadFormacion: 'Formación Larga / Reconversión Profunda',
   },
   SIN: {
-    code: 'SIN',
-    badgeText: 'Rango SFM · (Sin Formación de Maestro)',
+    code: 'DOP',
+    badgeText: 'DOP · 4. Designación excepcional de otros profesionales',
     hex: '#64748b', // Slate 500
     accentBg: 'bg-slate-100',
     accentBorder: 'border-slate-200',
     pillBg: 'bg-slate-100 text-slate-700 border-slate-200',
     pillText: 'text-slate-700',
-    label: 'Sin Formación de Maestro',
-    subtitle: 'Sin Formación de Maestro',
-    queSignifica: 'Docentes en aula con formación de Técnico Superior, Grado Universitario, interinos u otros perfiles no normalistas.',
+    label: 'DOP · 4. Designación excepcional de otros profesionales',
+    subtitle: 'Sin formación inicial docente (3ª convocatoria)',
+    queSignifica: 'Formación en la especialidad técnica requerida sin formación inicial docente (mínimo Técnico Medio y 2 años de experiencia certificada), en 3ª convocatoria previo informe distrital.',
     intensidadFormacion: 'Profesionalización / Homologación Pedagógica',
   },
 };
@@ -529,6 +659,10 @@ export default function PertinenciaView() {
   const [exporting, setExporting] = useState<boolean>(false);
   const [exportingUE, setExportingUE] = useState<boolean>(false);
 
+  // Filtros de Distritos en Reporte General
+  const [distritoFilterDepto, setDistritoFilterDepto] = useState<string>('TODOS');
+  const [distritoResumenSearch, setDistritoResumenSearch] = useState<string>('');
+
   const handleExportExcel = async () => {
     try {
       setExporting(true);
@@ -596,10 +730,10 @@ export default function PertinenciaView() {
   const donutData = useMemo(() => {
     if (!data) return [];
     return [
-      { rango: 'V' as Rango, cantidad: data.resumen.V?.docentes ?? 0, color: '#059669', label: 'Alta Pertinencia' },
-      { rango: 'A' as Rango, cantidad: data.resumen.A?.docentes ?? 0, color: '#2563eb', label: 'Media Pertinencia' },
-      { rango: 'N' as Rango, cantidad: data.resumen.N?.docentes ?? 0, color: '#ea580c', label: 'Sin Pert. al Cargo (SPC)' },
-      { rango: 'SIN' as Rango, cantidad: data.resumen.SIN?.docentes ?? 0, color: '#64748b', label: 'Sin Form. Maestro (SFM)' },
+      { rango: 'V' as Rango, cantidad: data.resumen.V?.docentes ?? 0, color: '#059669', label: '1. Pertinencia académica' },
+      { rango: 'A' as Rango, cantidad: data.resumen.A?.docentes ?? 0, color: '#2563eb', label: '2. Flexibilización' },
+      { rango: 'N' as Rango, cantidad: data.resumen.N?.docentes ?? 0, color: '#ea580c', label: '3. Designación excepcional' },
+      { rango: 'SIN' as Rango, cantidad: data.resumen.SIN?.docentes ?? 0, color: '#64748b', label: '4. Otros profesionales' },
     ];
   }, [data]);
 
@@ -940,7 +1074,7 @@ export default function PertinenciaView() {
                   </div>
                   <div>
                     <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 block">
-                      Alta Pertinencia (Idóneos)
+                      1. Pertinencia Académica
                     </span>
                     <span className="text-xl font-black text-emerald-700 tracking-tight">
                       {pct(data.resumen.V?.docentes ?? 0, totalDoc)} <span className="text-xs font-bold text-slate-500">nacional</span>
@@ -949,7 +1083,7 @@ export default function PertinenciaView() {
                 </div>
                 <div className="text-right">
                   <span className="text-sm font-black text-emerald-700 block">{fmt(data.resumen.V?.docentes)}</span>
-                  <span className="text-[10px] text-slate-400 font-bold block">Rango V (Idóneos)</span>
+                  <span className="text-[10px] text-slate-400 font-bold block">Categoría 1 (Idóneos)</span>
                 </div>
               </div>
 
@@ -1310,12 +1444,12 @@ export default function PertinenciaView() {
 
                     <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                       <div className="p-2.5 rounded-xl bg-white border border-indigo-100/80">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Alta Pertinencia</span>
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">1. Pert. Académica</span>
                         <span className="text-base font-black text-emerald-700">{data.genero.nacional.femenino.pct_alta}%</span>
                         <span className="text-[10px] text-slate-500 font-medium block">{fmt(data.genero.nacional.femenino.V)} idóneas</span>
                       </div>
                       <div className="p-2.5 rounded-xl bg-white border border-indigo-100/80">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Activas SPC+SFM</span>
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Activas Cat. 3+4</span>
                         <span className="text-base font-black text-rose-700">{fmt(data.genero.nacional.femenino.no_prejub_no_pert)}</span>
                         <span className="text-[10px] text-slate-500 font-medium block">a capacitar/reconversión</span>
                       </div>
@@ -1341,17 +1475,347 @@ export default function PertinenciaView() {
 
                     <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                       <div className="p-2.5 rounded-xl bg-white border border-slate-200/80">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Alta Pertinencia</span>
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">1. Pert. Académica</span>
                         <span className="text-base font-black text-emerald-700">{data.genero.nacional.masculino.pct_alta}%</span>
                         <span className="text-[10px] text-slate-500 font-medium block">{fmt(data.genero.nacional.masculino.V)} idóneos</span>
                       </div>
                       <div className="p-2.5 rounded-xl bg-white border border-slate-200/80">
-                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Activos SPC+SFM</span>
+                        <span className="text-[10px] text-slate-400 font-bold block uppercase">Activos Cat. 3+4</span>
                         <span className="text-base font-black text-rose-700">{fmt(data.genero.nacional.masculino.no_prejub_no_pert)}</span>
                         <span className="text-[10px] text-slate-500 font-medium block">a capacitar/reconversión</span>
                       </div>
                     </div>
                   </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── NUEVO BLOQUE 1: PERMANENCIA EN EL MISMO CARGO (3ANIOS_TRABAJANDO) ── */}
+            {data?.tres_anios && (
+              <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Permanencia en el Mismo Cargo (≥ 3 Años Trabajando)
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">
+                      Estabilidad laboral docente en el cargo actual cruzada por las 4 categorías oficiales de pertinencia
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs font-bold bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-xl border border-emerald-200">
+                    <span>Con ≥3 años (SI):</span>
+                    <span className="font-black">{fmt(data.tres_anios.nacional.si)} ({data.tres_anios.nacional.pct_si}%)</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {(['V', 'A', 'N', 'SIN'] as Rango[]).map((rk) => {
+                    const info = RANGO_INFO[rk];
+                    const item = data.tres_anios!.nacional.por_rango[rk];
+                    const totR = (item?.si ?? 0) + (item?.no ?? 0);
+                    return (
+                      <div key={rk} className={`rounded-xl p-3.5 border ${info.accentBg} ${info.accentBorder}`}>
+                        <span className={`text-[11px] font-black block ${info.pillText}`}>{info.label}</span>
+                        <div className="mt-2 flex items-baseline justify-between">
+                          <div>
+                            <span className="text-lg font-black text-slate-900">{fmt(item?.si)}</span>
+                            <span className="text-[10px] text-slate-600 font-bold ml-1">SI ({pct(item?.si ?? 0, totR)})</span>
+                          </div>
+                          <span className="text-xs font-bold text-slate-500">NO: {fmt(item?.no)}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                        <th className="py-2.5 px-3 font-bold">Departamento</th>
+                        <th className="py-2.5 px-3 font-bold text-right">Total Doc.</th>
+                        <th className="py-2.5 px-3 font-bold text-right text-emerald-300">≥3 Años (SI)</th>
+                        <th className="py-2.5 px-3 font-bold text-right">&lt;3 Años (NO)</th>
+                        <th className="py-2.5 px-3 font-bold text-right">% Permanencia</th>
+                        <th className="py-2.5 px-3 font-bold text-right">SI · Cat. 1</th>
+                        <th className="py-2.5 px-3 font-bold text-right">SI · Cat. 2</th>
+                        <th className="py-2.5 px-3 font-bold text-right">SI · Cat. 3/4</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {data.tres_anios.por_departamento.map((row) => (
+                        <tr key={row.departamento} className="hover:bg-slate-50">
+                          <td className="py-2 px-3 font-bold text-slate-800">{row.departamento}</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{fmt(row.total)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums font-bold text-emerald-700">{fmt(row.si)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums text-slate-600">{fmt(row.no)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums font-black text-slate-900">{row.pct_si}%</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{fmt(row.si_v)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{fmt(row.si_a)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums text-amber-700 font-semibold">{fmt(row.si_n + row.si_sin)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ── NUEVO BLOQUE 2: 1º LENGUA DE ENSEÑANZA Y ETNIAS ORIGINARIAS ── */}
+            {data?.lenguas && (
+              <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      1º Lengua de Enseñanza y Etnias / Naciones Originarias
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">
+                      Cobertura lingüística y cultural en Unidades Educativas según lengua declarada de enseñanza
+                    </p>
+                  </div>
+                  <div className="text-xs font-bold bg-amber-50 text-amber-900 px-3 py-1.5 rounded-xl border border-amber-200">
+                    UEs con lengua originaria/bilingüe: <span className="font-black">{fmt(data.lenguas.resumen.ues_con_originaria)}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <span className="text-[10px] font-black uppercase text-slate-400 block">Solo Castellano</span>
+                    <span className="text-xl font-black text-slate-900">{fmt(data.lenguas.resumen.solo_castellano)}</span>
+                    <span className="text-xs text-slate-500 ml-1.5">({pct(data.lenguas.resumen.solo_castellano, data.lenguas.resumen.total)})</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                    <span className="text-[10px] font-black uppercase text-emerald-700 block">Bilingüe / Lengua Originaria</span>
+                    <span className="text-xl font-black text-emerald-900">{fmt(data.lenguas.resumen.bilingue_originaria)}</span>
+                    <span className="text-xs text-emerald-700 ml-1.5">({pct(data.lenguas.resumen.bilingue_originaria, data.lenguas.resumen.total)})</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                    <span className="text-[10px] font-black uppercase text-amber-700 block">Sin Registro de Lengua</span>
+                    <span className="text-xl font-black text-amber-900">{fmt(data.lenguas.resumen.sin_registro)}</span>
+                    <span className="text-xs text-amber-700 ml-1.5">({pct(data.lenguas.resumen.sin_registro, data.lenguas.resumen.total)})</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl max-h-80 overflow-y-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="sticky top-0 bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                        <tr>
+                          <th className="py-2 px-3 font-bold">Lengua / Etnia</th>
+                          <th className="py-2 px-2 font-bold text-right">Docentes</th>
+                          <th className="py-2 px-2 font-bold text-right">UEs</th>
+                          <th className="py-2 px-2 font-bold text-right">% Cat. 1</th>
+                          <th className="py-2 px-2 font-bold text-right">≥3 Años</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {data.lenguas.top_lenguas.slice(0, 20).map((lg) => (
+                          <tr key={lg.lengua} className="hover:bg-slate-50">
+                            <td className="py-1.5 px-3 font-bold text-slate-800 flex items-center gap-1.5">
+                              {lg.es_originaria && <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />}
+                              <span>{lg.lengua}</span>
+                            </td>
+                            <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{fmt(lg.docentes)}</td>
+                            <td className="py-1.5 px-2 text-right tabular-nums text-slate-500">{fmt(lg.ues)}</td>
+                            <td className="py-1.5 px-2 text-right tabular-nums font-bold text-emerald-700">{lg.pct_v}%</td>
+                            <td className="py-1.5 px-2 text-right tabular-nums text-slate-600">{fmt(lg.tres_anios_si)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead className="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                        <tr>
+                          <th className="py-2 px-3 font-bold">Departamento</th>
+                          <th className="py-2 px-2 font-bold text-right">Castellano</th>
+                          <th className="py-2 px-2 font-bold text-right text-emerald-300">Orig./Bil.</th>
+                          <th className="py-2 px-3 font-bold">Principales Lenguas Originarias</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {data.lenguas.por_departamento.map((ld) => (
+                          <tr key={ld.departamento} className="hover:bg-slate-50">
+                            <td className="py-1.5 px-3 font-bold text-slate-800">{ld.departamento}</td>
+                            <td className="py-1.5 px-2 text-right tabular-nums">{fmt(ld.solo_castellano)}</td>
+                            <td className="py-1.5 px-2 text-right tabular-nums font-bold text-emerald-700">{fmt(ld.bilingue_originaria)}</td>
+                            <td className="py-1.5 px-3 text-[11px] text-slate-600 truncate max-w-[220px]" title={ld.lenguas_originarias_top}>
+                              {ld.lenguas_originarias_top}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── NUEVO BLOQUE 3: FECHA EMISIÓN TÍTULO Y CONSOLIDADO POR DISTRITO ── */}
+            {(data?.fecha_emision_titulo || data?.por_distrito) && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                {data?.fecha_emision_titulo && (
+                  <div className="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">
+                        Fecha de Emisión del Título de Especialidad
+                      </h3>
+                      <p className="text-xs text-slate-500 font-medium">
+                        Cohortes de titulación cruzadas con Pertinencia académica (Cat. 1)
+                      </p>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead>
+                          <tr className="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                            <th className="py-2 px-3 font-bold">Cohorte Emisión</th>
+                            <th className="py-2 px-2 font-bold text-right">Docentes</th>
+                            <th className="py-2 px-2 font-bold text-right">% Cat. 1</th>
+                            <th className="py-2 px-2 font-bold text-right">≥3 Años</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {data.fecha_emision_titulo.cohortes.map((c) => (
+                            <tr key={c.cohorte} className="hover:bg-slate-50">
+                              <td className="py-2 px-3 font-bold text-slate-800">{c.cohorte}</td>
+                              <td className="py-2 px-2 text-right tabular-nums font-semibold">{fmt(c.docentes)}</td>
+                              <td className="py-2 px-2 text-right tabular-nums font-bold text-emerald-700">{c.pct_v}%</td>
+                              <td className="py-2 px-2 text-right tabular-nums text-slate-600">{fmt(c.tres_anios_si)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {data?.por_distrito && (
+                  <div className="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Consolidado por Distrito Educativo ({data.por_distrito.length} distritos)
+                        </h3>
+                        <p className="text-xs text-slate-500 font-medium">
+                          Pertinencia académica, estabilidad (≥3 años) y lengua originaria por distrito
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={distritoFilterDepto}
+                          onChange={(e) => setDistritoFilterDepto(e.target.value)}
+                          className="text-xs font-bold border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 text-slate-800"
+                        >
+                          <option value="TODOS">Todos los Deptos</option>
+                          {departamentosList.map((d) => (
+                            <option key={d} value={d}>{d}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          value={distritoResumenSearch}
+                          onChange={(e) => setDistritoResumenSearch(e.target.value)}
+                          placeholder="Buscar distrito..."
+                          className="text-xs border border-slate-200 rounded-lg px-2.5 py-1 bg-slate-50 w-36"
+                        />
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl max-h-72 overflow-y-auto">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="sticky top-0 bg-slate-900 text-white text-[10px] uppercase tracking-wider">
+                          <tr>
+                            <th className="py-2 px-2.5 font-bold">Distrito (Depto)</th>
+                            <th className="py-2 px-2 font-bold text-right">UEs</th>
+                            <th className="py-2 px-2 font-bold text-right">Doc.</th>
+                            <th className="py-2 px-2 font-bold text-right">% Cat. 1</th>
+                            <th className="py-2 px-2 font-bold text-right">% ≥3 Años</th>
+                            <th className="py-2 px-2.5 font-bold">Lengua Orig.</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {data.por_distrito
+                            .filter((d) => (distritoFilterDepto === 'TODOS' || d.departamento === distritoFilterDepto))
+                            .filter((d) => !distritoResumenSearch.trim() || d.distrito.includes(distritoResumenSearch.trim().toUpperCase()) || d.municipio.includes(distritoResumenSearch.trim().toUpperCase()))
+                            .slice(0, 60)
+                            .map((d) => (
+                              <tr key={`${d.departamento}::${d.distrito}`} className="hover:bg-slate-50">
+                                <td className="py-1.5 px-2.5">
+                                  <span className="font-bold text-slate-800 block">{d.distrito}</span>
+                                  <span className="text-[10px] text-slate-400">{d.departamento}</span>
+                                </td>
+                                <td className="py-1.5 px-2 text-right tabular-nums">{fmt(d.ues)}</td>
+                                <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{fmt(d.docentes)}</td>
+                                <td className="py-1.5 px-2 text-right tabular-nums font-bold text-emerald-700">{d.pct_v}%</td>
+                                <td className="py-1.5 px-2 text-right tabular-nums text-blue-700 font-semibold">{d.pct_tres_anios}%</td>
+                                <td className="py-1.5 px-2.5 text-[11px] text-slate-600">{d.lengua_originaria_doc > 0 ? `${fmt(d.lengua_originaria_doc)} (${d.lengua_principal})` : 'Castellano'}</td>
+                              </tr>
+                            ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── NUEVO BLOQUE 4: ÁREA DE TRABAJO (Rural / Urbana / Urbano-Provincial) ── */}
+            {data?.area_trabajo && (
+              <div className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Estadística por Área de Trabajo (Rural / Urbana / Urbano-Provincial)
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium">
+                    Distribución oficial según columna <code className="text-[11px] bg-slate-100 px-1 rounded">area_trabajo</code> cruzada con las 4 categorías de pertinencia
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {data.area_trabajo.resumen.map((at) => (
+                    <div key={at.area} className="rounded-xl p-4 bg-slate-50 border border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-slate-900 uppercase">{at.area}</span>
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
+                          {at.pct_del_total}%
+                        </span>
+                      </div>
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-2xl font-black text-slate-900">{fmt(at.docentes)}</span>
+                        <span className="text-xs font-bold text-emerald-700">{at.pct_v}% Cat. 1</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 flex justify-between pt-1 border-t border-slate-200">
+                        <span>{fmt(at.ues)} UEs</span>
+                        <span>≥3 Años: <strong>{fmt(at.tres_anios_si)}</strong></span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                        <th className="py-2 px-3 font-bold">Departamento</th>
+                        <th className="py-2 px-3 font-bold text-right">Rural</th>
+                        <th className="py-2 px-3 font-bold text-right">Urbana</th>
+                        <th className="py-2 px-3 font-bold text-right">Urbano-Provincial</th>
+                        <th className="py-2 px-3 font-bold text-right">Total Doc.</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {data.area_trabajo.por_departamento.map((row) => (
+                        <tr key={row.departamento} className="hover:bg-slate-50">
+                          <td className="py-2 px-3 font-bold text-slate-800">{row.departamento}</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{fmt(row.rural)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{fmt(row.urbana)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums">{fmt(row.urbano_provincial)}</td>
+                          <td className="py-2 px-3 text-right tabular-nums font-black text-slate-900">{fmt(row.total)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -1896,10 +2360,10 @@ export default function PertinenciaView() {
                         {/* Barra apilada institucional limpia */}
                         <div className="mt-3">
                           <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden flex">
-                            <div style={{ width: `${pV}%` }} className="bg-emerald-600 h-full" title={`Alta: ${pV.toFixed(1)}%`} />
-                            <div style={{ width: `${pA}%` }} className="bg-blue-600 h-full" title={`Media: ${pA.toFixed(1)}%`} />
-                            <div style={{ width: `${pN}%` }} className="bg-amber-600 h-full" title={`SPC: ${pN.toFixed(1)}%`} />
-                            <div style={{ width: `${pSIN}%` }} className="bg-slate-400 h-full" title={`SFM: ${pSIN.toFixed(1)}%`} />
+                            <div style={{ width: `${pV}%` }} className="bg-emerald-600 h-full" title={`1. Pert. Académica: ${pV.toFixed(1)}%`} />
+                            <div style={{ width: `${pA}%` }} className="bg-blue-600 h-full" title={`2. Flexibilización: ${pA.toFixed(1)}%`} />
+                            <div style={{ width: `${pN}%` }} className="bg-amber-600 h-full" title={`3. Desig. Excepcional: ${pN.toFixed(1)}%`} />
+                            <div style={{ width: `${pSIN}%` }} className="bg-slate-400 h-full" title={`4. Otros Profesionales: ${pSIN.toFixed(1)}%`} />
                           </div>
                         </div>
                       </div>
@@ -1917,19 +2381,19 @@ export default function PertinenciaView() {
                         <div className="mt-3 pt-3 border-t border-slate-200/80 space-y-2 text-[11px] animate-in fade-in duration-200">
                           <div className="grid grid-cols-4 gap-1 text-center font-bold">
                             <div className="bg-emerald-50 text-emerald-800 p-1 rounded">
-                              <span className="block text-[9px] text-emerald-600 uppercase">V (Alta)</span>
+                              <span className="block text-[9px] text-emerald-600 uppercase">1. Pert. Acad.</span>
                               {fmt(dept.v)}
                             </div>
                             <div className="bg-blue-50 text-blue-800 p-1 rounded">
-                              <span className="block text-[9px] text-blue-600 uppercase">A (Med)</span>
+                              <span className="block text-[9px] text-blue-600 uppercase">2. Flexibiliz.</span>
                               {fmt(dept.a)}
                             </div>
                             <div className="bg-amber-50 text-amber-800 p-1 rounded">
-                              <span className="block text-[9px] text-amber-600 uppercase">SPC · Sin Pert.</span>
+                              <span className="block text-[9px] text-amber-600 uppercase">3. Desig. Exc.</span>
                               {fmt(dept.n)}
                             </div>
                             <div className="bg-slate-100 text-slate-700 p-1 rounded">
-                              <span className="block text-[9px] text-slate-500 uppercase">SFM</span>
+                              <span className="block text-[9px] text-slate-500 uppercase">4. Otros Prof.</span>
                               {fmt(dept.sin)}
                             </div>
                           </div>
@@ -2030,10 +2494,10 @@ export default function PertinenciaView() {
                   <tr>
                     <th className="py-3 px-4 border-r border-slate-700">Especialidad Oficial ESFM</th>
                     <th className="py-3 px-2 text-center w-16 border-r border-slate-700">Ítem</th>
-                    <th className="py-3 px-3 text-right w-24 text-emerald-400 border-r border-slate-700">Alta (V)</th>
-                    <th className="py-3 px-3 text-right w-24 text-blue-400 border-r border-slate-700">Media (A)</th>
-                    <th className="py-3 px-3 text-right w-24 text-amber-400 border-r border-slate-700">SPC · Sin Pert.</th>
-                    <th className="py-3 px-3 text-right w-20 text-slate-400 border-r border-slate-700">SFM</th>
+                    <th className="py-3 px-3 text-right w-24 text-emerald-400 border-r border-slate-700">1. Pert. Acad.</th>
+                    <th className="py-3 px-3 text-right w-24 text-blue-400 border-r border-slate-700">2. Flexibiliz.</th>
+                    <th className="py-3 px-3 text-right w-24 text-amber-400 border-r border-slate-700">3. Desig. Excep.</th>
+                    <th className="py-3 px-3 text-right w-20 text-slate-400 border-r border-slate-700">4. Otros Prof.</th>
                     <th className="py-3 px-3 text-right w-28 bg-slate-900 text-amber-300 font-black border-r border-slate-700">Total Doc.</th>
                     <th className="py-3 px-3 text-right w-20 text-slate-300 border-r border-slate-700">UEs</th>
                     <th className="py-3 px-4 text-center w-32 border-r border-slate-700">Distribución %</th>
@@ -2275,7 +2739,7 @@ export default function PertinenciaView() {
                   Diagnóstico de Pertinencia por Distrito Educativo
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Desglose de docentes por Rango V (Alta), Rango A (Media), Rango SPC (Sin Pert. al Cargo) y Rango SFM (Sin Form. de Maestro)
+                  Desglose de docentes por 1. Pertinencia académica, 2. Flexibilización, 3. Designación excepcional y 4. Designación excepcional de otros profesionales
                 </p>
               </div>
 
@@ -2308,7 +2772,7 @@ export default function PertinenciaView() {
                   className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 cursor-pointer"
                   aria-label="Ordenar distritos"
                 >
-                  <option value="no_pert">Mayor Rango SPC + SFM</option>
+                  <option value="no_pert">Mayor Cat. 3 + Cat. 4</option>
                   <option value="total">Mayor Total Docentes</option>
                   <option value="pct_alta_desc">Mayor % Rango V</option>
                   <option value="pct_alta_asc">Menor % Rango V</option>
@@ -2333,19 +2797,19 @@ export default function PertinenciaView() {
                     <strong className="text-lg font-black text-slate-900">{fmt(totUes)}</strong>
                   </div>
                   <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-                    <span className="text-[10px] font-bold text-emerald-700 uppercase block">Rango V (Alta)</span>
+                    <span className="text-[10px] font-bold text-emerald-700 uppercase block">1. Pert. Académica</span>
                     <strong className="text-lg font-black text-emerald-900">{fmt(totV)}</strong>
                   </div>
                   <div className="p-3 rounded-2xl bg-blue-50 border border-blue-200">
-                    <span className="text-[10px] font-bold text-blue-700 uppercase block">Rango A (Media)</span>
+                    <span className="text-[10px] font-bold text-blue-700 uppercase block">2. Flexibilización</span>
                     <strong className="text-lg font-black text-blue-900">{fmt(totA)}</strong>
                   </div>
                   <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
-                    <span className="text-[10px] font-bold text-amber-800 uppercase block">Rango SPC</span>
+                    <span className="text-[10px] font-bold text-amber-800 uppercase block">3. Desig. Excepcional</span>
                     <strong className="text-lg font-black text-amber-950">{fmt(totSpc)}</strong>
                   </div>
                   <div className="p-3 rounded-2xl bg-slate-100 border border-slate-300">
-                    <span className="text-[10px] font-bold text-slate-600 uppercase block">Rango SFM</span>
+                    <span className="text-[10px] font-bold text-slate-600 uppercase block">4. Otros Profesionales</span>
                     <strong className="text-lg font-black text-slate-900">{fmt(totSfm)}</strong>
                   </div>
                 </div>
@@ -2358,11 +2822,11 @@ export default function PertinenciaView() {
                         <th className="py-2.5 px-3 text-left">Distrito Educativo</th>
                         <th className="py-2.5 px-2 text-center">UEs</th>
                         <th className="py-2.5 px-2 text-right">Total Doc.</th>
-                        <th className="py-2.5 px-2 text-right text-emerald-300">Rango V</th>
-                        <th className="py-2.5 px-2 text-right text-blue-300">Rango A</th>
-                        <th className="py-2.5 px-2 text-right text-amber-300">Rango SPC</th>
-                        <th className="py-2.5 px-2 text-right text-slate-300">Rango SFM</th>
-                        <th className="py-2.5 px-2 text-center">% Rango V</th>
+                        <th className="py-2.5 px-2 text-right text-emerald-300">1. Pert. Acad.</th>
+                        <th className="py-2.5 px-2 text-right text-blue-300">2. Flexib.</th>
+                        <th className="py-2.5 px-2 text-right text-amber-300">3. Desig. Exc.</th>
+                        <th className="py-2.5 px-2 text-right text-slate-300">4. Otros Prof.</th>
+                        <th className="py-2.5 px-2 text-center">% Cat. 1</th>
                         <th className="py-2.5 px-2 text-center">Prejub.</th>
                         <th className="py-2.5 px-2 text-center">Jubil.</th>
                       </tr>
@@ -2447,19 +2911,19 @@ export default function PertinenciaView() {
 
                   <div className="mt-5 space-y-2 pt-3 border-t border-slate-200 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-emerald-700 font-bold">Alta Pertinencia:</span>
+                      <span className="text-emerald-700 font-bold">1. Pertinencia académica:</span>
                       <strong>{fmt(n.rangos.V?.docentes)}</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-blue-700 font-bold">Media Pertinencia:</span>
+                      <span className="text-blue-700 font-bold">2. Flexibilización:</span>
                       <strong>{fmt(n.rangos.A?.docentes)}</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-amber-700 font-bold">Sin Pert. al Cargo (SPC):</span>
+                      <span className="text-amber-700 font-bold">3. Designación excepcional:</span>
                       <strong>{fmt(n.rangos.N?.docentes)}</strong>
                     </div>
                     <div className="flex justify-between text-slate-500">
-                      <span>Sin Form. de Maestro (SFM):</span>
+                      <span>4. Otros profesionales:</span>
                       <strong>{fmt(n.rangos.SIN?.docentes)}</strong>
                     </div>
                   </div>
