@@ -43,11 +43,12 @@ next-env.d.ts
 # Archivos temporales de Office
 ~$*
 
-# Directorio public (no subir a GitHub, excepto minedu_2025.png)
+# Directorio public (no subir a GitHub, excepto assets requeridos en Vercel)
 public/*
 !public/minedu_2025.png
 !public/fondo_doc.jpg
-!public/datos/result.json
+!public/geo/
+!public/geo/municipios_bolivia.geojson
 
 # Cache Python
 scripts/__pycache__/
